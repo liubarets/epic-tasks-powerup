@@ -75,9 +75,11 @@
       var field = P.findField(board.customFields, cfg);
       var sum = P.summarize(cards, field && field.id, pc.col.id);
       var list = pc.col;
-      shown = { pc: pc, cards: cards, fieldId: field && field.id, pid: pid };
       var person = pid === '_none' ? { id: '_none', fullName: 'No members' }
         : (board.members || []).filter(function (m) { return m.id === pid; })[0];
+      // The person actually shown: a saved pick of someone no longer on the board counts as no pick (everyone),
+      // in the panel and in the sprint column list alike.
+      shown = { pc: pc, cards: cards, fieldId: field && field.id, pid: person ? person.id : null };
       var s = person ? (sum.by[person.id] || { points: 0, cards: 0, tasks: 0, none: 0 }) : { points: sum.total, cards: sum.cards, tasks: sum.tasks, none: sum.none };
       var who = person
         ? avatar(person) + '<span class="spbar-name">' + esc(person.fullName || person.username) + '</span>'

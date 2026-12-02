@@ -143,6 +143,14 @@ with sync_playwright() as p:
           f"newest sprint by default: {bp.inner_text('.spbar')}")
     check("нов" not in bp.inner_text(".spbar"), "just the column name, no extra word")
     bp.screenshot(path=str(OUT / "sprint-2-panel.png"))
+    # a saved pick of someone who is not on the board counts as everyone, in the column list too
+    bp.evaluate("(window.__state.plugin.member = window.__state.plugin.member || {}).spPerson = 'mem_gone_000000000000000'; window.__rerender()")
+    bp.wait_for_timeout(400)
+    bp.click(".spbar-pill")
+    gone = bp.evaluate("window.__lastPopup.args.cols.map(c => c.points)")
+    check(gone == ["3", "13"] and "everyone" in bp.inner_text(".spbar"), f"a person no longer on the board: everyone's points in the list too ({gone})")
+    bp.evaluate("delete window.__state.plugin.member.spPerson; window.__rerender()")
+    bp.wait_for_timeout(400)
     bp.click(".spbar-pill")
     lp = bp.evaluate("({ title: window.__lastPopup.title, url: window.__lastPopup.url, args: window.__lastPopup.args })")
     names = [c["name"] + " " + c["points"] for c in lp["args"]["cols"]]
