@@ -146,6 +146,13 @@ with sync_playwright() as p:
     check(True, "opening the board adds the copy due in the newest TO DO column")
     bd.close()
 
+    # ---------- a copy already made for a later sprint is named, so the next sprint doesn't look skipped ----------
+    made = open_page("repeat.html", patch(WITH_REP + " S.card = S.cards.W; S.plugin.board.rep.s[Object.keys(S.plugin.board.rep.s)[0]].l = 51;"), {"width": 304, "height": 560})
+    made.wait_for_selector(".rp-next")
+    txt = made.inner_text(".rp-next")
+    check("Already copied to TO DO SP51" in txt and "Next copy in TO DO SP53" in txt, f"the copy already made is named: {txt}")
+    made.close()
+
     # ---------- "Don't repeat" on a copy ends the series ----------
     cancel = open_page("repeat.html", patch(WITH_REP + " S.card = S.cards.W;"), {"width": 304, "height": 520})
     cancel.wait_for_selector("button.rp-opt.on")

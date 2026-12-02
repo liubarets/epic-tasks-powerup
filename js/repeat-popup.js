@@ -57,6 +57,9 @@
     var members = d.card.members || [];
     var sr = draft();
     var next = sr ? R.nextSprints(sr, 3) : [];
+    // A copy already made for a later sprint (its column was there when the series was saved): say so, else SP3 looks skipped.
+    var own = R.startSprint(d.lists, d.card.idList), made = sr && sr.l != null ? sr.l : -1;
+    if (own == null) own = Infinity;
     var names = members.map(function (m) { return m.fullName || m.username; }).join(', ');
     root.innerHTML =
       '<div class="rp">' +
@@ -77,7 +80,8 @@
         '<div class="rp-seg rp-pos"><button type="button" class="' + (pos === 't' ? 'on' : '') + '" data-pos="t">Top</button>' +
           '<button type="button" class="' + (pos === 'b' ? 'on' : '') + '" data-pos="b">Bottom</button></div>' +
         (pick ? '<div class="rp-next">' + (sr
-          ? 'Next copy in <b>TO DO SP' + next[0] + '</b>, then SP' + next[1] + ', SP' + next[2] + '. It appears with the first card of that sprint.'
+          ? (made > own ? 'Already copied to <b>TO DO SP' + made + '</b>. ' : '') +
+            'Next copy in <b>TO DO SP' + next[0] + '</b>, then SP' + next[1] + ', SP' + next[2] + '. It appears with the first card of that sprint.'
           : 'There are no sprint columns (TO DO SP…) or SPRINT lists on this board yet, so there is nothing to count from.') + '</div>' : '') +
         (msg ? '<p class="msg error">' + esc(msg) + '</p>' : '') +
         '<button type="button" class="rp-save" data-action="save"' + (busy || (pick && !sr) ? ' disabled' : '') + '>' + (busy ? 'Saving…' : 'Save') + '</button>' +
