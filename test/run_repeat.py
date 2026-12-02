@@ -62,8 +62,8 @@ with sync_playwright() as p:
     pp = open_page("repeat.html", patch("S.card = S.cards.W;"), {"width": 304, "height": 520})
     pp.wait_for_selector("button.rp-opt")
     opts = pp.locator("button.rp-opt").all_inner_texts()
-    check(opts[0] == "week" and "12 weeks" in opts and opts[-1] == "Don’t repeat" and "on" in pp.locator("button.rp-off").get_attribute("class"),
-          f"periods 1–12 weeks, 'Don't repeat' chosen for a card that doesn't repeat: {opts}")
+    check(opts == ["Off", "1", "2", "3", "4", "5", "6", "8", "12"] and "on" in pp.locator("button.rp-off").get_attribute("class"),
+          f"Off + periods 1–12 weeks, 'Off' chosen for a card that doesn't repeat: {opts}")
     pp.locator("button.rp-opt[data-n=\"2\"]").click()
     nxt = pp.inner_text(".rp-next")
     check("TO DO SP51" in nxt and "SP53" in nxt and "SP55" in nxt, f"counts from the card's sprint (49): {nxt}")
@@ -91,8 +91,8 @@ with sync_playwright() as p:
       await new Promise(r => setTimeout(r, 3100));
       const onEpic = await window.__caps['card-detail-badges'](t);
       return { front: front.map(x => x.text), detail: detail.map(x => [x.title, x.text, x.color]), onEpic: onEpic.map(x => x.title) }; }""")
-    check("🔁 2w" in got["front"], f"a 🔁 badge on the card on the board: {got['front']}")
-    check(["Repeat", "🔁 Every 2 weeks", "purple"] in got["detail"], f"'Repeat' in the card, next to Story points: {got['detail']}")
+    check("2w" in got["front"], f"a repeat badge on the card on the board: {got['front']}")
+    check(["Repeat", "Every 2 weeks", None] in got["detail"], f"'Repeat' in the card, next to Story points: {got['detail']}")
     check("Repeat" not in got["onEpic"], f"no Repeat on an epic (a card in a SPRINT list): {got['onEpic']}")
     ip.close()
 
@@ -149,7 +149,7 @@ with sync_playwright() as p:
     # ---------- "Don't repeat" on a copy ends the series ----------
     cancel = open_page("repeat.html", patch(WITH_REP + " S.card = S.cards.W;"), {"width": 304, "height": 520})
     cancel.wait_for_selector("button.rp-opt.on")
-    check(cancel.locator("button.rp-opt.on").inner_text() == "2 weeks", "the popup shows the series' period")
+    check(cancel.locator("button.rp-opt.on").inner_text() == "2", "the popup shows the series' period")
     cancel.locator("button.rp-off").click()
     check(cancel.locator(".rp-next").count() == 0, "no 'next copy' line when it doesn't repeat")
     cancel.click("button.rp-save")

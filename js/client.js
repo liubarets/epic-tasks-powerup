@@ -47,6 +47,8 @@
   var P = window.EpicPoints;
   var SP_ICON = new URL('./img/teamload-icon.svg', window.location.href).href;  // the Teamload icon: a white ⚡ on blue
   var BOLT = new URL('./img/bolt.svg', window.location.href).href;
+  // Repeat: a thin grey loop, no colour, so it never pulls the eye from the card's name and points.
+  var LOOP = new URL('./img/repeat.svg', window.location.href).href;
   var spCache = null, spAt = 0;
 
   // Settings + the field id, cached for a few seconds: card-badges asks once per card.
@@ -175,7 +177,7 @@
   // (not on epics, the cards in a SPRINT list: their tasks come back by copying the epic).
   function withRepeatBadge(t, badges) {
     return seriesOf(t).then(function (sr) {
-      return sr ? (badges || []).concat([{ text: '🔁 ' + R.short(sr.n), title: 'Repeats: ' + R.label(sr.n).toLowerCase() }]) : (badges || []);
+      return sr ? (badges || []).concat([{ icon: LOOP, text: R.short(sr.n), title: 'Repeats: ' + R.label(sr.n).toLowerCase() }]) : (badges || []);
     });
   }
   function withRepeatDetail(t, badges) {
@@ -185,8 +187,8 @@
       if (list && window.EpicCore.sprintNumber(list.name) !== null) return badges || [];
       return (badges || []).concat([{
         title: 'Repeat',
-        text: sr ? '🔁 ' + R.label(sr.n) : '🔁 Off',
-        color: sr ? 'purple' : null,
+        text: sr ? R.label(sr.n) : 'Off',
+        color: null,
         callback: function (tt) { return tt.popup({ title: 'Repeat', url: './repeat.html', height: 470 }); },
       }]);
     });

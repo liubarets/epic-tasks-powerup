@@ -57,28 +57,32 @@
     var members = d.card.members || [];
     var sr = draft();
     var next = sr ? R.nextSprints(sr, 3) : [];
+    var names = members.map(function (m) { return m.fullName || m.username; }).join(', ');
     root.innerHTML =
       '<div class="rp">' +
-        '<div class="rp-sec">A copy in the TO DO of every</div>' +
-        '<div class="rp-grid">' + R.PERIODS.map(function (n) {
-          return '<button type="button" class="rp-opt' + (pick === n ? ' on' : '') + '" data-n="' + n + '">' + (n === 1 ? 'week' : n + ' weeks') + '</button>';
-        }).join('') +
-        '<button type="button" class="rp-opt rp-off' + (!pick ? ' on' : '') + '" data-n="0">Don’t repeat</button></div>' +
-        '<div class="rp-sec">For</div>' +
-        '<div class="rp-who">' + (members.length ? members.map(function (m) {
-          return '<span class="rp-av" title="' + esc(m.fullName || m.username) + '">' + esc(initials(m)) + '</span>';
-        }).join('') + '<span class="rp-names">' + esc(members.map(function (m) { return m.fullName || m.username; }).join(', ')) + '</span>'
-          : '<span class="rp-names muted-i">Nobody yet: copies get the card’s members, add them to the card</span>') + '</div>' +
-        '<div class="rp-sec">Where in the list</div>' +
-        '<div class="rp-seg"><button type="button" class="' + (pos === 't' ? 'on' : '') + '" data-pos="t">Top</button>' +
+        '<div class="rp-head"><span class="rp-sec">Repeat every</span><span class="rp-val">' + (pick ? R.label(pick).replace(/^Every /, '') : 'Off') + '</span></div>' +
+        '<div class="rp-seg rp-periods">' +
+          '<button type="button" class="rp-opt rp-off' + (!pick ? ' on' : '') + '" data-n="0" title="Don’t repeat">Off</button>' +
+          R.PERIODS.map(function (n) {
+            return '<button type="button" class="rp-opt' + (pick === n ? ' on' : '') + '" data-n="' + n + '" title="' + esc(R.label(n)) + '">' + n + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="rp-unit">weeks · one week = one sprint</div>' +
+        '<div class="rp-head"><span class="rp-sec">For</span></div>' +
+        '<div class="rp-who">' + (members.length
+          ? members.map(function (m) { return '<span class="rp-av" title="' + esc(m.fullName || m.username) + '">' + esc(initials(m)) + '</span>'; }).join('') +
+            '<span class="rp-names">' + esc(names) + '</span>'
+          : '<span class="rp-names muted-i">No members yet: copies get the card’s members</span>') + '</div>' +
+        '<div class="rp-head"><span class="rp-sec">Position in the list</span></div>' +
+        '<div class="rp-seg rp-pos"><button type="button" class="' + (pos === 't' ? 'on' : '') + '" data-pos="t">Top</button>' +
           '<button type="button" class="' + (pos === 'b' ? 'on' : '') + '" data-pos="b">Bottom</button></div>' +
         (pick ? '<div class="rp-next">' + (sr
-          ? 'Next copy: <b>TO DO SP' + next[0] + '</b>, then SP' + next[1] + ', SP' + next[2] + '…<br>It appears with the first card of that sprint.'
+          ? 'Next copy in <b>TO DO SP' + next[0] + '</b>, then SP' + next[1] + ', SP' + next[2] + '. It appears with the first card of that sprint.'
           : 'There are no sprint columns (TO DO SP…) or SPRINT lists on this board yet, so there is nothing to count from.') + '</div>' : '') +
         (msg ? '<p class="msg error">' + esc(msg) + '</p>' : '') +
         '<button type="button" class="rp-save" data-action="save"' + (busy || (pick && !sr) ? ' disabled' : '') + '>' + (busy ? 'Saving…' : 'Save') + '</button>' +
-        '<p class="rp-note">A copy takes this card’s name, description, checklist (unticked), labels, members and story points. ' +
-          'The newest copy is copied next, so changes carry on. Moving a copy to Done or archiving it doesn’t stop the series — only “Don’t repeat” does.</p>' +
+        '<p class="rp-note">Copies keep the name, description, checklist (unticked), labels, members and points of the latest copy. ' +
+          'Done or archived copies don’t stop the series: only “Off” does.</p>' +
       '</div>';
     return t.sizeTo('#root');
   }

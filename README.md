@@ -46,10 +46,10 @@ If the epic has labels, TASKS shows a row **"Labels for new cards:"** with each 
 
 ## Repeating cards
 
-A TO DO card can repeat every sprint or every 2, 3, 4, 5, 6, 8 or 12 sprints (one sprint = one week). The **🔁 Repeat** badge on the card back (next to Story points; not on epics in a SPRINT list) opens the settings: how often, for whom (the card's members), top or bottom of the column, and when the next copies come ("Next copy: TO DO SP51, then SP53, SP55…").
+A TO DO card can repeat every sprint or every 2, 3, 4, 5, 6, 8 or 12 sprints (one sprint = one week). The **Repeat** badge on the card back (next to Story points; not on epics in a SPRINT list) opens the settings: every Off / 1 / 2 / 3 / 4 / 5 / 6 / 8 / 12 weeks (one segmented control), for whom (the card's members), top or bottom of the column, and when the next copies come ("Next copy in TO DO SP51, then SP53, SP55"). On the board a repeating card shows a thin grey loop icon with the period ("1w", "2w"), deliberately without colour.
 
 - A copy is made **with the first card of the sprint**: when the new TO DO SP column appears (it is created with the first card from an epic), and as a back-up whenever someone opens the board or an epic of that sprint (at most once a minute).
-- The copy takes the name, description, members, labels, checklists (unticked) and Story points of the **latest copy**; the next one copies this one. So the card can go to Done and be archived each sprint: the series keeps going. It stops only with **"Don't repeat"** in the card's 🔁 settings.
+- The copy takes the name, description, members, labels, checklists (unticked) and Story points of the **latest copy**; the next one copies this one. So the card can go to Done and be archived each sprint: the series keeps going. It stops only with **Off** in the card's Repeat settings.
 - No duplicates: before copying, the column is checked for a card of the same series.
 - Stored on the board (`rep`: series id → card to copy, period, start sprint, last sprint made, top/bottom) and on every copy (`rs`: series id).
 

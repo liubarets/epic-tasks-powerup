@@ -244,33 +244,36 @@ body.popup { padding: 4px 2px; }
 /* Our pages take the focus from Trello's × on open (js/focus.js): no outline on the page itself */
 body:focus { outline: none; }
 /* Repeat popup (repeat.html) */
-.rp { padding: 0 2px 4px; }
-.rp-sec { font-size: 12px; font-weight: 600; color: var(--subtle); margin: 10px 0 6px; }
-.rp-sec:first-child { margin-top: 2px; }
-.rp-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-button.rp-opt { height: 32px; min-height: 0; margin: 0; padding: 0 2px; border: 0; border-radius: 6px; background: var(--bg-soft); color: var(--text);
-  font-size: 13px; font-weight: 600; line-height: 32px; white-space: nowrap; }
-button.rp-opt:hover { background: var(--line); }
-button.rp-opt.on, button.rp-opt.on:hover, button.rp-opt.on:focus { background: var(--blue); color: var(--on-bold); }
-button.rp-opt.rp-off { grid-column: span 4; color: var(--subtle); }
-button.rp-opt.rp-off.on, button.rp-opt.rp-off.on:hover { background: var(--subtle); color: var(--on-bold); }
-.rp-who { display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 6px; background: var(--bg-subtle); font-size: 13px; min-height: 24px; }
+.rp { padding: 2px 4px 4px; }
+.rp-head { display: flex; align-items: baseline; justify-content: space-between; margin: 14px 0 6px; }
+.rp-head:first-child { margin-top: 2px; }
+.rp-sec { font-size: 12px; font-weight: 600; line-height: 16px; color: var(--subtle); }
+.rp-val { font-size: 12px; line-height: 16px; color: var(--muted); }
+/* Segmented controls: one grey track, the chosen part white (periods) — the same look as Top / Bottom */
+.rp-seg { display: flex; gap: 2px; padding: 2px; border-radius: 6px; background: var(--bg-soft); }
+.rp-seg button, button.rp-opt { flex: 1 1 0; min-width: 0; height: 28px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 4px;
+  display: flex; align-items: center; justify-content: center; background: transparent; box-shadow: none;
+  color: var(--subtle); font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; }
+.rp-seg button:focus { background: transparent; color: var(--subtle); }
+.rp-seg button:hover { background: var(--hover); color: var(--text); }
+.rp-seg button.on, .rp-seg button.on:hover, .rp-seg button.on:focus { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(9,30,66,.25); }
+.rp-periods button.on, .rp-periods button.on:hover, .rp-periods button.on:focus { background: var(--blue); color: var(--on-bold); box-shadow: none; }
+.rp-periods button.rp-off { flex: 1.4 1 0; font-weight: 500; }
+.rp-periods button.rp-off.on, .rp-periods button.rp-off.on:hover, .rp-periods button.rp-off.on:focus { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(9,30,66,.25); }
+.rp-unit { margin: 4px 2px 0; font-size: 11px; line-height: 14px; color: var(--muted); }
+.rp-who { display: flex; align-items: center; gap: 4px; min-height: 28px; font-size: 13px; line-height: 18px; color: var(--text); }
 .rp-av { width: 24px; height: 24px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   background: var(--purple); color: #fff; font-size: 10px; font-weight: 700; }
 .rp-names { margin-left: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .muted-i { color: var(--muted); margin-left: 0; white-space: normal; }
-.rp-seg { display: flex; background: var(--bg-soft); border-radius: 6px; padding: 2px; }
-.rp-seg button { flex: 1; height: 28px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--subtle);
-  font-size: 13px; font-weight: 600; line-height: 28px; }
-.rp-seg button:hover, .rp-seg button:focus { background: transparent; }
-.rp-seg button.on, .rp-seg button.on:hover, .rp-seg button.on:focus { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(9,30,66,.25); }
-.rp-next { margin-top: 10px; padding: 8px 10px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); font-size: 13px; line-height: 18px; }
-button.rp-save { width: 100%; height: 32px; min-height: 0; margin: 12px 0 0; border: 0; border-radius: 4px; background: var(--blue); color: var(--on-bold);
-  font-size: 14px; font-weight: 600; line-height: 32px; }
-button.rp-save:focus { background: var(--blue); }
-button.rp-save:hover { background: var(--blue-hover); }
+.rp-next { margin-top: 14px; padding: 8px 10px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); font-size: 12px; line-height: 16px; }
+button.rp-save { width: 100%; height: 32px; min-height: 0; margin: 14px 0 0; padding: 0; border: 0; border-radius: 4px;
+  display: flex; align-items: center; justify-content: center; background: var(--blue); color: var(--on-bold);
+  font-size: 14px; font-weight: 600; line-height: 1; }
+button.rp-save:focus { background: var(--blue); color: var(--on-bold); }
+button.rp-save:hover { background: var(--blue-hover); color: var(--on-bold); }
 button.rp-save:disabled { background: var(--bg-soft); color: var(--muted); cursor: default; }
-.rp-note { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--muted); }
+.rp-note { margin: 10px 2px 0; font-size: 11px; line-height: 15px; color: var(--muted); }
 
 /* A list popup in Trello's style (sprints.html): full-width rows, ✓ on the current one, value on the right */
 body.pop-list-body { padding: 0; }
