@@ -384,6 +384,8 @@
     return m ? Number(m[1]) : null;
   }
   function sprintTodoName(n) { return 'TO DO SP' + n; }
+  // How a status reads on chips and buttons: a sprint's column "TO DO SP49" is just "TO DO"; other names as they are.
+  function statusName(listName) { return SPRINT_TODO_RE.test(String(listName || '')) ? 'TO DO' : String(listName || ''); }
   // Sprint numbers oldest → newest. Numbering starts again from 1 in a new year: a gap of more than 2
   // between numbers on the board means the low ones are the new year's ([1, 51, 52] → [51, 52, 1]).
   function sprintOrder(nums) {
@@ -529,6 +531,7 @@
     sprintNumber: sprintNumber,
     sprintTodoNumber: sprintTodoNumber,
     sprintTodoName: sprintTodoName,
+    statusName: statusName,
     sprintOrder: sprintOrder,
     todoColumns: todoColumns,
     isTodoList: isTodoList,

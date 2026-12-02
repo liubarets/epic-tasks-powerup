@@ -10,19 +10,78 @@
   --green-soft: #dcfff1;
   --red: #c9372c;
   --orange: #e56910;
+  --subtle: #44546f;          /* secondary text */
+  --surface: #fff;            /* blocks, chips, buttons on the card */
+  --bg-subtle: #f7f8f9;
+  --border-input: #8590a2;
+  --on-bold: #fff;            /* text and ticks on bold blue */
+  --blue-hover: #0055cc;
+  --blue-text: #0055cc;
+  --blue-soft-hover: #cce0ff;
+  --green-text: #216e4e;
+  --green-soft-hover: #baf3db;
+  --red-soft: #ffeceb;
+  --red-text: #ae2e24;
+  --warn-bg: #fff7d6;
+  --warn-bg-hover: #f8e6a0;
+  --warn-border: #f5cd47;
+  --warn-text: #7f5f01;
+  --warn-icon: #a54800;
+  --line-soft: #ebecf0;
+  --hover: rgba(9,30,66,.06);
+  --hover-strong: rgba(9,30,66,.14);
+  --focus: #388bff;
+  --purple: #6e5dc6;          /* IN PROGRESS */
+  --purple-soft: #f3f0ff;
+}
+/* Trello's dark theme: the Power-Up library sets data-color-mode="dark" on <html>; colours from Atlassian's dark tokens */
+html[data-color-mode="dark"] {
+  --text: #b6c2cf;
+  --muted: #9fadbc;
+  --subtle: #9fadbc;
+  --line: rgba(166,197,226,.16);
+  --line-soft: rgba(166,197,226,.10);
+  --bg-soft: rgba(161,189,217,.08);
+  --bg-subtle: rgba(161,189,217,.08);
+  --surface: #22272b;
+  --border-input: #738496;
+  --on-bold: #1d2125;
+  --blue: #579dff;
+  --blue-hover: #85b8ff;
+  --blue-text: #85b8ff;
+  --blue-soft: #1c2b41;
+  --blue-soft-hover: #09326c;
+  --green: #4bce97;
+  --green-soft: #164b35;
+  --green-text: #7ee2b8;
+  --green-soft-hover: #216e4e;
+  --red: #f87168;
+  --red-soft: #42221f;
+  --red-text: #fd9891;
+  --orange: #fea362;
+  --warn-bg: #533f04;
+  --warn-bg-hover: #7f5f01;
+  --warn-border: #7f5f01;
+  --warn-text: #f5cd47;
+  --warn-icon: #fea362;
+  --hover: rgba(166,197,226,.10);
+  --hover-strong: rgba(166,197,226,.20);
+  --focus: #85b8ff;
+  --purple: #9f8fef;
+  --purple-soft: #2b273f;
 }
 html, body { margin: 0; padding: 0; background: transparent; color: var(--text);
   font: 14px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Ubuntu, sans-serif; }
 #root { padding: 2px 2px 8px; }
 button { font: inherit; cursor: pointer; }
 .muted { color: var(--muted); padding: 8px 0; }
-.error { background: #ffeceb; color: #ae2e24; border-radius: 4px; padding: 6px 10px; margin: 6px 0; }
-.notice { background: #fff7d6; border-radius: 4px; padding: 6px 10px; margin: 6px 0; }
+.error { background: var(--red-soft); color: var(--red-text); border-radius: 4px; padding: 6px 10px; margin: 6px 0; }
+.notice { background: var(--warn-bg); border-radius: 4px; padding: 6px 10px; margin: 6px 0; }
 
 .toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .toolbar .spacer { flex: 1; }
 .toggle { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; margin: 0; font-weight: 400; cursor: pointer; }
-.pill { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #ffeceb; color: var(--red); }
+.pill { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--red-soft); color: var(--red); }
 button.icon { background: var(--bg-soft); border: 0; border-radius: 4px; width: 28px; height: 28px; padding: 0; margin: 0;
   font-size: 15px; color: var(--muted); }
 button.icon:hover { background: var(--line); }
@@ -33,19 +92,19 @@ button.link:disabled { color: var(--muted); cursor: default; text-decoration: no
 
 /* A checklist is a block like Trello's own panels: a 1px #dcdfe4 frame, 8px corners, the header on Trello's
    neutral grey (#f1f2f4), the items on white and set in a little under it. */
-.cl { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.cl { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .cl-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 0; padding: 6px 8px;
   background: var(--bg-soft); border-radius: 7px 7px 0 0; }
 .cl > ul { padding: 4px 6px 6px 20px; }
 .cl > ul:empty { display: none; }
 .cl > .my-menu { margin: 6px 8px; }
-.cl-head .bar { background: #dcdfe4; }
+.cl-head .bar { background: var(--line); }
 .cl-head .cl-name { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; margin: 0; font: inherit; font-weight: 600;
   color: var(--text); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
 .cl-head .cl-name:hover { color: var(--blue); }
 .cl-chev { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px; margin-right: 2px;
-  border-radius: 4px; background: #dcdfe4; color: #44546f; font-size: 9px; line-height: 1; transition: transform .15s; }
-.cl-head .cl-name:hover .cl-chev { background: var(--blue); color: #fff; }
+  border-radius: 4px; background: var(--line); color: var(--subtle); font-size: 9px; line-height: 1; transition: transform .15s; }
+.cl-head .cl-name:hover .cl-chev { background: var(--blue); color: var(--on-bold); }
 /* A folded checklist: only its header (name, Sort, ＋ Cards, progress) */
 section.cl.folded > ul, section.cl.folded > .my-menu { display: none; }
 section.cl.folded .cl-head { border-radius: 7px; }
@@ -61,35 +120,35 @@ section.cl.folded .cl-prog { display: none; }
 .cl-actions { display: inline-flex; gap: 12px; margin-left: auto; }
 .cl-actions { align-items: center; }
 /* "＋ My cards ▾" and its menu (inline, so the section grows instead of clipping a popup) */
-button.my-btn { background: var(--blue); color: #fff; border: 0; border-radius: 4px; font-size: 12px; line-height: 20px;
+button.my-btn { background: var(--blue); color: var(--on-bold); border: 0; border-radius: 4px; font-size: 12px; line-height: 20px;
   padding: 2px 8px; margin: 0; font-weight: 600; }
-button.my-btn:hover { background: #0055cc; }
+button.my-btn:hover { background: var(--blue-hover); }
 /* "＋ All cards ▾" in the toolbar: the same menu for every checklist of the epic */
-button.all-btn { background: var(--blue); color: #fff; border: 0; border-radius: 4px; font-size: 12px; line-height: 20px; padding: 2px 8px; margin: 0; font-weight: 600; }
-button.all-btn:hover { background: #0055cc; }
+button.all-btn { background: var(--blue); color: var(--on-bold); border: 0; border-radius: 4px; font-size: 12px; line-height: 20px; padding: 2px 8px; margin: 0; font-weight: 600; }
+button.all-btn:hover { background: var(--blue-hover); }
 button.all-btn.off, button.all-btn[disabled] { background: var(--bg-soft) !important; color: var(--muted) !important; cursor: default; pointer-events: none; }
 button.all-btn .my-bprog { display: inline-block; vertical-align: middle; width: 40px; height: 4px; margin-left: 6px; background: rgba(255,255,255,.35); border-radius: 2px; overflow: hidden; }
-button.all-btn .my-bprog > span { display: block; height: 100%; background: #fff; }
+button.all-btn .my-bprog > span { display: block; height: 100%; background: var(--surface); }
 .my-menu.all-menu { margin: 0 0 12px; }
 .my-foot { padding: 6px 6px 2px; margin-top: 4px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
 .cl-head button.my-btn.off, .cl-head button.my-btn.off:hover, .cl-head button.my-btn.off:focus, .cl-head button.my-btn[disabled] {
-  background: #dcdfe4 !important; color: var(--muted) !important; box-shadow: none !important; cursor: default; pointer-events: none; }
+  background: var(--line) !important; color: var(--muted) !important; box-shadow: none !important; cursor: default; pointer-events: none; }
 .cl-head .pbtn.cl-prio { margin: 0 2px 0 0; }
 /* Drop-down list drawn inside the iframe, styled like Trello's popover; always opens down (js/dropdown.js) */
-.dd { position: absolute; z-index: 50; width: 240px; max-width: calc(100vw - 8px); box-sizing: border-box; background: #fff; border-radius: 8px;
+.dd { position: absolute; z-index: 50; width: 240px; max-width: calc(100vw - 8px); box-sizing: border-box; background: var(--surface); border-radius: 8px;
   box-shadow: 0 8px 12px #091e4226, 0 0 1px #091e424f; padding: 0 0 8px; color: var(--text); }
 .dd-head { position: relative; height: 40px; display: flex; align-items: center; justify-content: center; padding: 0 36px; }
-.dd-title { font-size: 14px; font-weight: 600; color: #44546f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-title { font-size: 14px; font-weight: 600; color: var(--subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dd button.dd-x { position: absolute; right: 6px; top: 6px; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 4px;
-  background: none; color: #44546f; font-size: 18px; line-height: 28px; }
-.dd button.dd-x:hover { background: rgba(9,30,66,.06); }
+  background: none; color: var(--subtle); font-size: 18px; line-height: 28px; }
+.dd button.dd-x:hover { background: var(--hover); }
 ul.dd-list { list-style: none; margin: 0; padding: 0; }
 .dd button.dd-item { display: flex; align-items: center; width: 100%; min-height: 32px; margin: 0; padding: 6px 12px; border: 0; border-radius: 0;
   background: none; color: var(--text); font-size: 14px; text-align: left; box-shadow: none; }
-.dd button.dd-item:hover, .dd button.dd-item:focus-visible { background: rgba(9,30,66,.06); outline: none; }
+.dd button.dd-item:hover, .dd button.dd-item:focus-visible { background: var(--hover); outline: none; }
 .dd button.dd-item.on { font-weight: 600; }
 .dd-check { width: 18px; flex: none; color: var(--text); }
-.my-menu { border: 1px solid var(--line); border-radius: 8px; padding: 6px; margin: 4px 0 8px; background: #fff;
+.my-menu { border: 1px solid var(--line); border-radius: 8px; padding: 6px; margin: 4px 0 8px; background: var(--surface);
   box-shadow: 0 4px 8px #091e4226; }
 .my-menu-head { font-size: 12px; color: var(--muted); padding: 2px 6px 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
 .my-menu button { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px;
@@ -100,15 +159,15 @@ ul.dd-list { list-style: none; margin: 0; padding: 0; }
 .my-row:hover { background: var(--bg-soft); }
 .my-row.all { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 6px; border-radius: 0; }
 .my-av { width: 22px; height: 22px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center;
-  background: var(--bg-soft); color: #44546f; font-size: 10px; font-weight: 600; object-fit: cover; }
+  background: var(--bg-soft); color: var(--subtle); font-size: 10px; font-weight: 600; object-fit: cover; }
 .my-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .my-n { color: var(--muted); font-size: 12px; min-width: 16px; text-align: right; }
-.my-menu button.my-act { display: inline-block; width: auto; flex: none; padding: 2px 8px; font-size: 12px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+.my-menu button.my-act { display: inline-block; width: auto; flex: none; padding: 2px 8px; font-size: 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); }
 .my-menu button.my-act:hover { background: var(--blue-soft); border-color: var(--blue); }
 /* × in the "＋ Cards" menu, and the progress of cards being created */
 .my-menu-head { position: relative; padding-right: 30px; }
-.my-menu button.my-x { position: absolute; right: 0; top: -4px; width: 24px; height: 24px; padding: 0; text-align: center; color: #44546f; font-size: 16px; line-height: 24px; }
-.my-menu button.my-x:hover { background: rgba(9,30,66,.06); }
+.my-menu button.my-x { position: absolute; right: 0; top: -4px; width: 24px; height: 24px; padding: 0; text-align: center; color: var(--subtle); font-size: 16px; line-height: 24px; }
+.my-menu button.my-x:hover { background: var(--hover); }
 .my-prog { flex: none; width: 120px; height: 6px; background: var(--bg-soft); border-radius: 3px; overflow: hidden; }
 .my-prog > span { display: block; height: 100%; background: var(--blue); transition: width .2s; }
 .my-prog.wait > span { width: 30% !important; background: var(--line); animation: my-wait 1.2s ease-in-out infinite; }
@@ -117,7 +176,7 @@ ul.dd-list { list-style: none; margin: 0; padding: 0; }
 .my-ok { flex: none; color: var(--green); font-size: 12px; font-weight: 600; }
 .my-empty { padding: 6px; color: var(--muted); font-size: 12px; }
 button.my-btn .my-bprog { display: inline-block; vertical-align: middle; width: 40px; height: 4px; margin-left: 6px; background: rgba(255,255,255,.35); border-radius: 2px; overflow: hidden; }
-button.my-btn .my-bprog > span { display: block; height: 100%; background: #fff; }
+button.my-btn .my-bprog > span { display: block; height: 100%; background: var(--surface); }
 .my-menu small { display: block; color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 400; }
 .cl-name { font-weight: 600; }
 .cl-count { color: var(--muted); font-size: 12px; }
@@ -128,40 +187,43 @@ ul { list-style: none; margin: 0; padding: 0; }
 .item { display: flex; align-items: flex-start; gap: 8px; padding: 3px 4px; border-radius: 6px; }
 /* Tasks of a checklist: a thin line between them, as in Trello's lists */
 .cl ul .item { border-radius: 0; padding: 6px 4px; }
-.cl ul .item + .item { border-top: 1px solid #ebecf0; }
+.cl ul .item + .item { border-top: 1px solid var(--line-soft); }
 .item:hover { background: var(--bg-soft); }
 .item.done .title { text-decoration: line-through; color: var(--muted); }
 
 /* Priority: a narrow button with the emoji; the list opens below it */
 button.pbtn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 1px; width: 36px; height: 24px; margin: 0;
-  padding: 0 2px; border: 1px solid var(--line); border-radius: 4px; background: #fff; font-size: 13px; line-height: 1; color: var(--muted); cursor: pointer; }
+  padding: 0 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font-size: 13px; line-height: 1; color: var(--muted); cursor: pointer; }
 button.pbtn:hover { border-color: var(--blue); background: var(--blue-soft); }
 button.pbtn .pcv { font-size: 8px; color: var(--muted); margin-left: 1px; }
 .body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2px 8px; min-height: 24px; }
 /* Name and chips on one line when they fit (they wrap under the name when not): an epic takes half the height */
 .title { word-break: break-word; line-height: 20px; padding-top: 2px; }
 .due { margin-left: 6px; font-size: 11px; color: var(--muted); background: var(--bg-soft); padding: 0 6px; border-radius: 3px; }
-.due.overdue { background: #ffeceb; color: var(--red); }
+.due.overdue { background: var(--red-soft); color: var(--red); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 0; padding-top: 1px; }
 /* "button.chip" too: Trello's power-up.min.css has button:hover/:focus { border: none; background: grey }, which would take
    the border off a chip under the mouse (2px narrower, so the chips re-wrap and jump) and keep it grey after a click. */
 .chip, button.chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 20px; padding: 0 8px; margin: 0;
-  border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--text); min-height: 0; height: 22px; }
+  border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); min-height: 0; height: 22px; }
 .chip .st { font-weight: 600; }
 .chip.add .st { color: var(--blue); }
 .chip.add:hover { background: var(--blue-soft); border-color: var(--blue); }
 .chip.linked { background: var(--blue-soft); border-color: transparent; }
 .chip.linked .st { color: var(--blue); }
+/* IN PROGRESS in its own colour, so it doesn't read like TO DO */
+.chip.linked.prog { background: var(--purple-soft); }
+.chip.linked.prog .st { color: var(--purple); }
 .chip.done { background: var(--green-soft); border-color: transparent; }
 .chip.done .st { color: var(--green); }
 /* A checklist card moved out of Done while its items are still ticked */
-.chip.warn { background: #fff7d6; border-color: #f5cd47; }
-.chip.warn .st { color: #7f5f01; }
-.warn-left { display: flex; gap: 8px; align-items: flex-start; background: #fff7d6; border: 1px solid #f5cd47; border-radius: 6px;
+.chip.warn { background: var(--warn-bg); border-color: var(--warn-border); }
+.chip.warn .st { color: var(--warn-text); }
+.warn-left { display: flex; gap: 8px; align-items: flex-start; background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 6px;
   padding: 8px 10px; margin: 2px 0 8px; font-size: 12px; line-height: 16px; color: var(--text); }
 .warn-left b { font-weight: 600; }
-.warn-left .warn-i { color: #a54800; font-size: 14px; line-height: 16px; }
+.warn-left .warn-i { color: var(--warn-icon); font-size: 14px; line-height: 16px; }
 .chip.me { box-shadow: inset 0 0 0 1px var(--blue); }
 .chip.ghost { border-style: dashed; color: var(--muted); }
 .chip.ghost:hover { color: var(--blue); border-color: var(--blue); }
@@ -180,7 +242,7 @@ body.pop-list-body { padding: 0; }
 ul.pop-list { list-style: none; margin: 0; padding: 4px 0; }
 button.pop-item { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 32px; margin: 0; padding: 6px 12px; border: 0; border-radius: 0;
   background: transparent; box-shadow: none; text-align: left; font-size: 14px; line-height: 20px; color: var(--text); cursor: pointer; }
-button.pop-item:hover, button.pop-item:focus-visible { background: rgba(9,30,66,.06); outline: none; }
+button.pop-item:hover, button.pop-item:focus-visible { background: var(--hover); outline: none; }
 button.pop-item.on { font-weight: 600; }
 .pop-check { width: 16px; flex: none; }
 .pop-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -197,26 +259,26 @@ button.pop-item.on { font-weight: 600; }
   background: none; color: var(--text); font-size: 14px; text-align: left; }
 .menu button:hover { background: var(--bg-soft); }
 .msg { margin: 4px 0 8px; }
-.msg.error { color: #ae2e24; }
+.msg.error { color: var(--red-text); }
 
 /* Checkboxes & radios styled like Trello's own: light, thin border, blue when checked */
 input[type=checkbox], input[type=radio] {
   -webkit-appearance: none; appearance: none;
   flex: none; box-sizing: border-box; width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0;
-  border: 1px solid #8590a2; background: #fff; box-shadow: none; cursor: pointer;
+  border: 1px solid var(--border-input); background: var(--surface); box-shadow: none; cursor: pointer;
   display: inline-grid; place-content: center; vertical-align: middle;
   transition: background-color .1s, border-color .1s;
 }
 input[type=checkbox] { border-radius: 2px; }
 input[type=radio] { border-radius: 50%; }
-input[type=checkbox]:hover, input[type=radio]:hover { border-color: #626f86; background-color: #f7f8f9; }
+input[type=checkbox]:hover, input[type=radio]:hover { border-color: var(--muted); background-color: var(--bg-subtle); }
 input[type=checkbox]:checked { background: var(--blue); border-color: var(--blue); }
 input[type=checkbox]:checked::before {
   content: ''; width: 8px; height: 4px; margin-top: -2px;
-  border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg);
+  border: solid var(--on-bold); border-width: 0 0 2px 2px; transform: rotate(-45deg);
 }
-input[type=radio]:checked { border: 5px solid var(--blue); background: #fff; }
-input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2px solid #388bff; outline-offset: 1px; }
+input[type=radio]:checked { border: 5px solid var(--blue); background: var(--surface); }
+input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 
 /* ---- Story points ---- */
 h3.sec { margin: 18px 0 2px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; }
@@ -226,13 +288,13 @@ h3.sec { margin: 18px 0 2px; padding-top: 12px; border-top: 1px solid var(--line
 .sp-move button.link { font-size: 13px; }
 
 .sp { display: flex; flex-direction: column; gap: 10px; padding: 2px 0 6px; }
-.sp-label { font-size: 12px; font-weight: 600; color: #44546f; margin-bottom: -4px; }
+.sp-label { font-size: 12px; font-weight: 600; color: var(--subtle); margin-bottom: -4px; }
 button.sp-person { display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; margin: 0; padding: 0 8px 0 6px;
   border: 0; border-radius: 4px; background: var(--bg-soft); color: var(--text); font-size: 14px; font-weight: 600; text-align: left; }
 button.sp-person:hover { background: var(--line); }
 .sp-person .sp-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sp-person svg { color: #44546f; flex: none; }
-.sp-sum { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 0 14px; background: #f7f8f9; border-radius: 8px; }
+.sp-person svg { color: var(--subtle); flex: none; }
+.sp-sum { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 0 14px; background: var(--bg-subtle); border-radius: 8px; }
 .sp-big { font-size: 46px; line-height: 1.05; font-weight: 700; color: var(--blue); }
 .sp-cap { font-size: 13px; font-weight: 600; }
 .sp-sub { font-size: 12px; color: var(--muted); }
@@ -241,20 +303,20 @@ button.sp-person:hover { background: var(--line); }
   font-weight: 700; object-fit: cover; }
 .sp-av-28 { width: 28px; height: 28px; font-size: 10px; }
 .sp-av-24 { width: 24px; height: 24px; font-size: 9px; }
-.sp-av-none { background: #8590a2; }
+.sp-av-none { background: var(--border-input); }
 
 button.sp-back { align-self: flex-start; margin: 0 0 -4px; padding: 0; border: 0; background: none; color: var(--blue); font-size: 13px; }
 button.sp-back:hover { text-decoration: underline; }
-.sp-total { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #f7f8f9; border-radius: 8px;
+.sp-total { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg-subtle); border-radius: 8px;
   box-shadow: inset 0 0 0 1px var(--line); }
-.sp-sigma { width: 28px; height: 28px; flex: none; border-radius: 6px; background: var(--blue); color: #fff; font-size: 15px;
+.sp-sigma { width: 28px; height: 28px; flex: none; border-radius: 6px; background: var(--blue); color: var(--on-bold); font-size: 15px;
   font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .sp-total-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
 .sp-total-text b { font-size: 14px; font-weight: 600; }
 .sp-total-text span { font-size: 12px; color: var(--muted); }
 .sp-total-num { display: inline-flex; align-items: center; gap: 4px; color: var(--blue); font-size: 22px; font-weight: 700; line-height: 1; }
 .popup label.sp-search, .sp-search { display: flex; align-items: center; gap: 6px; height: 36px; margin: 0; padding: 0 10px; box-sizing: border-box;
-  border-radius: 4px; box-shadow: inset 0 0 0 1px #8590a2; color: var(--muted); }
+  border-radius: 4px; box-shadow: inset 0 0 0 1px var(--border-input); color: var(--muted); }
 .sp-search input { flex: 1; min-width: 0; height: 32px; margin: 0; padding: 0; border: 0; box-shadow: none; background: transparent;
   font-size: 14px; color: var(--text); outline: none; }
 /* Trello's own input[type=text]:focus draws a blue frame inside our search box: switch it off, the box already has its border */
@@ -265,43 +327,43 @@ button.sp-row { display: flex; align-items: center; gap: 10px; flex: none; min-h
   border: 0; border-radius: 4px; background: none; color: var(--text); font-size: 14px; text-align: left; }
 button.sp-row:hover { background: var(--bg-soft); }
 button.sp-row.on { background: var(--blue-soft); }
-.sp-check { width: 16px; height: 16px; box-sizing: border-box; flex: none; border-radius: 2px; border: 1px solid #8590a2; background: #fff;
+.sp-check { width: 16px; height: 16px; box-sizing: border-box; flex: none; border-radius: 2px; border: 1px solid var(--border-input); background: var(--surface);
   display: inline-grid; place-content: center; }
 .sp-check.on { background: var(--blue); border-color: var(--blue); }
-.sp-check.on::before { content: ''; width: 8px; height: 4px; margin-top: -2px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.sp-check.on::before { content: ''; width: 8px; height: 4px; margin-top: -2px; border: solid var(--on-bold); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
 .sp-row-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp-pill { display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 6px; border-radius: 4px;
-  background: var(--blue-soft); color: #0055cc; font-size: 12px; font-weight: 600; flex: none; }
+  background: var(--blue-soft); color: var(--blue-text); font-size: 12px; font-weight: 600; flex: none; }
 .sp-pill.zero { background: var(--bg-soft); color: var(--muted); }
 
 .sp-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 2px 0 8px; }
 button.sp-chip { height: 32px; margin: 0; border: 0; border-radius: 6px; background: var(--bg-soft); color: var(--text); font-size: 14px; font-weight: 600; }
 button.sp-chip:hover { background: var(--line); }
-button.sp-chip.on { background: var(--blue); color: #fff; }
-button.sp-clear { width: 100%; height: 32px; margin: 0; border: 0; border-radius: 6px; background: var(--bg-soft); color: #44546f; font-size: 13px; font-weight: 600; }
+button.sp-chip.on { background: var(--blue); color: var(--on-bold); }
+button.sp-clear { width: 100%; height: 32px; margin: 0; border: 0; border-radius: 6px; background: var(--bg-soft); color: var(--subtle); font-size: 13px; font-weight: 600; }
 button.sp-clear:hover { background: var(--line); }
 .sp-hint { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
-.sp-row.on .sp-pill { background: #fff; }
+.sp-row.on .sp-pill { background: var(--surface); }
 .sp-av-pick { background: var(--blue); font-size: 14px; }
 .sp-name-pick { color: var(--blue); }
 
 /* Story points panel at the bottom of the board */
-body.spbar-body { margin: 0; padding: 0; background: #fff; }
+body.spbar-body { margin: 0; padding: 0; background: var(--surface); }
 body.spbar-body #root { padding: 0; }  /* no extra offset: the row is centred exactly in the bar */
 /* Compact row: the bar is 36px tall (Trello adds its own header above it) */
 .spbar { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 12px; box-sizing: border-box; white-space: nowrap; overflow: hidden; }
 .spbar-pill { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; background: var(--bg-soft);
-  color: #44546f; font-size: 11px; font-weight: 600; }
+  color: var(--subtle); font-size: 11px; font-weight: 600; }
 /* The sprint column switcher: blue for the newest sprint, grey with a border for an older one */
 button.spbar-pill { gap: 2px; margin: 0; border: 0; padding: 0 4px 0 8px; line-height: 1; cursor: pointer; }
 button.spbar-pill.new { background: var(--blue-soft); color: var(--blue); }
-button.spbar-pill.new:hover { background: #cce0ff; }
+button.spbar-pill.new:hover { background: var(--blue-soft-hover); }
 button.spbar-pill.old { background: var(--bg-soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
 button.spbar-pill.old:hover { background: var(--line); }
 button.spbar-person { display: inline-flex; align-items: center; gap: 6px; height: 24px; margin: 0; padding: 0 6px 0 3px; border: 0;
   border-radius: 6px; background: var(--bg-soft); color: var(--text); font-size: 13px; font-weight: 600; line-height: 1; }
 button.spbar-person:hover { background: var(--line); }
-.spbar-person svg { color: #44546f; flex: none; }
+.spbar-person svg { color: var(--subtle); flex: none; }
 .spbar .sp-av-24 { width: 18px; height: 18px; font-size: 8px; }
 .spbar .sp-av-pick { font-size: 11px; }
 .spbar-sep { width: 1px; height: 16px; background: var(--line); flex: none; }
@@ -310,18 +372,18 @@ button.spbar-person:hover { background: var(--line); }
 .spbar-msg { font-size: 12px; color: var(--muted); }
 button.spbar-est { display: inline-flex; align-items: center; gap: 4px; height: 22px; margin: 0; padding: 0 8px 0 6px; border: 0;
   border-radius: 6px; font-size: 12px; font-weight: 600; line-height: 1; }
-button.spbar-est.warn { background: #fff7d6; color: #7f5f01; }
-button.spbar-est.warn:hover { background: #f8e6a0; }
-button.spbar-est.ok { background: #dcfff1; color: #216e4e; }
-button.spbar-est.ok:hover { background: #baf3db; }
+button.spbar-est.warn { background: var(--warn-bg); color: var(--warn-text); }
+button.spbar-est.warn:hover { background: var(--warn-bg-hover); }
+button.spbar-est.ok { background: var(--green-soft); color: var(--green-text); }
+button.spbar-est.ok:hover { background: var(--green-soft-hover); }
 
 /* "Estimate story points" window (Trello modal) */
-body.est-body { margin: 0; background: #fff; }
+body.est-body { margin: 0; background: var(--surface); }
 body.est-body #root { padding: 0; }
 .est-msg { padding: 16px 20px; margin: 0; }
 .est { display: flex; flex-direction: column; height: 100vh; box-sizing: border-box; }
 .est-banner { display: flex; align-items: center; gap: 12px; margin: 12px 20px 0; padding: 8px 8px 8px 12px; border-radius: 6px;
-  background: #fff7d6; font-size: 13px; flex: none; }
+  background: var(--warn-bg); font-size: 13px; flex: none; }
 .est-banner span { flex: 1; }
 .est-banner button { margin: 0; }
 .est-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; padding: 12px 20px; flex: none; }
@@ -329,22 +391,22 @@ body.est-body #root { padding: 0; }
 button.est-person { display: inline-flex; align-items: center; gap: 8px; height: 34px; margin: 0; padding: 0 8px 0 6px; border: 0;
   border-radius: 6px; background: var(--bg-soft); color: var(--text); font-size: 14px; font-weight: 600; }
 button.est-person:hover { background: var(--line); }
-.est-person svg { color: #44546f; flex: none; }
+.est-person svg { color: var(--subtle); flex: none; }
 .est-dd { position: absolute; left: 0; top: 40px; z-index: 10; width: 320px; box-sizing: border-box; padding: 10px 10px 6px;
-  border-radius: 8px; background: #fff; box-shadow: 0 8px 12px rgba(9,30,66,.2), 0 0 1px rgba(9,30,66,.31);
+  border-radius: 8px; background: var(--surface); box-shadow: 0 8px 12px rgba(9,30,66,.2), 0 0 1px rgba(9,30,66,.31);
   display: flex; flex-direction: column; gap: 8px; }
 .est-dd-list { display: flex; flex-direction: column; max-height: 340px; overflow-y: auto; margin: 0 -4px; }
-.est-q { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 4px; background: #fff7d6;
-  color: #7f5f01; font-size: 12px; font-weight: 600; flex: none; }
+.est-q { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 4px; background: var(--warn-bg);
+  color: var(--warn-text); font-size: 12px; font-weight: 600; flex: none; }
 .est-tabs { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--bg-soft); width: 250px; flex: none; }
 button.est-tab { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; margin: 0;
-  padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: #44546f; font-size: 13px; font-weight: 600; }
-button.est-tab.on { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(9,30,66,.25); }
-.est-count { min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #dcdfe4;
-  color: #44546f; font-size: 11px; line-height: 18px; text-align: center; }
+  padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--subtle); font-size: 13px; font-weight: 600; }
+button.est-tab.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(9,30,66,.25); }
+.est-count { min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--line);
+  color: var(--subtle); font-size: 11px; line-height: 18px; text-align: center; }
 .est-count.warn { background: #f5cd47; color: #533f04; }
 .est-grow { flex: 1; }
-.est-prog { display: flex; flex-direction: column; gap: 4px; width: 150px; font-size: 12px; color: #44546f; }
+.est-prog { display: flex; flex-direction: column; gap: 4px; width: 150px; font-size: 12px; color: var(--subtle); }
 .est-track { height: 4px; border-radius: 2px; background: var(--bg-soft); overflow: hidden; }
 .est-track > span { display: block; height: 100%; border-radius: 2px; background: var(--green); transition: width .2s; }
 .est-head { display: flex; align-items: center; gap: 12px; padding: 0 20px 6px; font-size: 12px; font-weight: 600; color: var(--muted); flex: none; }
@@ -363,10 +425,10 @@ button.est-title:hover { text-decoration: underline; }
 button.est-chip { flex: 1 1 0; min-width: 0; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 6px; background: var(--bg-soft);
   color: var(--text); font-size: 13px; font-weight: 600; }
 button.est-chip:hover { background: var(--line); }
-button.est-chip.on { background: var(--blue); color: #fff; }
+button.est-chip.on { background: var(--blue); color: var(--on-bold); }
 button.est-chip:disabled { cursor: default; opacity: .55; }
-.est-rowerr { flex-basis: 100%; padding: 0 0 6px 28px; font-size: 12px; color: #ae2e24; }
-.est-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 8px; text-align: center; font-size: 13px; color: #44546f; }
+.est-rowerr { flex-basis: 100%; padding: 0 0 6px 28px; font-size: 12px; color: var(--red-text); }
+.est-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 8px; text-align: center; font-size: 13px; color: var(--subtle); }
 .est-foot { padding: 10px 20px; border-top: 1px solid var(--bg-soft); font-size: 12px; color: var(--muted); flex: none; }
 @media (max-width: 620px) {
   .est-head .c3 { display: none; }
@@ -376,7 +438,7 @@ button.est-chip:disabled { cursor: default; opacity: .55; }
 /* "STORY POINTS" section on a card with a checklist: a small scale under every open item */
 .cp-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 2px 0 6px; }
 .cp-note { color: var(--muted); font-size: 12px; }
-.cp-cl { font-weight: 600; font-size: 12px; color: #44546f; margin: 8px 0 2px; }
+.cp-cl { font-weight: 600; font-size: 12px; color: var(--subtle); margin: 8px 0 2px; }
 ul.cp-list { list-style: none; margin: 0; padding: 0; }
 .cp-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--bg-soft); }
 .cp-item:first-child { border-top: 0; }
@@ -387,18 +449,18 @@ ul.cp-list { list-style: none; margin: 0; padding: 0; }
 .cp-item button.cp-st { justify-content: space-between; }
 button.tsel .cv { font-size: 10px; opacity: .65; }
 /* Status in Trello's own colours: TO DO grey, IN PROGRESS blue, DONE green; points in a white frame */
-.cp-item button.cp-st { background: var(--bg-soft); color: #44546f; }
-.cp-item button.cp-st.st-prog { background: var(--blue-soft); color: #0055cc; }
-.cp-item button.cp-st.st-done { background: var(--green-soft); color: #216e4e; }
+.cp-item button.cp-st { background: var(--blue-soft); color: var(--blue-text); }
+.cp-item button.cp-st.st-prog { background: var(--purple-soft); color: var(--purple); }
+.cp-item button.cp-st.st-done { background: var(--green-soft); color: var(--green-text); }
 .cp-item button.cp-st:hover { filter: brightness(.95); }
-.cp-item button.cp-sp { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
-.cp-item button.cp-sp:hover { background: #f7f8f9; }
-.cp-item button.cp-sp.none { background: #fff7d6; box-shadow: none; }
+.cp-item button.cp-sp { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.cp-item button.cp-sp:hover { background: var(--bg-subtle); }
+.cp-item button.cp-sp.none { background: var(--warn-bg); box-shadow: none; }
 /* Trello-like drop-down button */
 button.tsel { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 26px; margin: 0; padding: 0 8px; border: 0; border-radius: 3px;
-  background: rgba(9,30,66,.06); color: var(--text); font-size: 12px; font-weight: 600; white-space: nowrap; }
-button.tsel:hover { background: rgba(9,30,66,.14); }
-button.tsel.none { background: #fff7d6; color: #7f5f01; }
+  background: var(--hover); color: var(--text); font-size: 12px; font-weight: 600; white-space: nowrap; }
+button.tsel:hover { background: var(--hover-strong); }
+button.tsel.none { background: var(--warn-bg); color: var(--warn-text); }
 button.tsel:disabled { opacity: .6; cursor: default; }
 .cp-item.done .cp-name { text-decoration: line-through; color: var(--muted); }
 .est-title.est-item small { display: block; color: var(--muted); font-size: 11px; line-height: 14px; font-weight: 400;

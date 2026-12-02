@@ -125,10 +125,10 @@
       var st = Todo.statusOf(data, info);
       var kid = info.kind === 'kid';
       // The list's own name, as on the board ("In progress", "TO DO"), or DONE.
-      var label = st === 'done' ? 'DONE' : esc(data.listName[st === 'prog' ? Todo.progressListId(data) : st === 'todo' ? todoOf(info) : info.card.idList] || 'TO DO');
+      var label = st === 'done' ? 'DONE' : esc(Core.statusName(data.listName[st === 'prog' ? Todo.progressListId(data) : st === 'todo' ? todoOf(info) : info.card.idList]) || 'TO DO');
       // A checklist card moved out of Done with all its items still ticked: the chip says so (⚠).
       var left = kid && st === 'done' && cardLeftDone(info.card);
-      return '<button class="' + cls + (st === 'done' ? ' done' : ' linked') + (kid ? ' kid' : '') + (left ? ' warn' : '') + '" data-action="status" data-item="' + esc(item.id) +
+      return '<button class="' + cls + (st === 'done' ? ' done' : ' linked') + (st === 'prog' ? ' prog' : '') + (kid ? ' kid' : '') + (left ? ' warn' : '') + '" data-action="status" data-item="' + esc(item.id) +
         '" data-member="' + esc(a.id) + '" title="' + (left ? 'The card is not in Done any more, but all its tasks are still marked DONE' : 'Change status') + '">' + who +
         ' <span class="st">' + (kid ? '☰ ' : '✓ ') + label + (left ? ' ⚠' : '') + ' ▾</span></button>';
     }
@@ -156,8 +156,8 @@
     var up = function (x) { return String(x).toUpperCase(); };
     if (st === 'done') return 'DONE';
     if (st === 'prog') return up(data.listName[Todo.progressListId(data)] || 'IN PROGRESS');
-    if (st === 'todo') return up(data.listName[todoOf(info)] || todoName());
-    return up(data.listName[info.card.idList] || '');
+    if (st === 'todo') return up(Core.statusName(data.listName[todoOf(info)] || todoName()));
+    return up(Core.statusName(data.listName[info.card.idList] || ''));
   }
 
   // A drop-down list like Trello's (js/dropdown.js), opening down from the chip: TO DO / IN PROGRESS / DONE.

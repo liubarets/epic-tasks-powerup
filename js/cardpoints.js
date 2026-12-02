@@ -166,7 +166,7 @@
   function statusLabel(st) {
     if (st === 'done') return 'DONE';
     if (st === 'prog') return String(listName(progressListId(), 'IN PROGRESS')).toUpperCase();
-    return String(listName(todoId(), 'TO DO')).toUpperCase();
+    return String(window.EpicCore.statusName(listName(todoId(), 'TO DO')) || 'TO DO').toUpperCase();
   }
   function moveCard(listId) {
     if (!listId || data.card.idList === listId) return Promise.resolve();
