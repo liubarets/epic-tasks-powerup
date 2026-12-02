@@ -142,6 +142,7 @@ section.html        "TASKS" section
 settings.html       board settings
 spbar.html          story points panel at the bottom of the board
 storypoints.html    person list (opened from the panel)
+sprints.html        sprint column list (opened from the panel)
 estimate.html       "Estimate story points" window (opened from the panel)
 spedit.html         quick story point values (card back badge)
 cardpoints.html     "STORY POINTS" section: points and status drop-downs for every item of a card with a checklist
@@ -158,6 +159,8 @@ js/settings.js      settings UI
 js/points.js        story points: [n] parsing, the field, sums, moving [n] into the field
 js/spbar.js         story points panel (live)
 js/storypoints.js   person list
+js/sprints.js       sprint column list
+js/focus.js         popup pages take the focus from Trello's × (no blue ring around it)
 js/estimate.js      "Estimate story points" window
 js/spedit.js        quick values popup
 js/cardpoints.js    STORY POINTS section (item points, the card's sum)

@@ -111,19 +111,18 @@
     });
   }
 
-  // Trello's drop-down list of the sprint columns, newest first, with the points of the picked person (or everyone).
+  // The list of the sprint columns, newest first, with the points of the picked person (or everyone):
+  // our own popup page (sprints.html), so Trello draws no focus ring around its ×.
   function listMenu(e) {
     if (!shown) return null;
     var pc = shown.pc;
-    return t.popup({ title: 'Sprint column', mouseEvent: e, items: pc.cols.slice().reverse().map(function (c) {
+    var cols = pc.cols.slice().reverse().map(function (c) {
       var s = P.summarize(shown.cards, shown.fieldId, c.id);
       var v = shown.pid ? (s.by[shown.pid] || { points: 0 }).points : s.total;
-      return { text: (c.id === pc.col.id ? '✓ ' : '') + c.name + '  ·  ⚡ ' + P.fmt(v), callback: function (tt) {
-        tt.closePopup();
-        // Remembered with the newest column of the moment: when a newer sprint appears, the panel goes back to it.
-        Promise.resolve(t.set('member', 'private', 'spList', { id: c.id, newest: pc.newest.id })).then(load);
-      } };
-    }) });
+      return { id: c.id, name: c.name, points: P.fmt(v) };
+    });
+    return t.popup({ title: 'Sprint column', url: './sprints.html', mouseEvent: e, height: Math.min(360, 16 + cols.length * 34),
+      args: { cols: cols, current: pc.col.id, newest: pc.newest.id } });
   }
 
   root.addEventListener('click', function (e) {

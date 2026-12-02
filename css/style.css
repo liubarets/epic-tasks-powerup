@@ -173,6 +173,18 @@ button.pbtn .pcv { font-size: 8px; color: var(--muted); margin-left: 1px; }
 
 /* popups */
 body.popup { padding: 4px 2px; }
+/* Our pages take the focus from Trello's × on open (js/focus.js): no outline on the page itself */
+body:focus { outline: none; }
+/* A list popup in Trello's style (sprints.html): full-width rows, ✓ on the current one, value on the right */
+body.pop-list-body { padding: 0; }
+ul.pop-list { list-style: none; margin: 0; padding: 4px 0; }
+button.pop-item { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 32px; margin: 0; padding: 6px 12px; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none; text-align: left; font-size: 14px; line-height: 20px; color: var(--text); cursor: pointer; }
+button.pop-item:hover, button.pop-item:focus-visible { background: rgba(9,30,66,.06); outline: none; }
+button.pop-item.on { font-weight: 600; }
+.pop-check { width: 16px; flex: none; }
+.pop-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pop-val { flex: none; color: var(--muted); font-weight: 400; }
 .popup label { display: block; margin: 10px 0 4px; font-weight: 400; }
 .popup select { width: 100%; }
 .checks label { display: flex; gap: 6px; align-items: flex-start; margin: 4px 0; }

@@ -144,10 +144,22 @@ with sync_playwright() as p:
     check("нов" not in bp.inner_text(".spbar"), "just the column name, no extra word")
     bp.screenshot(path=str(OUT / "sprint-2-panel.png"))
     bp.click(".spbar-pill")
-    items = bp.evaluate("window.__lastPopup.items.map(i => i.text)")
-    check(bp.evaluate("window.__lastPopup.title") == "Sprint column" and len(items) == 2 and items[0].startswith("✓ TO DO SP48") and items[1].startswith("TO DO SP47"),
-          f"menu of sprint columns, newest first: {items}")
-    bp.evaluate("window.__lastPopup.items[1].callback(TrelloPowerUp.iframe())")
+    lp = bp.evaluate("({ title: window.__lastPopup.title, url: window.__lastPopup.url, args: window.__lastPopup.args })")
+    names = [c["name"] + " " + c["points"] for c in lp["args"]["cols"]]
+    check(lp["title"] == "Sprint column" and lp["url"] == "./sprints.html" and names == ["TO DO SP48 3", "TO DO SP47 13"] and lp["args"]["current"] == "L_t48",
+          f"our own popup of sprint columns, newest first, with points: {lp}")
+    # The popup page itself: rows, ✓ on the current one; a click remembers the pick and closes the popup.
+    args = json.dumps(lp["args"])
+    sp_pg = open_page("sprints.html", "S => { window.__args = " + args + "; S.closed = 0; }")
+    sp_pg.wait_for_selector("button.pop-item")
+    rows = sp_pg.locator("button.pop-item").all_inner_texts()
+    check(len(rows) == 2 and rows[0].startswith("✓") and "TO DO SP48" in rows[0] and "⚡ 13" in rows[1], f"popup rows: {rows}")
+    sp_pg.locator("button.pop-item").nth(1).click()
+    sp_pg.wait_for_function("window.__state.plugin.member.spList && window.__state.plugin.member.spList.id === 'L_todo'", timeout=3000)
+    check(sp_pg.evaluate("window.__state.plugin.member.spList") == {"id": "L_todo", "newest": "L_t48"}, "the popup remembers the pick with the newest column")
+    sp_pg.close()
+    # (each page has its own mocked Trello: set the same pick in the panel's and tell it, as the popup does)
+    bp.evaluate("(window.__state.plugin.member = window.__state.plugin.member || {}).spList = { id: 'L_todo', newest: 'L_t48' }; new BroadcastChannel('epic-tasks-sp').postMessage({ type: 'person' })")
     bp.wait_for_function("document.querySelector('.spbar-pill') && document.querySelector('.spbar-pill').textContent.indexOf('SP47') !== -1", timeout=3000)
     check(bp.inner_text(".spbar-num") == "13" and "old" in bp.get_attribute(".spbar-pill", "class"), f"older sprint picked: {bp.inner_text('.spbar')}")
     bp.screenshot(path=str(OUT / "sprint-3-panel-old.png"))
