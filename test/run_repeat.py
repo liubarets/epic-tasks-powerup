@@ -66,7 +66,7 @@ with sync_playwright() as p:
           f"Off + periods 1–12 weeks, 'Off' chosen for a card that doesn't repeat: {opts}")
     pp.locator("button.rp-opt[data-n=\"2\"]").click()
     nxt = pp.inner_text(".rp-next")
-    check("TO DO SP51" in nxt and "SP53" in nxt and "SP55" in nxt, f"counts from the card's sprint (49): {nxt}")
+    check("TO DO SP51" in nxt and "SP53" in nxt, f"counts from the card's sprint (49): {nxt}")
     check("maria" in pp.inner_text(".rp-who").lower(), "for: the card's members")
     pp.screenshot(path=str(OUT / "repeat-popup.png"))
     pp.click("button.rp-save")
@@ -128,6 +128,19 @@ with sync_playwright() as p:
     check(not st.get("copies") and st["plugin"]["board"]["rep"]["s"][sid]["l"] == 51,
           f"a copy already in TO DO SP51 counts: none added, the series notes it ({st.get('copies')})")
     dp.close()
+
+    # the newest copy was deleted (not archived): an earlier copy (h) is copied instead, the series goes on
+    GONE = WITH_REP + " S.plugin.board.rep.s['" + str(sid) + "'].c = 'deleted0000000000000000'; S.plugin.board.rep.s['" + str(sid) + "'].h = [S.cards.W.id]; S.card.idList = 'L_s51';"
+    gp = open_page("section.html", patch(GONE))
+    gp.wait_for_selector(".chip.add")
+    gp.locator(".chip.add").first.click()
+    gp.wait_for_function("window.__state.copies >= 1", timeout=6000)
+    gp.wait_for_timeout(800)
+    st = gp.evaluate("window.__state")
+    sr = st["plugin"]["board"]["rep"]["s"][sid]
+    check(sr["l"] == 51 and sr["c"] != "deleted0000000000000000" and "deleted0000000000000000" in (sr.get("h") or []),
+          f"a deleted newest copy doesn't stop the series: {sr}")
+    gp.close()
 
     # sprint 50 is not due for an every-2-weeks card
     s50 = open_page("section.html", patch(WITH_REP + " S.card.idList = 'L_s50';"))

@@ -51,6 +51,10 @@ A TO DO card can repeat every sprint or every 2, 3, 4, 5, 6, 8 or 12 sprints (on
 - A copy is made **with the first card of the sprint**: when the new TO DO SP column appears (it is created with the first card from an epic), and as a back-up whenever someone opens the board or an epic of that sprint (at most once a minute).
 - The copy takes the name, description, members, labels, checklists (unticked) and Story points of the **latest copy**; the next one copies this one. So the card can go to Done and be archived each sprint: the series keeps going. It stops only with **Off** in the card's Repeat settings.
 - No duplicates: before copying, the column is checked for a card of the same series.
+- No end date. A copy is due once the new sprint is **at least** N sprints after the last copy, so a sprint in which nobody opened the board doesn't stop the series: the copy comes in the next one.
+- **New Year:** sprint numbers follow ISO weeks (SPRINT 49 = week 49) and start again from 1 after week 52 or 53 (2026 has 53). The series counts across it: 52 → 53 → 1.
+- If the latest copy is **deleted** (not archived), an earlier copy is copied instead (the series keeps the last 3, `h`).
+- A copy is made in the browser of a team member who has connected Teamload (there is no server): when the new sprint's first card is made from an epic, or when such a member opens the board or an epic.
 - Stored on the board (`rep`: series id → card to copy, period, start sprint, last sprint made, top/bottom) and on every copy (`rs`: series id).
 
 ## How it works

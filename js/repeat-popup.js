@@ -43,14 +43,17 @@
   }
 
   // The series as it would be saved now: kept start when the period stays, else counted from this card's sprint.
+  // Earlier copies (fallbacks if the newest is deleted) stay with the series.
+  function withH(sr) { if (d.sr && d.sr.h && d.sr.h.length) sr.h = d.sr.h; return sr; }
   function draft() {
     if (!pick) return null;
     var start = R.startSprint(d.lists, d.card.idList);
     // The card copied next stays the series' newest one; a new series starts from this card.
     var c = d.sr ? d.sr.c : d.card.id;
-    if (d.sr && d.sr.n === pick) return { c: c, n: pick, s: d.sr.s, l: d.sr.l, p: pos };
+    if (d.sr && d.sr.n === pick) return withH({ c: c, n: pick, s: d.sr.s, l: d.sr.l, p: pos });
     // A new period counts from this card's sprint; copies already made are not made again.
-    return start === null ? null : { c: c, n: pick, s: start, l: Math.max(start, (d.sr && d.sr.l) || 0), p: pos };
+    var last = d.sr && d.sr.l != null && R.dist(start, d.sr.l) > 0 ? d.sr.l : start;
+    return start === null ? null : withH({ c: c, n: pick, s: start, l: last, p: pos });
   }
 
   function render(msg) {
@@ -80,7 +83,7 @@
         '<div class="rp-seg rp-pos"><button type="button" class="' + (pos === 't' ? 'on' : '') + '" data-pos="t">Top</button>' +
           '<button type="button" class="' + (pos === 'b' ? 'on' : '') + '" data-pos="b">Bottom</button></div>' +
         (pick ? '<div class="rp-next">' + (sr
-          ? (made > own ? 'Already copied to <b>TO DO SP' + made + '</b>. ' : '') +
+          ? (made !== -1 && own !== Infinity && R.dist(own, made) > 0 ? 'Already copied to <b>TO DO SP' + made + '</b>. ' : '') +
             'Next copy in <b>TO DO SP' + next[0] + '</b>, then SP' + next[1] + ', SP' + next[2] + '. It appears with the first card of that sprint.'
           : 'There are no sprint columns (TO DO SP…) or SPRINT lists on this board yet, so there is nothing to count from.') + '</div>' : '') +
         (msg ? '<p class="msg error">' + esc(msg) + '</p>' : '') +

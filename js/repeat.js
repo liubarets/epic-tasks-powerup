@@ -5,7 +5,8 @@
 //
 // Data
 // - board / shared / "rep": { s: { <series id>: { c: card to copy (the newest copy), n: every n sprints,
-//   s: the sprint it counts from, l: the last sprint a copy was made for, p: 't' | 'b' (top or bottom) } } }
+//   s: the sprint it counts from, l: the last sprint a copy was made for, p: 't' | 'b' (top or bottom),
+//   h: up to 3 earlier copies, copied instead if the newest one was deleted } } }
 // - card / shared / "rs": the series id, on the card that was marked and on every copy (Trello copies a card's
 //   Power-Up data with it). Any card of the series shows and changes its settings.
 // The newest copy is the one copied next, so edits to the current card (checklist, description, labels, people,
@@ -31,15 +32,42 @@
     return all.length ? Math.max.apply(null, all) : null;
   }
 
-  function isDue(sr, n) {
-    if (!sr || !(sr.n > 0) || n == null || sr.s == null) return false;
-    return n > sr.s && (n - sr.s) % sr.n === 0 && !(sr.l >= n);
+  // Sprint numbers follow ISO weeks (SPRINT 49 = week 49) and start again from 1 in January, after week 52 or 53.
+  // Weeks in the ISO year a late-year sprint belongs to (the year that ended or is ending now).
+  function weeksInYear(y) {
+    var jan1 = new Date(Date.UTC(y, 0, 1)).getUTCDay(), leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    return jan1 === 4 || (leap && jan1 === 3) ? 53 : 52;
   }
-  // The next sprints a copy is due in, after `after` (default: the last one made or the start).
-  function nextSprints(sr, count, after) {
-    var out = [], from = after != null ? after : Math.max(sr.s, sr.l || 0);
-    var k = Math.floor((from - sr.s) / sr.n) + 1;
-    for (var i = 0; i < (count || 3); i++) out.push(sr.s + (k + i) * sr.n);
+  function lastWeek(a, now) {
+    now = now || new Date();
+    var y = now.getUTCFullYear() - (now.getUTCMonth() < 6 ? 1 : 0);   // in spring, "52" was last year
+    return Math.max(weeksInYear(y), a);
+  }
+  // Sprints from a forward to b; negative when b is older. Across New Year: 52 → 1 is 1 (or 2 when there was a 53).
+  function dist(a, b, now) {
+    var d = b - a;
+    if (d < -26) return d + lastWeek(a, now);
+    if (d > 26) return d - lastWeek(b, now);
+    return d;
+  }
+  // The sprint after a, k sprints on (wraps after the year's last week).
+  function stepSprint(a, k, now) {
+    var v = a + k, w = lastWeek(a, now);
+    while (v > w) { v -= w; w = 52; }
+    return v;
+  }
+
+  // A copy is due in sprint n once n is at least `every` sprints after the last copy (or the start). "At least",
+  // not "exactly": a sprint nobody opened the board in doesn't stop the series, the copy comes in the next one.
+  function isDue(sr, n, now) {
+    if (!sr || !(sr.n > 0) || n == null || sr.s == null) return false;
+    var base = sr.l != null ? sr.l : sr.s;
+    return dist(base, n, now) >= sr.n;
+  }
+  // The next sprints a copy is due in, after the last one made (or the start).
+  function nextSprints(sr, count, after, now) {
+    var out = [], from = after != null ? after : (sr.l != null ? sr.l : sr.s);
+    for (var i = 1; i <= (count || 3); i++) out.push(stepSprint(from, i * sr.n, now));
     return out;
   }
   function label(n) { return n === 1 ? 'Every week' : 'Every ' + n + ' weeks'; }
@@ -62,10 +90,17 @@
   }
 
   // Makes the copy of one series in the list: copy of its newest card, ticks cleared, marked with the series.
+  // The card to copy: the newest copy, else an earlier one (h) if the newest was deleted rather than archived.
+  function source(t, sr) {
+    var ids = [sr.c].concat(sr.h || []).filter(Boolean);
+    return ids.reduce(function (p, id) {
+      return p.catch(function () { return api(t, 'GET', '/cards/' + id, { fields: 'id,name' }); });
+    }, Promise.reject(new Error('no card')));
+  }
   function copyOne(t, sid, sr, listId) {
-    return api(t, 'GET', '/cards/' + sr.c, { fields: 'name,idMembers' }).then(function (src) {
+    return source(t, sr).then(function (src) {
       return api(t, 'POST', '/cards', {
-        idList: listId, idCardSource: sr.c, name: src.name,
+        idList: listId, idCardSource: src.id, name: src.name,
         keepFromSource: 'checklists,customFields,labels,members',
         pos: sr.p === 'b' ? 'bottom' : 'top',
       });
@@ -104,13 +139,13 @@
             var step = have.length ? Promise.resolve(have[0]) : copyOne(t, sid, sr, listId).then(function (c) { made++; return c; });
             return step.then(function (card) {
               sr.l = n;
-              sr.c = card.id;
+              if (card.id !== sr.c) { sr.h = [sr.c].concat(sr.h || []).filter(Boolean).slice(0, 3); sr.c = card.id; }
             }, function () { /* the card to copy is gone or not reachable: try again next time */ });
           });
         }, Promise.resolve()).then(function () {
           // Read again before writing: someone may have changed other series meanwhile.
           return readRep(t).then(function (now) {
-            due.forEach(function (sid) { if (now.s[sid] && rep.s[sid].l === n) { now.s[sid].l = n; now.s[sid].c = rep.s[sid].c; } });
+            due.forEach(function (sid) { if (now.s[sid] && rep.s[sid].l === n) { now.s[sid].l = n; now.s[sid].c = rep.s[sid].c; now.s[sid].h = rep.s[sid].h; } });
             return writeRep(t, now);
           }).then(function () { return made; });
         });
@@ -120,11 +155,11 @@
   }
 
   // The newest TO DO SP column on the board: { id, n } or null.
-  function newestTodo(lists) {
+  function newestTodo(lists, now) {
     var best = null;
     (lists || []).forEach(function (l) {
       var n = todoNumber(l.name);
-      if (n !== null && !l.closed && (!best || n > best.n)) best = { id: l.id, n: n };
+      if (n !== null && !l.closed && (!best || dist(best.n, n, now) > 0)) best = { id: l.id, n: n };
     });
     return best;
   }
@@ -134,6 +169,7 @@
     startSprint: startSprint,
     todoNumber: todoNumber,
     isDue: isDue,
+    dist: dist,
     nextSprints: nextSprints,
     label: label,
     short: short,
