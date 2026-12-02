@@ -26,6 +26,17 @@
     return d.copied ? Promise.resolve({}) : Promise.resolve(t.get('card', 'shared', key, {})).then(function (v) { return v || {}; });
   }
 
+  // Switches one of the epic's labels on or off for its new cards.
+  function toggleCardLabel(t, d, labelId) {
+    var off = (d.labelsOff || []).slice(), i = off.indexOf(labelId);
+    if (i === -1) off.push(labelId); else off.splice(i, 1);
+    // Ids of labels no longer on the epic are dropped.
+    var onEpic = ((d.card && d.card.labels) || []).map(function (l) { return l.id; });
+    off = off.filter(function (id) { return onEpic.indexOf(id) !== -1; });
+    d.labelsOff = off;
+    return Promise.resolve(t.set('card', 'shared', 'labelsOff', off));
+  }
+
   function setShared(t, key, value) {
     var keys = ['links', 'groups'];
     return Promise.all(keys.map(function (k) { return k === key ? value : t.get('card', 'shared', k, {}); })).then(function (vals) {
@@ -101,7 +112,7 @@
   // board members and lists, settings, item → card links and the linked cards themselves.
   function load(t) {
     return Promise.all([
-      t.card('id', 'name', 'url', 'shortLink', 'idList'),
+      t.card('id', 'name', 'url', 'shortLink', 'idList', 'labels'),
       t.board('id', 'members', 'customFields'),
       t.member('id', 'username', 'fullName'),
       t.lists('id', 'name'),
@@ -109,11 +120,13 @@
       t.get('card', 'shared', 'links', {}),
       t.get('card', 'shared', 'groups', {}),
       t.get('card', 'shared', 'epic'),
+      t.get('card', 'shared', 'labelsOff'),
     ]).then(function (r) {
       var cfg = r[4] || {};
       // The TO DO list never counts as done, even if it was ticked under "Done lists" in older settings.
       cfg.doneListIds = (cfg.doneListIds || []).filter(function (id) { return id !== cfg.todoListId; });
-      var d = { card: r[0], board: r[1], me: r[2], lists: r[3], cfg: cfg, links: r[5] || {}, groups: r[6] || {}, mark: r[7] || null };
+      var d = { card: r[0], board: r[1], me: r[2], lists: r[3], cfg: cfg, links: r[5] || {}, groups: r[6] || {}, mark: r[7] || null,
+        labelsOff: Array.isArray(r[8]) ? r[8] : [] };
       // A copy of another epic: its links and groups belong to the original.
       d.copied = !!d.mark && d.mark !== d.card.id;
       if (d.copied) { d.links = {}; d.groups = {}; }
@@ -278,6 +291,8 @@
       });
     }).then(function (l) {
       d.making = null;
+      // A new sprint's TO DO column: the repeating cards due in this sprint go in with the first card.
+      if (root.EpicRepeat) root.EpicRepeat.run(t, n, l.id).catch(function () {});
       d.todo = l.id;
       d.listName[l.id] = l.name;
       if (!d.lists.some(function (x) { return x.id === l.id; })) d.lists.push({ id: l.id, name: l.name });
@@ -317,6 +332,12 @@
     });
   }
 
+  // The epic's labels a new card gets (all of them, or those chosen in the TASKS section), as Trello's idLabels.
+  function newCardLabels(d) {
+    var ids = Core.cardLabelIds((d.card && d.card.labels) || [], d.labelsOff);
+    return ids.length ? ids.join(',') : undefined;
+  }
+
   // Creates one TO DO card for (item, member); resolves with its shortLink.
   // Nothing is attached to the card (Trello then shows no Attachments section): the epic is linked from the description.
   function createTodoCard(t, d, item, checklist, memberId, pos) {
@@ -326,6 +347,7 @@
       desc: Core.todoCardDesc(d.card, checklist.name),
       idMembers: memberId,
       due: item.due || undefined,
+      idLabels: newCardLabels(d),
       pos: pos != null ? pos : (d.cfg.position === 'bottom' ? 'bottom' : 'top'),
     }).then(function (created) {
       // Known at once, so a next job on this page (or a refresh with lagging data) doesn't add it again.
@@ -424,6 +446,7 @@
       name: Core.kidCardName(d.card.name, cl.name),
       desc: Core.todoCardDesc(d.card, cl.name),
       idMembers: memberId,
+      idLabels: newCardLabels(d),
       pos: pos != null ? pos : (d.cfg.position === 'bottom' ? 'bottom' : 'top'),
     }).then(function (created) {
       var c = { id: created.id, shortLink: created.shortLink, name: created.name, desc: created.desc || '', idList: d.todo,
@@ -930,6 +953,7 @@
   }
 
   root.EpicTodo = {
+    toggleCardLabel: toggleCardLabel,
     api: api,
     batch: batch,
     moveHistory: moveHistory,

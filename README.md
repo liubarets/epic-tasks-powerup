@@ -40,6 +40,19 @@ Installed **once per Workspace**. Nobody on the team needs a browser extension.
 - An epic outside a sprint list uses the TO DO list from settings, as before. A board without TO DO SP columns works as before.
 - **A copy of an epic** (the team copies epics to the next sprint) does not take over the original's cards: the epic marks its Teamload data with its own id, and a copy starts clean.
 
+## Labels from the epic
+
+If the epic has labels, TASKS shows a row **"Labels for new cards:"** with each of them (on = in the label's colour, off = grey and struck through). Every new TO DO card or checklist card made from this epic gets the labels that are on; all are on by default. The choice is one per epic (Power-Up data `labelsOff` on the epic: the ids turned off). Labels are applied only when a card is created: cards made earlier are not changed.
+
+## Repeating cards
+
+A TO DO card can repeat every sprint or every 2, 3, 4, 5, 6, 8 or 12 sprints (one sprint = one week). The **🔁 Repeat** badge on the card back (next to Story points; not on epics in a SPRINT list) opens the settings: how often, for whom (the card's members), top or bottom of the column, and when the next copies come ("Next copy: TO DO SP51, then SP53, SP55…").
+
+- A copy is made **with the first card of the sprint**: when the new TO DO SP column appears (it is created with the first card from an epic), and as a back-up whenever someone opens the board or an epic of that sprint (at most once a minute).
+- The copy takes the name, description, members, labels, checklists (unticked) and Story points of the **latest copy**; the next one copies this one. So the card can go to Done and be archived each sprint: the series keeps going. It stops only with **"Don't repeat"** in the card's 🔁 settings.
+- No duplicates: before copying, the column is checked for a card of the same series.
+- Stored on the board (`rep`: series id → card to copy, period, start sprint, last sprint made, top/bottom) and on every copy (`rs`: series id).
+
 ## How it works
 
 | What | Where it is stored |
@@ -149,6 +162,7 @@ storypoints.html    person list (opened from the panel)
 sprints.html        sprint column list (opened from the panel)
 estimate.html       "Estimate story points" window (opened from the panel)
 spedit.html         quick story point values (card back badge)
+repeat.html         🔁 Repeat settings of a card (card back badge)
 cardpoints.html     "STORY POINTS" section: points and status drop-downs for every item of a card with a checklist
 js/dropdown.js      drop-down list like Trello's, drawn in the iframe so it always opens down
 auth.html           connect window
@@ -168,6 +182,8 @@ js/focus.js         popup pages take the focus from Trello's × (no blue ring ar
 js/estimate.js      "Estimate story points" window
 js/spedit.js        quick values popup
 js/cardpoints.js    STORY POINTS section (item points, the card's sum)
+js/repeat.js        repeating cards: series on the board, when a copy is due, making the copies
+js/repeat-popup.js  🔁 Repeat settings popup
 css/style.css
 img/icon-gray.svg, img/teamload-icon.svg/.png (app icon and SP button), img/bolt.svg
 test/               tests (not deployed); test/trello-buttons.css: Trello's button rules for run_states.py

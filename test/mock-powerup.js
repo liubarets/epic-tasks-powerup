@@ -163,7 +163,31 @@
     }
     if (method === 'GET' && (m = path.match(/^\/lists\/([^/]+)\/cards$/))) {
       return json(Object.values(S.cards).filter(function (c) { return c.idList === m[1] && !c.closed; })
-        .sort(function (a, b) { return a.pos - b.pos; }).map(function (c) { return { id: c.id, pos: c.pos }; }));
+        .sort(function (a, b) { return a.pos - b.pos; }).map(function (c) {
+          var o = { id: c.id, pos: c.pos };
+          if (q.pluginData === 'true') o.pluginData = S.plugin[c.id] ? [{ idPlugin: 'teamload', value: JSON.stringify(S.plugin[c.id]) }] : [];
+          return o;
+        }));
+    }
+    if (method === 'GET' && (m = path.match(/^\/cards\/([^/]+)$/))) {
+      var gc = cardById(m[1]);
+      return gc ? json({ id: gc.id, name: gc.name, idMembers: gc.idMembers || [], closed: !!gc.closed, idList: gc.idList }) : json({ message: 'not found' }, 404);
+    }
+    // A copy of a card (idCardSource + keepFromSource), Power-Up data included, like Trello.
+    if (method === 'POST' && path === '/cards' && q.idCardSource) {
+      var src = cardById(q.idCardSource);
+      if (!src) return json({ message: 'source not found' }, 404);
+      var keep = String(q.keepFromSource || '').split(',');
+      var inL = Object.values(S.cards).filter(function (x) { return x.idList === q.idList; }).map(function (x) { return x.pos; });
+      var cp = addCard(q.name || src.name, q.idList, keep.indexOf('members') !== -1 ? (src.idMembers || []).slice() : [], {
+        idLabels: keep.indexOf('labels') !== -1 ? (src.idLabels || []).slice() : [], desc: src.desc || '', due: null,
+        pos: q.pos === 'bottom' ? (inL.length ? Math.max.apply(null, inL) : 0) + 65536 : (inL.length ? Math.min.apply(null, inL) / 2 : 65536),
+        customFieldItems: keep.indexOf('customFields') !== -1 ? clone(src.customFieldItems || []) : [] });
+      if (keep.indexOf('checklists') !== -1) cp.checklists = clone(src.checklists || []).map(function (cl) {
+        cl.id = id('kl'); cl.checkItems.forEach(function (it) { it.id = id('ki'); }); return cl; });
+      if (S.plugin[src.id]) S.plugin[cp.id] = clone(S.plugin[src.id]);
+      S.copies = (S.copies || 0) + 1;
+      return json(clone(cp));
     }
     if (method === 'POST' && path === '/cards' && window.__postDelay && !(init && init.__noDelay)) {
       return new Promise(function (res) { setTimeout(res, window.__postDelay); }).then(function () {
@@ -265,6 +289,12 @@
       scope = scopeOf(scope);
       S.plugin[scope] = S.plugin[scope] || {}; S.plugin[scope][k] = clone(v);
       if (renderFn) setTimeout(renderFn, 0); // Trello reloads the section on pluginData change
+      return Promise.resolve();
+    },
+    remove: function (scope, vis, k) {
+      scope = scopeOf(scope);
+      if (S.plugin[scope]) delete S.plugin[scope][k];
+      if (renderFn) setTimeout(renderFn, 0);
       return Promise.resolve();
     },
     render: function (fn) { renderFn = fn; setTimeout(fn, 0); },

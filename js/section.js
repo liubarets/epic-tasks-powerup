@@ -471,6 +471,20 @@
       '</div>' + myMenuHtml(cl) + '<ul>' + rows + '</ul></section>';
   }
 
+  // The epic's labels: which of them new TO DO cards get (click to switch one off or on).
+  function labelsHtml(d) {
+    var labels = (d.card && d.card.labels) || [];
+    if (!labels.length) return '';
+    var on = Core.cardLabelIds(labels, d.labelsOff);
+    return '<div class="lab-row"><span class="lab-cap">Labels for new cards:</span>' + labels.map(function (l) {
+      var c = Core.labelColors(l.color), isOn = on.indexOf(l.id) !== -1;
+      return '<button type="button" class="lab-chip' + (isOn ? '' : ' off') + '" data-action="label" data-id="' + esc(l.id) + '"' +
+        (isOn ? ' style="background:' + c[0] + ';color:' + c[1] + '"' : '') +
+        ' title="' + (isOn ? 'New cards get this label. Click to switch it off.' : 'New cards don\'t get this label. Click to switch it on.') + '">' +
+        (isOn ? '✓ ' : '') + esc(l.name || l.color || 'Label') + '</button>';
+    }).join('') + '</div>';
+  }
+
   function render() {
     if (!data) return;
     var d = data;
@@ -491,6 +505,7 @@
       html += '<div class="notice">Choose the list for TO DO cards. ' +
         '<button class="link" data-action="settings">Open settings</button></div>';
     }
+    html += labelsHtml(d);
     var body = d.checklists.map(checklistHtml).join('');
     html += body || '<div class="muted">No items match the filter.</div>';
     root.innerHTML = html;
@@ -566,6 +581,8 @@
         // only if that changed something, so a list opened meanwhile stays open.
         render();
         var before = snapshot(d);
+        // Repeating cards due in this epic's sprint, if its TO DO column is there (made earlier or by hand).
+        if (window.EpicRepeat && d.sprint != null && d.todo) EpicRepeat.run(t, d.sprint, d.todo).catch(function () {});
         return Todo.sync(t, d).then(function () { if (data === d && snapshot(d) !== before) render(); });
       });
     }).catch(handleError);
@@ -632,6 +649,10 @@
         if (!el) return;
       }
       prioMenu(el);
+    } else if (a === 'label') {
+      // Shown at once; only the epic's Power-Up data changes, nothing to reload.
+      Todo.toggleCardLabel(t, data, el.getAttribute('data-id')).catch(function (err) { handleError(err); render(); });
+      render();
     } else if (a === 'wide') {
       t.modal({ url: './section.html?wide=1', title: data.card.name, fullscreen: false, height: 900, accentColor: '#f1f2f4' });
       // The window covers ⤢ while the mouse is still on it, so the card never hears the mouse leave and keeps ⤢ dark

@@ -375,7 +375,8 @@ with sync_playwright() as p:
     check(r["b3"][0]["text"] == "0.5", f"title [0,5] still counts before it is moved: {r['b3']}")
     check(r["a3"]["name"] == "Weekly report" and r["a3"]["items"] == [{"idCustomField": "f_sp", "value": {"number": "0.5"}}],
           f"[n] typed in a title is moved into the field by the connector: {r['a3']}")
-    check(r["detail"] == [{"title": "Story points", "text": "0.5", "color": "blue"}], f"card back badge: {r['detail']}")
+    check(r["detail"][:1] == [{"title": "Story points", "text": "0.5", "color": "blue"}] and [x["title"] for x in r["detail"][1:]] == ["Repeat"],
+          f"card back badges: Story points, then Repeat: {r['detail']}")
     check(r["b6r"][0]["text"] == "3" and r["a6"] == {"name": "Sync notes (v2)", "items": [{"idCustomField": "f_sp", "value": {"number": "3"}}]},
           f"(3) in a title counts and is moved into the field, (v2) stays: {r['b6r']} {r['a6']}")
     check(r["b2d"][0]["text"] == "2" and r["a2"] == "Store locator fix (24.11)", f"a date in round brackets is not touched: {r['b2d']} {r['a2']}")

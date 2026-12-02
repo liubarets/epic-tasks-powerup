@@ -154,7 +154,45 @@
     Promise.resolve(t.get('member', 'private', 'spBar')).then(function (on) { return on ? openBar(t) : null; }).catch(function () {});
   }
 
-  TrelloPowerUp.initialize({
+  // ---- Repeating cards (js/repeat.js) ----
+  var R = window.EpicRepeat;
+  function seriesOf(t) {
+    return Promise.all([t.get('card', 'shared', 'rs'), R.readRep(t)]).then(function (r) {
+      return r[0] && r[1].s[r[0]] ? r[1].s[r[0]] : null;
+    }).catch(function () { return null; });
+  }
+  // On the board: the newest sprint's TO DO column gets the copies due in it (at most once a minute per tab).
+  var repeatAt = 0;
+  function runRepeats(t) {
+    if (Date.now() - repeatAt < 60000) return;
+    repeatAt = Date.now();
+    Promise.all([t.lists('id', 'name'), EpicAuth.isAuthorized(t)]).then(function (r) {
+      var col = R.newestTodo(r[0]);
+      if (col && r[1]) return R.run(t, col.n, col.id);
+    }).catch(function () { /* next time */ });
+  }
+  // The card's "🔁" badge on the board, and the "Repeat" button in the card next to Story points
+  // (not on epics, the cards in a SPRINT list: their tasks come back by copying the epic).
+  function withRepeatBadge(t, badges) {
+    return seriesOf(t).then(function (sr) {
+      return sr ? (badges || []).concat([{ text: '🔁 ' + R.short(sr.n), title: 'Repeats: ' + R.label(sr.n).toLowerCase() }]) : (badges || []);
+    });
+  }
+  function withRepeatDetail(t, badges) {
+    return Promise.all([seriesOf(t), spCfg(t), t.card('idList')]).then(function (r) {
+      var sr = r[0], lists = (r[1] || {}).lists || [];
+      var list = lists.filter(function (l) { return l.id === (r[2] || {}).idList; })[0];
+      if (list && window.EpicCore.sprintNumber(list.name) !== null) return badges || [];
+      return (badges || []).concat([{
+        title: 'Repeat',
+        text: sr ? '🔁 ' + R.label(sr.n) : '🔁 Off',
+        color: sr ? 'purple' : null,
+        callback: function (tt) { return tt.popup({ title: 'Repeat', url: './repeat.html', height: 470 }); },
+      }]);
+    });
+  }
+
+  var CAPS = {
     // Header button "SP" with the Teamload icon (the same on light and dark headers). Short text keeps the header compact.
     // The numbers live in the panel, which updates by itself; Trello would refresh this button only on page reload.
     'board-buttons': function (t) {
@@ -265,5 +303,13 @@
     'show-authorization': function (t) {
       return t.popup({ title: 'Connect Teamload', url: './auth.html', height: 150 });
     },
-  }, EpicAuth.iframeOptions());
+  };
+
+  // Repeating cards ride along the existing capabilities.
+  var boardButtons = CAPS['board-buttons'], cardBadges = CAPS['card-badges'], detailBadges = CAPS['card-detail-badges'];
+  CAPS['board-buttons'] = function (t) { runRepeats(t); return boardButtons(t); };
+  CAPS['card-badges'] = function (t) { return Promise.resolve(cardBadges(t)).then(function (b) { return withRepeatBadge(t, b); }); };
+  CAPS['card-detail-badges'] = function (t) { return Promise.resolve(detailBadges(t)).then(function (b) { return withRepeatDetail(t, b); }); };
+
+  TrelloPowerUp.initialize(CAPS, EpicAuth.iframeOptions());
 })();

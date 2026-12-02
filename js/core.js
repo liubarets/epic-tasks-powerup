@@ -384,6 +384,27 @@
     return m ? Number(m[1]) : null;
   }
   function sprintTodoName(n) { return 'TO DO SP' + n; }
+
+  // ---- Epic labels on new cards ----
+  // The epic chooses which of its labels its new TO DO cards get: Power-Up data "labelsOff" on the epic lists the
+  // label ids switched off, so a label added to the epic later is on for new cards.
+  function cardLabelIds(labels, off) {
+    off = Array.isArray(off) ? off : [];
+    return (labels || []).map(function (l) { return l.id; }).filter(function (id) { return off.indexOf(id) === -1; });
+  }
+  // Trello's label colours (its names: green, green_light, green_dark, …): [background, text].
+  var LABEL_HEX = {
+    green: ['#4bce97', '#172b4d'], yellow: ['#f5cd47', '#172b4d'], orange: ['#fea362', '#172b4d'], red: ['#f87168', '#172b4d'],
+    purple: ['#9f8fef', '#172b4d'], blue: ['#579dff', '#172b4d'], sky: ['#6cc3e0', '#172b4d'], lime: ['#94c748', '#172b4d'],
+    pink: ['#e774bb', '#172b4d'], black: ['#8590a2', '#172b4d'],
+    green_light: ['#baf3db', '#164b35'], yellow_light: ['#f8e6a0', '#533f04'], orange_light: ['#fedec8', '#702e00'], red_light: ['#ffd5d2', '#5d1f1a'],
+    purple_light: ['#dfd8fd', '#352c63'], blue_light: ['#cce0ff', '#09326c'], sky_light: ['#c6edfb', '#164555'], lime_light: ['#d3f1a7', '#37471f'],
+    pink_light: ['#fdd0ec', '#50253f'], black_light: ['#dcdfe4', '#172b4d'],
+    green_dark: ['#1f845a', '#fff'], yellow_dark: ['#946f00', '#fff'], orange_dark: ['#c25100', '#fff'], red_dark: ['#c9372c', '#fff'],
+    purple_dark: ['#6e5dc6', '#fff'], blue_dark: ['#0c66e4', '#fff'], sky_dark: ['#227d9b', '#fff'], lime_dark: ['#5b7f24', '#fff'],
+    pink_dark: ['#ae4787', '#fff'], black_dark: ['#626f86', '#fff'],
+  };
+  function labelColors(color) { return LABEL_HEX[color] || ['#dcdfe4', '#172b4d']; }
   // How a status reads on chips and buttons: a sprint's column "TO DO SP49" is just "TO DO"; other names as they are.
   function statusName(listName) { return SPRINT_TODO_RE.test(String(listName || '')) ? 'TO DO' : String(listName || ''); }
   // Sprint numbers oldest → newest. Numbering starts again from 1 in a new year: a gap of more than 2
@@ -532,6 +553,8 @@
     sprintTodoNumber: sprintTodoNumber,
     sprintTodoName: sprintTodoName,
     statusName: statusName,
+    cardLabelIds: cardLabelIds,
+    labelColors: labelColors,
     sprintOrder: sprintOrder,
     todoColumns: todoColumns,
     isTodoList: isTodoList,

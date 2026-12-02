@@ -139,6 +139,27 @@ with sync_playwright() as p:
     check(one.locator(".all-btn").count() == 0, "an epic with one checklist has no '＋ All cards' (its own '＋ Cards' does the same)")
     one.close()
 
+    # ---------- the epic's labels on new cards ----------
+    LAB = """S => { S.me = { id: 'mem' + '1'.padStart(21, '0'), username: 'maria_petrenko', fullName: 'Maria Petrenko' };
+      S.card.labels = [{ id: 'lab_smm', name: 'SMM', color: 'green' }, { id: 'lab_zyn', name: 'ZYN', color: 'orange_light' }, { id: 'lab_q4', name: 'Q4', color: 'purple' }]; }"""
+    lp = open_page("section.html", LAB)
+    lp.wait_for_selector(".lab-row")
+    chips = lp.locator("button.lab-chip").all_inner_texts()
+    check(chips == ["✓ SMM", "✓ ZYN", "✓ Q4"], f"a row of the epic's labels, all on by default: {chips}")
+    lp.locator("button.lab-chip").nth(2).click()
+    lp.wait_for_function("(window.__state.plugin.card.labelsOff || []).indexOf('lab_q4') !== -1", timeout=3000)
+    check("off" in lp.locator("button.lab-chip").nth(2).get_attribute("class"), "a click switches a label off (saved on the epic)")
+    lp.locator(".chip.add").first.click()
+    lp.wait_for_function("Object.values(window.__state.cards).some(c => (c.idLabels || []).length)", timeout=5000)
+    made = [c for c in lp.evaluate("Object.values(window.__state.cards)") if c.get("idLabels")]
+    check(made and made[-1]["idLabels"] == ["lab_smm", "lab_zyn"], f"a new card gets only the labels that are on: {made[-1]['idLabels'] if made else made}")
+    lp.screenshot(path=str(OUT / "labels-row.png"))
+    lp.close()
+    nolab = open_page("section.html", AS_MARIA)
+    nolab.wait_for_selector(".cl")
+    check(nolab.locator(".lab-row").count() == 0, "an epic without labels: no labels row")
+    nolab.close()
+
     check(not errors, f"no JS errors: {errors}")
     b.close()
 
