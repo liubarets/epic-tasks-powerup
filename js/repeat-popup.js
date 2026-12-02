@@ -23,7 +23,7 @@
 
   function load() {
     return Promise.all([
-      t.card('id', 'name', 'idList', 'members', 'idMembers'),
+      t.card('id', 'name', 'idList', 'members'),
       t.lists('id', 'name'),
       R.readRep(t),
       t.get('card', 'shared', 'rs'),

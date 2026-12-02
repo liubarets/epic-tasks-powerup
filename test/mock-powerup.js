@@ -3,6 +3,17 @@
 (function () {
   var ME = { id: 'mem00000000000000000000me', username: 'oleh_l', fullName: 'Oleh' };
   function mem(n, u) { return { id: 'mem' + String(n).padStart(21, '0'), username: u, fullName: u }; }
+  // Real Trello throws on a field t.card / t.board / t.lists don't know: so does the mock.
+  var FIELDS = {
+    card: ['all','id','name','desc','due','dueComplete','closed','cover','attachments','members','labels','url','shortLink','idList','idShort','dateLastActivity','badges','customFieldItems','checklists','coordinates','locationName','address','pos','start'],
+    board: ['all','id','name','url','shortLink','members','dateLastActivity','idOrganization','customFields','labels','memberships','paidStatus'],
+    list: ['all','id','name','cards']
+  };
+  function checkFields(kind, args) {
+    Array.prototype.forEach.call(args, function (f) {
+      if (FIELDS[kind].indexOf(f) === -1) { window.__badFields = (window.__badFields || []).concat(kind + ':' + f); throw new Error('Invalid field ' + kind + ':' + f); }
+    });
+  }
   var members = [ME, mem(1, 'maria_petrenko'), mem(2, 'olenashevchenko0711'), mem(3, 'tarasbondar'),
     mem(4, 'sofia_melnyk'), mem(5, 'v_kim'), mem(6, 'ninanina')];
   var lists = [{ id: 'L_todo', name: 'TO DO' }, { id: 'L_prog', name: 'In progress' }, { id: 'L_done', name: 'Done' }];
@@ -272,9 +283,9 @@
   function pick(obj) { return Promise.resolve(clone(obj)); }
   var t = {
     // like the real board: t.card('checklists') gives no checklists, they come from the REST API
-    card: function () { var c = clone(S.card); if (S.card.checklists) c.badges = cardBadges(S.card); delete c.checklists; return Promise.resolve(c); },
-    board: function () { return pick({ id: S.board.id, members: S.members || members, labels: S.board.labels, customFields: S.board.customFields }); },
-    cards: function () {
+    card: function () { checkFields('card', arguments); var c = clone(S.card); if (S.card.checklists) c.badges = cardBadges(S.card); delete c.checklists; return Promise.resolve(c); },
+    board: function () { checkFields('board', arguments); return pick({ id: S.board.id, members: S.members || members, labels: S.board.labels, customFields: S.board.customFields }); },
+    cards: function () { checkFields('card', arguments);
       var ms = S.members || members;
       return pick(Object.values(S.cards).map(function (c) {
         return { id: c.id, name: c.name, idList: c.idList, closed: !!c.closed, pos: c.pos, customFieldItems: c.customFieldItems || [], badges: cardBadges(c),
@@ -282,7 +293,7 @@
       }));
     },
     member: function () { return pick(S.me || ME); },
-    lists: function () { return pick((S.lists || lists).filter(function (l) { return !l.closed; }).map(function (l) { return { id: l.id, name: l.name }; })); },
+    lists: function () { checkFields('list', arguments); return pick((S.lists || lists).filter(function (l) { return !l.closed; }).map(function (l) { return { id: l.id, name: l.name }; })); },
     // "card" is the card in context: the epic's data lives under S.plugin.card (as before), any other card's under its id
     get: function (scope, vis, k, def) { scope = scopeOf(scope); var v = (S.plugin[scope] || {})[k]; return Promise.resolve(v === undefined ? def : clone(v)); },
     set: function (scope, vis, k, v) {
