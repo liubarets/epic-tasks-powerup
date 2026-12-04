@@ -35,7 +35,7 @@
   --me-bg: #e9f2ff;           /* your own chip: soft blue, so it doesn't pull the eye from the statuses */
   --me-hover: #cce0ff;
   --me-text: #0055cc;
-  --tail-todo: #dbe9ff; --tail-todo-text: #0055cc;       /* the status "tail" on a chip: a soft tint of the status */
+  --tail-todo: rgba(9,30,66,.07); --tail-todo-text: #44546f;       /* the status "tail" on a chip: a soft tint of the status */
   --tail-prog: #e9e5fd; --tail-prog-text: #5e4db2;
   --tail-done: #d3f5e4; --tail-done-text: #216e4e;
   --tail-warn: #fff1c2; --tail-warn-text: #7f5f01;
@@ -78,7 +78,7 @@ html[data-color-mode="dark"] {
   --me-bg: #1c2b41;
   --me-hover: #09326c;
   --me-text: #85b8ff;
-  --tail-todo: #12305a; --tail-todo-text: #a8cbff;
+  --tail-todo: rgba(255,255,255,.07); --tail-todo-text: #9fadbc;
   --tail-prog: #2f2858; --tail-prog-text: #c9bff7;
   --tail-done: #143e2e; --tail-done-text: #9fe3c2;
   --tail-warn: #4a3b0c; --tail-warn-text: #f5cd47;
@@ -243,7 +243,7 @@ button.pbtn .pcv { font-size: 8px; color: var(--muted); margin-left: 1px; }
 /* Quiet like Trello's own checklist: grey pills, yours in blue; the status small, after a coloured dot */
 .chip .st { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; color: var(--subtle); }
 .chip .st .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
-.chip.add .st { color: var(--blue-text); }
+.chip.add .st { color: var(--subtle); }
 button.chip:hover { background: var(--hover-strong); border-color: transparent; }
 button.chip:focus { border-color: transparent; }
 button.chip:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
@@ -270,7 +270,8 @@ button.lab-chip.off, button.lab-chip.off:hover, button.lab-chip.off:focus { back
 button.chip.me:hover { background: var(--me-hover); }
 button.chip.me:focus { background: var(--me-bg); }
 button.chip.me:focus:hover { background: var(--me-hover); }
-.chip.me.add .st { color: var(--me-text); }
+.chip.me.add .st { color: var(--subtle); }
+button.chip.add:hover .st { color: var(--text); }
 /* A chip with a card: its status is a coloured "tail" on the right of the pill */
 .chip.linked, .chip.done, button.chip.linked, button.chip.done { padding-right: 0; overflow: hidden; border: 0; }
 .chip.linked .st, .chip.done .st { align-self: stretch; padding: 0 9px 0 8px; margin-left: 2px; font-weight: 600;
@@ -283,6 +284,9 @@ button.chip.me:focus:hover { background: var(--me-hover); }
 /* "＋ Me" shows on the row under the mouse (it keeps its place, so nothing moves) */
 .chip.ghost, button.chip.ghost { background: transparent; border: 1px dashed var(--line); color: var(--muted); opacity: 0; transition: opacity .12s; }
 .item:hover .chip.ghost, .chip.ghost:focus-visible { opacity: 1; }
+/* "＋ Me" alone on a wrapped line would leave an empty line under the item: it takes no room until the row is hovered */
+.chip.ghost.lone { display: none; }
+.item:hover .chip.ghost.lone, .item:focus-within .chip.ghost.lone { display: inline-flex; }
 button.chip.ghost:hover { color: var(--blue-text); border-color: var(--blue); background: transparent; }
 .chip.unknown { color: var(--muted); background: transparent; border: 1px dashed var(--line); }
 .chip.busy { color: var(--muted); }

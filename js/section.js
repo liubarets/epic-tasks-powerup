@@ -606,6 +606,7 @@
     if (window.EpicMorph) EpicMorph.morph(root, html); else root.innerHTML = html;
     // An open drop-down stays open while its button is still on the page.
     if (window.EpicDropdown && EpicDropdown.isOpen() && !EpicDropdown.anchorAlive()) EpicDropdown.close();
+    loneGhosts();
     fit();
     roomForMenu();
     stickyTop();
@@ -633,6 +634,17 @@
   ui.opened = [];   // checklist ids opened by hand, oldest first
   ui.closed = {};   // checklist ids folded by hand
   function height() { return Math.ceil(root.getBoundingClientRect().height) + 12; }
+  // "＋ Me" that wrapped onto a line of its own would leave an empty line under the item (it's invisible until hover):
+  // mark it, and CSS takes it out of the layout until the row is hovered.
+  function loneGhosts() {
+    var gs = [].slice.call(root.querySelectorAll('.chip.ghost'));
+    gs.forEach(function (g) { g.classList.remove('lone'); });
+    gs.forEach(function (g) {
+      var prev = g.previousElementSibling || g.closest('.body').querySelector('.title');
+      if (prev && g.getBoundingClientRect().top > prev.getBoundingClientRect().top + 6) g.classList.add('lone');
+    });
+  }
+  window.addEventListener('resize', function () { if (root.firstChild) loneGhosts(); });
   function fit() {
     var secs = [].slice.call(root.querySelectorAll('section.cl'));
     var byId = {};
