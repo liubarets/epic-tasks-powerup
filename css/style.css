@@ -32,9 +32,13 @@
   --hover-strong: rgba(9,30,66,.14);
   --focus: #388bff;
   --purple: #6e5dc6;          /* IN PROGRESS */
-  --me-bg: #0c66e4;           /* your own chip, like Trello's own mention */
-  --me-hover: #0055cc;
-  --me-text: #fff;
+  --me-bg: #e9f2ff;           /* your own chip: soft blue, so it doesn't pull the eye from the statuses */
+  --me-hover: #cce0ff;
+  --me-text: #0055cc;
+  --tail-todo: #579dff; --tail-todo-text: #fff;          /* the status "tail" on a chip */
+  --tail-prog: #8f7ee7; --tail-prog-text: #fff;
+  --tail-done: #4bce97; --tail-done-text: #164b35;
+  --tail-warn: #f5cd47; --tail-warn-text: #533f04;
   --purple-soft: #f3f0ff;
 }
 /* Trello's dark theme: the Power-Up library sets data-color-mode="dark" on <html>; colours from Atlassian's dark tokens */
@@ -71,9 +75,13 @@ html[data-color-mode="dark"] {
   --hover-strong: rgba(166,197,226,.20);
   --focus: #85b8ff;
   --purple: #9f8fef;
-  --me-bg: #579dff;
-  --me-hover: #85b8ff;
-  --me-text: #1d2125;
+  --me-bg: #1c2b41;
+  --me-hover: #09326c;
+  --me-text: #85b8ff;
+  --tail-todo: #1d7afc; --tail-todo-text: #fff;
+  --tail-prog: #8270db; --tail-prog-text: #fff;
+  --tail-done: #2abb7f; --tail-done-text: #1d2125;
+  --tail-warn: #cf9f02; --tail-warn-text: #1d2125;
   --purple-soft: #2b273f;
 }
 html, body { margin: 0; padding: 0; background: transparent; color: var(--text);
@@ -262,9 +270,15 @@ button.lab-chip.off, button.lab-chip.off:hover, button.lab-chip.off:focus { back
 button.chip.me:hover { background: var(--me-hover); }
 button.chip.me:focus { background: var(--me-bg); }
 button.chip.me:focus:hover { background: var(--me-hover); }
-.chip.me .st, .chip.me.add .st { color: var(--me-text); opacity: .9; }
-.chip.me .st .dot { box-shadow: 0 0 0 1.5px var(--me-text); }
-.chip.me.linked:not(.prog) .st .dot { background: var(--me-text); box-shadow: none; }
+.chip.me.add .st { color: var(--me-text); }
+/* A chip with a card: its status is a coloured "tail" on the right of the pill */
+.chip.linked, .chip.done, button.chip.linked, button.chip.done { padding-right: 0; overflow: hidden; border: 0; }
+.chip.linked .st, .chip.done .st { align-self: stretch; padding: 0 9px 0 8px; margin-left: 2px; font-weight: 600;
+  background: var(--tail-todo); color: var(--tail-todo-text); }
+.chip.linked .st .dot, .chip.done .st .dot { display: none; }
+.chip.linked.prog .st { background: var(--tail-prog); color: var(--tail-prog-text); }
+.chip.done .st { background: var(--tail-done); color: var(--tail-done-text); }
+.chip.warn .st { background: var(--tail-warn); color: var(--tail-warn-text); }
 .chip.me.warn { background: var(--warn-bg); color: var(--text); }
 /* "＋ Me" shows on the row under the mouse (it keeps its place, so nothing moves) */
 .chip.ghost, button.chip.ghost { background: transparent; border: 1px dashed var(--line); color: var(--muted); opacity: 0; transition: opacity .12s; }
