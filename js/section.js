@@ -91,7 +91,9 @@
     return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2);
   }
 
-  function resize() { return t.sizeTo(document.body).catch(function () {}); }
+  // On the card back Trello sizes the section to its content. The wide window has its own height and the page
+  // scrolls inside it: sizing it to the content made Trello's window scroll instead, so the header couldn't stick.
+  function resize() { return WIDE ? Promise.resolve() : t.sizeTo(document.body).catch(function () {}); }
 
   // ------------------------------------------------------------------ actions
 
