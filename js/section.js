@@ -645,6 +645,40 @@
     });
   }
   window.addEventListener('resize', function () { if (root.firstChild) loneGhosts(); });
+
+  // ---- The wide window's height ----
+  // Trello puts its window 48 px from the top of the page, with a 32 px title bar; we leave GAP px under it.
+  var WIDE_TOP = 80, GAP = 24;
+  function toolbars() {   // the browser's toolbars (outerHeight − the page's height) learned for this window size
+    try { return +(JSON.parse(localStorage.getItem('tl-toolbars') || '{}')[window.outerHeight] || 0); } catch (e) { return 0; }
+  }
+  function wideHeight() {
+    var oh = window.outerHeight || (window.screen && window.screen.availHeight) || 900;
+    return Math.max(420, oh - toolbars() - WIDE_TOP - GAP);
+  }
+  // In the wide window: see how much of it falls below the page (the toolbars we didn't know about) and shrink by that.
+  // A frame from another site only sees itself, but IntersectionObserver clips it to the top page's viewport.
+  function fitWideWindow() {
+    if (!WIDE || !window.IntersectionObserver) return;
+    var probe = document.createElement('div');   // exactly the frame's area
+    probe.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;visibility:hidden';
+    document.body.appendChild(probe);
+    var io = new IntersectionObserver(function (es) {
+      io.disconnect(); probe.remove();
+      var e = es[0], cut = Math.round(e.boundingClientRect.height - e.intersectionRect.height);
+      if (!e.intersectionRect.height || cut <= 2) return;
+      try {
+        var m = JSON.parse(localStorage.getItem('tl-toolbars') || '{}');
+        m[window.outerHeight] = toolbars() + cut + GAP; localStorage.setItem('tl-toolbars', JSON.stringify(m));
+      } catch (err) {}
+      var box = document.createElement('div');
+      box.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:' + Math.max(300, window.innerHeight - cut - GAP) + 'px';
+      document.body.appendChild(box);
+      t.sizeTo(box).catch(function () {}).then(function () { box.remove(); });
+    });
+    io.observe(probe);
+  }
+  setTimeout(fitWideWindow, 300);
   function fit() {
     var secs = [].slice.call(root.querySelectorAll('section.cl'));
     var byId = {};
@@ -793,11 +827,10 @@
       render();
       background('label:' + lid, Todo.saveLabelsOff(t, want));
     } else if (a === 'wide') {
-      // Trello's usual window width, as tall as the screen allows: the page inside scrolls (not Trello's window
-      // around it), so the checklists' headers can stay at the top. 900 px on a smaller screen made Trello scroll
-      // the whole window instead. outerHeight is the browser window's, also inside this frame.
-      var avail = (window.outerHeight || (window.screen && window.screen.availHeight) || 1000) - 260;
-      t.modal({ url: './section.html?wide=1', title: data.card.name, fullscreen: false, height: Math.max(420, Math.min(900, avail)), accentColor: '#f1f2f4' });
+      // Trello's usual window width, as tall as the browser window allows: the page inside scrolls (not Trello's
+      // window around it), so the checklists' headers can stay at the top. outerHeight is the browser window's (also
+      // inside this frame) but includes the browser's toolbars; the wide window measures that once and remembers it.
+      t.modal({ url: './section.html?wide=1', title: data.card.name, fullscreen: false, height: wideHeight(), accentColor: '#f1f2f4' });
       // The window covers ⤢ while the mouse is still on it, so the card never hears the mouse leave and keeps ⤢ dark
       // (:hover): switch the hover look off until the mouse moves over the card again.
       root.classList.add('nohover');
