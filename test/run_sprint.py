@@ -67,7 +67,7 @@ with sync_playwright() as p:
     check(len(col) == 1 and st.get("listsMade") == 1, f"one column TO DO SP48 made: {names}")
     check(names == ["SPRINT 47", "SPRINT 48", "TO DO SP47", "IN PROGRESS", "DONE", "TO DO SP48", "Ideas"],
           f"placed right of DONE: {names}")
-    kid = [c for c in st["cards"].values() if c["name"].endswith(" / Spring merch 24.11")][0]
+    kid = [c for c in st["cards"].values() if c["name"] == "Spring merch 24.11"][0]
     check(kid["idList"] == col[0]["id"], "my checklist card went into TO DO SP48")
     chip = pg.locator(".chip.kid").first.inner_text()
     check("TO DO ▾" in chip and "SP48" not in chip, f"chip says just TO DO for a sprint column: {chip}")
@@ -99,7 +99,7 @@ with sync_playwright() as p:
     pg.locator(".my-menu .my-row").first.locator("button", has_text="Checklist").click()
     pg.wait_for_function("document.querySelectorAll('.my-menu .my-ok').length === 1", timeout=10000)
     st = pg.evaluate("window.__state")
-    kid = [c for c in st["cards"].values() if c["name"].endswith(" / Spring merch 24.11")][0]
+    kid = [c for c in st["cards"].values() if c["name"] == "Spring merch 24.11"][0]
     check(kid["idList"] == "L_todo" and not st.get("listsMade"), "epic in SPRINT 47: cards into TO DO SP47, no column made")
     pg.close()
 
@@ -116,7 +116,7 @@ with sync_playwright() as p:
     pg.wait_for_function("document.querySelectorAll('.my-menu .my-ok').length === 1", timeout=10000)
     st = pg.evaluate("window.__state")
     open_cols = [l for l in st["lists"] if l["name"] == "TO DO SP48" and not l.get("closed")]
-    kid = [c for c in st["cards"].values() if c["name"].endswith(" / Spring merch 24.11")][0]
+    kid = [c for c in st["cards"].values() if c["name"] == "Spring merch 24.11"][0]
     check(st.get("raced") and len(open_cols) == 1 and open_cols[0]["id"] == "000000000000000000list01" and kid["idList"] == open_cols[0]["id"],
           f"made at the same time by two people: one column stays, the card is in it: {[(l['id'], l.get('closed')) for l in st['lists'] if l['name'] == 'TO DO SP48']}")
     pg.close()

@@ -351,40 +351,52 @@
     return 'tick-kids';
   }
 
-  // The priority of a checklist card "Epic / Checklist" follows the checklist's priority: the emoji is set
-  // in the part after the last " / " (so an emoji in the epic's name is left alone); the rest of the name,
-  // which people may have edited, stays as it is.
-  function withKidCardPriority(cardName, level) {
-    var s = String(cardName || '');
-    var i = s.lastIndexOf(' / ');
-    if (i === -1) return withPriority(s, level);
-    return s.slice(0, i + 3) + withPriority(s.slice(i + 3), level);
+  // The priority of a checklist card follows the checklist's priority. Its name is "Checklist", "Checklist / Epic"
+  // (epic name in titles) or, for cards made before, "Epic / Checklist". The emoji is set in the checklist's part:
+  // the part that reads like the checklist (checklistName), else the last part that isn't the epic (epicName),
+  // else the last part. An emoji in the epic's name and the rest of the name, which people may edit, stay as they are.
+  function bareTitle(x) { return withPriority(String(x || ''), 0).trim(); }
+  function kidPart(parts, checklistName, epicName) {
+    var cl = checklistName != null ? bareTitle(checklistName) : null, ep = epicName != null ? bareTitle(epicName) : null, i;
+    if (cl) for (i = 0; i < parts.length; i++) if (bareTitle(parts[i]) === cl) return i;
+    if (ep && parts.length > 1) for (i = parts.length - 1; i >= 0; i--) if (bareTitle(parts[i]) !== ep) return i;
+    return parts.length - 1;
   }
-  function kidCardPriority(cardName) {
-    var s = String(cardName || '');
-    var i = s.lastIndexOf(' / ');
-    return parsePriority(i === -1 ? s : s.slice(i + 3));
+  function withKidCardPriority(cardName, level, checklistName, epicName) {
+    var parts = String(cardName || '').split(' / ');
+    var i = kidPart(parts, checklistName, epicName);
+    parts[i] = withPriority(parts[i], level);
+    return parts.join(' / ');
+  }
+  function kidCardPriority(cardName, checklistName, epicName) {
+    var parts = String(cardName || '').split(' / ');
+    return parsePriority(parts[kidPart(parts, checklistName, epicName)]);
   }
 
   // A separate TO DO card "🔴 Item — Checklist": the item's priority lives before the last " — ",
   // the checklist's after it. Only the emoji changes; the rest of the name stays as it is.
-  function splitTodoName(name) {
-    var s = String(name || ''), i = s.lastIndexOf(' — ');
-    return i === -1 ? { head: s, tail: null } : { head: s.slice(0, i), tail: s.slice(i + 3) };
+  // With "epic name in titles" the name ends with " / Epic": that part is set aside first (epicName), so an epic
+  // name with " — " in it doesn't move the split.
+  function splitTodoName(name, epicName) {
+    var s = String(name || ''), suffix = '';
+    var ep = epicName != null ? ' / ' + bareTitle(epicName) : null;
+    if (ep && ep.length > 3 && s.length > ep.length && s.slice(-ep.length) === ep) { suffix = ep; s = s.slice(0, -ep.length); }
+    var i = s.lastIndexOf(' — ');
+    return i === -1 ? { head: s, tail: null, suffix: suffix } : { head: s.slice(0, i), tail: s.slice(i + 3), suffix: suffix };
   }
-  function todoCardItemPriority(name) { return parsePriority(splitTodoName(name).head); }
-  function withTodoCardItemPriority(name, level) {
-    var p = splitTodoName(name);
-    return withPriority(p.head, level) + (p.tail === null ? '' : ' — ' + p.tail);
+  function todoCardItemPriority(name, epicName) { return parsePriority(splitTodoName(name, epicName).head); }
+  function withTodoCardItemPriority(name, level, epicName) {
+    var p = splitTodoName(name, epicName);
+    return withPriority(p.head, level) + (p.tail === null ? '' : ' — ' + p.tail) + p.suffix;
   }
   // null when the name has no checklist part.
-  function todoCardChecklistPriority(name) {
-    var p = splitTodoName(name);
+  function todoCardChecklistPriority(name, epicName) {
+    var p = splitTodoName(name, epicName);
     return p.tail === null ? null : parsePriority(p.tail);
   }
-  function withTodoCardChecklistPriority(name, level) {
-    var p = splitTodoName(name);
-    return p.tail === null ? String(name || '') : p.head + ' — ' + withPriority(p.tail, level);
+  function withTodoCardChecklistPriority(name, level, epicName) {
+    var p = splitTodoName(name, epicName);
+    return p.tail === null ? String(name || '') : p.head + ' — ' + withPriority(p.tail, level) + p.suffix;
   }
 
   // The first line of a card made from an epic: "[Epic](https://trello.com/c/…) / Checklist". Its checklist

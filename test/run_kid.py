@@ -82,13 +82,13 @@ with sync_playwright() as p:
     check("leralera" not in menu and "ninanina" not in menu, "people not tagged in this checklist are not listed")
     page.screenshot(path=str(OUT / "kid-1-menu.png"), full_page=True)
     page.locator(".my-row").first.locator("button", has_text="Checklist").click()
-    page.wait_for_function("Object.values(window.__state.cards).some(c => c.name.indexOf(' / Spring merch') !== -1)")
+    page.wait_for_function("Object.values(window.__state.cards).some(c => c.name === 'Spring merch 24.11')")
     page.wait_for_selector(".chip.kid")
     page.wait_for_timeout(400)
     st = S()
-    kid = [c for c in st["cards"].values() if c["name"].endswith(" / Spring merch 24.11")][0]
+    kid = [c for c in st["cards"].values() if c["name"] == "Spring merch 24.11"][0]
     kid_items = [i["name"] for i in kid["checklists"][0]["checkItems"]]
-    check(kid["name"] == "PRODUCT LAUNCHES & UPDATES / Spring merch 24.11" and kid["idList"] == "L_todo" and kid["idMembers"] == [MARIA],
+    check(kid["name"] == "Spring merch 24.11" and kid["idList"] == "L_todo" and kid["idMembers"] == [MARIA],
           f"one card 'Epic / Checklist' in TO DO for me: {kid['name']} {kid['idList']} {kid['idMembers']}")
     check(kid_items == ["Approve with legal", "Tranfser to IT"], f"only my open items, no @mentions: {kid_items}")
     check(kid["desc"].startswith("[PRODUCT LAUNCHES & UPDATES](https://trello.com/c/EPIC0001") and not kid.get("urlSource"),
@@ -148,7 +148,7 @@ with sync_playwright() as p:
           "priority from the epic reaches the card on the next open; the card's own name stays")
     # the checklist's priority set after the card was made -> the card "Epic / Checklist" gets the emoji
     pick_prio(page, page.locator("button.cl-prio").first, 1)
-    page.wait_for_function(f"window.__cardById('{kid['id']}').name === 'PRODUCT LAUNCHES & UPDATES / 🔴 Spring merch 24.11'", timeout=5000)
+    page.wait_for_function(f"window.__cardById('{kid['id']}').name === '🔴 Spring merch 24.11'", timeout=5000)
     check(page.evaluate("window.__state.checklists[0].name") == "🔴 Spring merch 24.11", "checklist priority: epic checklist + my card name")
     page.wait_for_function(f"window.__cardById('{kid['id']}').checklists[0].name === '🔴 Spring merch 24.11'", timeout=5000)
     kd = page.evaluate(f"window.__cardById('{kid['id']}').desc")
@@ -156,13 +156,13 @@ with sync_playwright() as p:
           f"…and the checklist inside my card and the description line: {kd}")
     sep_names = [c["name"] for c in S()["cards"].values() if "— " in c["name"] and "Spring merch" in c["name"] and c["idList"] != "L_done"]
     check(sep_names and all("— 🔴 Spring merch 24.11" in n for n in sep_names), f"separate cards of this checklist: 'Item — 🔴 Checklist': {sep_names}")
-    page.evaluate(f"window.__cardById('{kid['id']}').name = 'PRODUCT LAUNCHES & UPDATES / 🔴 Spring merch (renamed)'")
+    page.evaluate(f"window.__cardById('{kid['id']}').name = '🔴 Spring merch (renamed)'")
     refresh()
     pick_prio(page, page.locator("button.cl-prio").first, 3)
-    page.wait_for_function(f"window.__cardById('{kid['id']}').name === 'PRODUCT LAUNCHES & UPDATES / 🟢 Spring merch (renamed)'", timeout=5000)
+    page.wait_for_function(f"window.__cardById('{kid['id']}').name === '🟢 Spring merch (renamed)'", timeout=5000)
     check(True, "checklist priority changed again: only the emoji in the renamed card changes")
     pick_prio(page, page.locator("button.cl-prio").first, 0)
-    page.wait_for_function(f"window.__cardById('{kid['id']}').name === 'PRODUCT LAUNCHES & UPDATES / Spring merch (renamed)' && window.__cardById('{kid['id']}').checklists[0].name === 'Spring merch 24.11'", timeout=5000)
+    page.wait_for_function(f"window.__cardById('{kid['id']}').name === 'Spring merch (renamed)' && window.__cardById('{kid['id']}').checklists[0].name === 'Spring merch 24.11'", timeout=5000)
     check(True, "priority removed in the epic: removed from my card's name and its checklist too")
     # changed in Trello itself (checklist renamed): reaches the cards on the next opening of the epic
     page.evaluate("window.__state.checklists[0].name = '🟠 Spring merch 24.11'")
@@ -357,7 +357,7 @@ with sync_playwright() as p:
     names_after = mm.locator(".my-menu .my-name").all_inner_texts()
     check(names_after == names_before, f"rows stay where they were (no re-sorting): {names_before} -> {names_after}")
     st = mm.evaluate("window.__state")
-    check(any(c["name"].endswith(" / Spring merch 24.11") and MARIA in c["idMembers"] for c in st["cards"].values()), "my checklist card is there")
+    check(any(c["name"] == "Spring merch 24.11" and MARIA in c["idMembers"] for c in st["cards"].values()), "my checklist card is there")
     check(sum(1 for c in st["cards"].values() if c["name"].endswith("— Spring merch 24.11") and len(c["idMembers"]) == 1 and c["idMembers"][0] != MARIA) >= 2,
           f"separate cards for {who2}")
     mm.locator(".my-menu .my-x").click()
@@ -372,10 +372,10 @@ with sync_playwright() as p:
     ev.wait_for_selector(".my-btn")
     ev.locator(".my-btn").first.click()
     ev.locator(".my-row.all button", has_text="Checklist").click()
-    ev.wait_for_function("Object.values(window.__state.cards).filter(c => c.name.endsWith(' / Spring merch 24.11')).length === 4", timeout=15000)
+    ev.wait_for_function("Object.values(window.__state.cards).filter(c => c.name === 'Spring merch 24.11').length === 4", timeout=15000)
     ev.wait_for_timeout(500)
     st = ev.evaluate("window.__state")
-    kids = [c for c in st["cards"].values() if c["name"].endswith(" / Spring merch 24.11")]
+    kids = [c for c in st["cards"].values() if c["name"] == "Spring merch 24.11"]
     per = sorted((len(c["idMembers"]), len(c["checklists"][0]["checkItems"])) for c in kids)
     check(per == [(1, 1), (1, 1), (1, 2), (1, 2)], f"Everyone: a card per tagged person with only their items: {per}")
     check(ev.locator(".my-btn").all_inner_texts() == ["＋ Cards", "＋ Cards (4) ▾"] and ev.locator(".my-btn").first.is_disabled(), f"Spring has nothing left: grey, inactive button: {ev.locator('.my-btn').all_inner_texts()}")
@@ -396,13 +396,13 @@ with sync_playwright() as p:
     dp.wait_for_selector(".my-btn")
     dp.locator(".my-btn").first.click()
     dp.locator(".my-row").first.locator("button", has_text="Checklist").click()
-    dp.wait_for_function("Object.values(window.__state.cards).some(c => c.name.endsWith(' / Spring merch 24.11') && (c.checklists || [])[0] && c.checklists[0].checkItems.length === 2)", timeout=10000)
+    dp.wait_for_function("Object.values(window.__state.cards).some(c => c.name === 'Spring merch 24.11' && (c.checklists || [])[0] && c.checklists[0].checkItems.length === 2)", timeout=10000)
     dp.wait_for_timeout(800)
     # the epic "forgets" which items went into the card, as a stale read would show it; then the epic is opened again
     dp.evaluate("() => { const g = window.__state.plugin.card.groups; Object.values(g).forEach(x => { x.i = {}; }); }")
     dp.click("button[data-action=refresh]")
     dp.wait_for_timeout(1500)
-    kc = [c for c in dp.evaluate("window.__state")["cards"].values() if c["name"].endswith(" / Spring merch 24.11")]
+    kc = [c for c in dp.evaluate("window.__state")["cards"].values() if c["name"] == "Spring merch 24.11"]
     n_items = [len(c["checklists"][0]["checkItems"]) for c in kc]
     check(n_items == [2], f"items already in the card are linked again, not added twice: {n_items}")
     dp.close()
@@ -414,7 +414,7 @@ with sync_playwright() as p:
     sp2.locator(".my-row").first.locator("button", has_text="Checklist").click()
     sp2.wait_for_selector(".chip.kid")
     sp2.wait_for_timeout(600)
-    kidc = lambda: [c for c in sp2.evaluate("window.__state")["cards"].values() if c["name"].endswith(" / Spring merch 24.11")][0]
+    kidc = lambda: [c for c in sp2.evaluate("window.__state")["cards"].values() if c["name"] == "Spring merch 24.11"][0]
     def pick(locator, label):
         locator.click()
         sp2.wait_for_selector(".dd")
@@ -426,7 +426,7 @@ with sync_playwright() as p:
           f"chip opens a drop-down: TO DO / IN PROGRESS / DONE, no @name and no 'Open card': {sp2.locator('.dd .dd-item').all_inner_texts()}")
     sp2.keyboard.press("Escape")
     pick(sp2.locator(".chip.kid").first, "IN PROGRESS")
-    sp2.wait_for_function("Object.values(window.__state.cards).some(c => c.name.endsWith(' / Spring merch 24.11') && c.idList === 'L_prog')", timeout=5000)
+    sp2.wait_for_function("Object.values(window.__state.cards).some(c => c.name === 'Spring merch 24.11' && c.idList === 'L_prog')", timeout=5000)
     check(kidc()["idList"] == "L_prog", "one item → In progress from the epic moves the whole checklist card to In progress")
     sp2.wait_for_timeout(600)
     chips2 = [sp2.locator(".chip.kid").nth(i).inner_text() for i in (0, 1)]
@@ -437,10 +437,10 @@ with sync_playwright() as p:
     k = kidc()
     check(k["idList"] == "L_prog" and [i["state"] for i in k["checklists"][0]["checkItems"]].count("complete") == 1, "one of two items DONE: ticked, card stays")
     pick(sp2.locator(".chip.kid").nth(1), "DONE")
-    sp2.wait_for_function("Object.values(window.__state.cards).some(c => c.name.endsWith(' / Spring merch 24.11') && c.idList === 'L_done')", timeout=5000)
+    sp2.wait_for_function("Object.values(window.__state.cards).some(c => c.name === 'Spring merch 24.11' && c.idList === 'L_done')", timeout=5000)
     check(kidc()["idList"] == "L_done", "all of the person's items DONE from the epic: the card moves to Done")
     # moved back out of Done by hand, items still ticked: the chips warn
-    sp2.evaluate("""() => { const c = Object.values(window.__state.cards).find(c => c.name.endsWith(' / Spring merch 24.11')); c.idList = 'L_todo'; }""")
+    sp2.evaluate("""() => { const c = Object.values(window.__state.cards).find(c => c.name === 'Spring merch 24.11'); c.idList = 'L_todo'; }""")
     sp2.click("button[data-action=refresh]")
     sp2.wait_for_timeout(900)
     w = sp2.locator(".chip.kid.warn").all_inner_texts()
@@ -475,7 +475,7 @@ with sync_playwright() as p:
       const cl = A.checklists[1];
       A.checklists[1].checkItems.forEach(i => { i.name = EpicCore.withPriority(i.name, 0).trim(); });   // the older copy
       await Promise.all([EpicTodo.addChecklistCards(t, A, cl.id, '%s'), EpicTodo.addChecklistCards(t, B, cl.id, '%s')]);
-      const kids = Object.values(window.__state.cards).filter(c => c.name.endsWith(' / ' + cl.name));
+      const kids = Object.values(window.__state.cards).filter(c => c.name === cl.name);
       return { kids: kids.length, items: kids.map(k => k.checklists[0].checkItems.map(i => i.name)) };
     }""" % (MARIA, MARIA))
     names = res["items"][0] if res["items"] else []
@@ -504,7 +504,7 @@ with sync_playwright() as p:
       const B = await EpicTodo.load(t);
       await EpicTodo.addChecklistCards(t, B, k.id, M);
 
-      const kid = Object.values(window.__state.cards).filter(c => c.name.endsWith(' / ' + k.name))[0];
+      const kid = Object.values(window.__state.cards).filter(c => c.name === k.name)[0];
       const kidItems = kid ? kid.checklists[0].checkItems.slice().sort((a, b) => a.pos - b.pos).map(i => i.name) : [];
       return { epic: mine.map(i => i.name.replace(/ @\\S+/g, '')), todo, kepic: kmine.map(i => i.name.replace(/ @\\S+/g, '')), kidItems };
     }""" % MARIA)

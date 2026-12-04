@@ -352,3 +352,18 @@ test('placeAmong: new cards keep the epic order next to its cards already in the
   [3, 2, 1].forEach((r) => { row.push({ pos: C.placeAmong(row, [r], 'top')[0], rank: r }); });
   assert.deepEqual(row.filter((e) => e.rank).sort((a, b) => a.pos - b.pos).map((e) => e.rank), [1, 2, 3]);
 });
+
+test('names with the epic at the end ("Checklist / Epic", "Item — Checklist / Epic"): the emoji goes in the right part', () => {
+  const C = require('../js/core.js');
+  // checklist cards: new names, old names, renamed
+  assert.equal(C.withKidCardPriority('GUNIA merch / TEST EPIC', 2, '🟢 GUNIA merch', 'TEST EPIC'), '🟠 GUNIA merch / TEST EPIC');
+  assert.equal(C.withKidCardPriority('🟢 GUNIA merch', 1, 'GUNIA merch', 'TEST EPIC'), '🔴 GUNIA merch');
+  assert.equal(C.withKidCardPriority('TEST EPIC / 🟢 GUNIA merch', 0, 'GUNIA merch', 'TEST EPIC'), 'TEST EPIC / GUNIA merch');
+  assert.equal(C.withKidCardPriority('GUNIA (renamed) / TEST EPIC', 1, 'GUNIA merch', 'TEST EPIC'), '🔴 GUNIA (renamed) / TEST EPIC');
+  assert.equal(C.kidCardPriority('🟠 GUNIA merch / 🔴 Big epic', 'GUNIA merch', '🔴 Big epic'), 2);
+  // separate cards with the epic at the end
+  assert.equal(C.withTodoCardItemPriority('QA — 🟢 ZYN / TEST EPIC', 1, 'TEST EPIC'), '🔴 QA — 🟢 ZYN / TEST EPIC');
+  assert.equal(C.withTodoCardChecklistPriority('QA — 🟢 ZYN / TEST EPIC', 2, 'TEST EPIC'), 'QA — 🟠 ZYN / TEST EPIC');
+  assert.equal(C.todoCardChecklistPriority('QA — 🟢 ZYN / Epic — with dash', 'Epic — with dash'), 3);
+  assert.equal(C.withTodoCardChecklistPriority('QA — ZYN / Epic — with dash', 1, 'Epic — with dash'), 'QA — 🔴 ZYN / Epic — with dash');
+});

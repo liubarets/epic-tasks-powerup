@@ -37,23 +37,25 @@
     return Promise.resolve(t.set('card', 'shared', 'labelsOff', off));
   }
 
-  // "Epic name in titles" (the checkbox in the "＋ Cards" menus): new cards of this epic are called
-  // "Epic / Item — Checklist" instead of "Item — Checklist". One choice per epic, for everyone.
+  // "Epic name in titles" (the checkbox in the "＋ Cards" menus): new cards of this epic end with " / Epic":
+  // "Item — Checklist / Epic", and checklist cards "Checklist / Epic". Off (default): no epic name at all.
+  // One choice per epic, for everyone.
   function setTitleEpic(t, d, on) {
     d.titleEpic = !!on;
     return Promise.resolve(t.set('card', 'shared', 'titleEpic', !!on));
   }
-  function newCardName(d, item, checklist) {
-    var name = Core.todoCardName(item.name, checklist.name);
-    if (!d.titleEpic || !d.card || !d.card.name) return name;
-    // The item's own priority emoji (todoCardName puts it first) stays first; anything else, like a checklist's
-    // emoji in its name, stays where it is.
-    var epic = d.card.name.trim();
+  function epicSuffix(d) {
+    if (!d.titleEpic || !d.card || !d.card.name) return '';
+    var epic = String(d.card.name).trim();
     var lead = Core.parsePriority(epic) ? epic.split(/\s+/)[0] : '';
     if (lead && epic.indexOf(lead) === 0) epic = epic.slice(lead.length).trim();
-    if (!Core.parsePriority(item.name)) return epic + ' / ' + name;
-    var first = name.split(/\s+/)[0];
-    return first + ' ' + epic + ' / ' + name.slice(first.length).trim();
+    return epic ? ' / ' + epic : '';
+  }
+  function newCardName(d, item, checklist) {
+    return Core.todoCardName(item.name, checklist.name) + epicSuffix(d);
+  }
+  function newKidCardName(d, checklist) {
+    return String(checklist.name || '').trim() + epicSuffix(d);
   }
 
   function setShared(t, key, value) {
@@ -491,7 +493,7 @@
   function createKidCard(t, d, cl, memberId, pos) {
     return api(t, 'POST', '/cards', {
       idList: d.todo,
-      name: Core.kidCardName(d.card.name, cl.name),
+      name: newKidCardName(d, cl),
       desc: Core.todoCardDesc(d.card, cl.name),
       idMembers: memberId,
       idLabels: newCardLabels(d),
@@ -827,7 +829,7 @@
     var ops = [], done = d.cfg.doneListIds || [], seen = {};
     kidCardsOf(d, cl).forEach(function (c) {
       var params = {}, dp = Core.descChecklistPriority(c.desc);
-      if (Core.kidCardPriority(c.name) !== level) params.name = c.name = Core.withKidCardPriority(c.name, level);
+      if (Core.kidCardPriority(c.name, cl.name, d.card.name) !== level) params.name = c.name = Core.withKidCardPriority(c.name, level, cl.name, d.card.name);
       if (dp !== null && dp !== level) params.desc = c.desc = Core.withDescChecklistPriority(c.desc, level);
       addOp(ops, '/cards/' + c.id, params);
       var kl = kidListFor(c, cl);
@@ -840,9 +842,9 @@
       (d.board.members || []).forEach(function (m) {
         var info = linkInfo(d, it.id, m.id);
         if (!info || info.kind !== 'card' || seen[info.card.id] || Core.isCardDone(info.card, done)) return;
-        var c = info.card, params = {}, np = Core.todoCardChecklistPriority(c.name), dp = Core.descChecklistPriority(c.desc);
+        var c = info.card, params = {}, np = Core.todoCardChecklistPriority(c.name, d.card.name), dp = Core.descChecklistPriority(c.desc);
         seen[c.id] = 1;
-        if (np !== null && np !== level) params.name = c.name = Core.withTodoCardChecklistPriority(c.name, level);
+        if (np !== null && np !== level) params.name = c.name = Core.withTodoCardChecklistPriority(c.name, level, d.card.name);
         if (dp !== null && dp !== level) params.desc = c.desc = Core.withDescChecklistPriority(c.desc, level);
         addOp(ops, '/cards/' + c.id, params);
       });
@@ -858,9 +860,9 @@
       if (!info) return;
       if (info.kind === 'card') {
         var c = info.card;
-        if (seen[c.id] || Core.isCardDone(c, done) || Core.todoCardItemPriority(c.name) === level) return;
+        if (seen[c.id] || Core.isCardDone(c, done) || Core.todoCardItemPriority(c.name, d.card.name) === level) return;
         seen[c.id] = 1;
-        c.name = Core.withTodoCardItemPriority(c.name, level);
+        c.name = Core.withTodoCardItemPriority(c.name, level, d.card.name);
         addOp(ops, '/cards/' + c.id, { name: c.name });
         return;
       }
@@ -1047,6 +1049,7 @@
     toggleCardLabel: toggleCardLabel,
     setTitleEpic: setTitleEpic,
     newCardName: newCardName,
+    newKidCardName: newKidCardName,
     api: api,
     batch: batch,
     moveHistory: moveHistory,

@@ -308,7 +308,7 @@
       return !!it;
     });
     return '<button type="button" class="tt-ck' + (on ? ' on' : '') + '" data-action="titleepic" role="menuitemcheckbox" aria-checked="' + on + '"' +
-      ' title="' + (on ? 'New cards start with the epic’s name. Click to leave it out.' : 'Click to start new cards with the epic’s name.') + '">' +
+      ' title="' + (on ? 'New cards end with “/ epic name”. Click to leave it out.' : 'Click to end new cards’ titles with “/ epic name”.') + '">' +
       '<span class="tt-box" aria-hidden="true">' + (on ? '✓' : '') + '</span><span class="tt-t">Epic name in titles</span>' +
       (eg ? '<span class="tt-eg">' + esc(eg) + '</span>' : '') + '</button>';
   }

@@ -62,13 +62,14 @@ with sync_playwright() as p:
 
     # Me → ☰ Checklist: one card per checklist
     menu.locator(".my-row").first.locator("button", has_text="Checklist").click()
-    page.wait_for_function("Object.values(window.__state.cards).filter(c => / \\/ (Spring merch|Retail SDK)/.test(c.name)).length === 2", timeout=8000)
+    page.wait_for_function("Object.values(window.__state.cards).filter(c => /^(Spring merch|Retail SDK)/.test(c.name) && (c.checklists || []).length).length === 2", timeout=8000)
     page.wait_for_selector(".all-menu .my-ok")
     page.wait_for_timeout(500)
     st = S()
-    kids = sorted(c["name"] for c in st["cards"].values() if " / " in c["name"] and MARIA in c["idMembers"])
-    check(kids == ["PRODUCT LAUNCHES & UPDATES / Retail SDK - 26.11", "PRODUCT LAUNCHES & UPDATES / Spring merch 24.11"], f"two cards for me, one per checklist: {kids}")
-    items = {c["name"].split(" / ")[1]: len(c["checklists"][0]["checkItems"]) for c in st["cards"].values() if " / " in c["name"] and MARIA in c["idMembers"]}
+    iskid = lambda c: c.get("checklists") and " — " not in c["name"] and c["idList"] == "L_todo" and MARIA in c["idMembers"]
+    kids = sorted(c["name"] for c in st["cards"].values() if iskid(c))
+    check(kids == ["Retail SDK - 26.11", "Spring merch 24.11"], f"two cards for me, one per checklist: {kids}")
+    items = {c["name"]: len(c["checklists"][0]["checkItems"]) for c in st["cards"].values() if iskid(c)}
     check(items == {"Spring merch 24.11": 2, "Retail SDK - 26.11": 3}, f"each with my items of that checklist: {items}")
     check(page.locator(".all-menu").count() == 1, "the menu stays open")
     ok = page.locator(".all-menu .my-ok").first.inner_text()
@@ -146,11 +147,11 @@ with sync_playwright() as p:
     te.wait_for_selector(".my-menu button.tt-ck")
     ck = te.locator(".my-menu button.tt-ck")
     epic = te.evaluate("window.__state.card.name")
-    check("on" not in (ck.get_attribute("class") or "") and not te.locator(".tt-eg").inner_text().startswith(epic + " / "),
+    check("on" not in (ck.get_attribute("class") or "") and not te.locator(".tt-eg").inner_text().endswith(" / " + epic),
           "a checkbox 'Epic name in titles' in the menu, off by default, the example without the epic")
     ck.click()
     te.wait_for_function("window.__state.plugin.card.titleEpic === true", timeout=3000)
-    check(te.locator(".tt-eg").inner_text().startswith(epic + " / "), f"switched on: saved on the epic, the example starts with it: {te.locator('.tt-eg').inner_text()}")
+    check(te.locator(".tt-eg").inner_text().endswith(" / " + epic), f"switched on: saved on the epic, the example ends with it: {te.locator('.tt-eg').inner_text()}")
     te.screenshot(path=str(OUT / "title-epic-menu.png"))
     te.locator(".my-x").first.click()
     te.locator(".all-btn").click()
@@ -161,19 +162,31 @@ with sync_playwright() as p:
     te.locator(".chip.add").first.click()
     te.wait_for_function("(n) => Object.keys(window.__state.cards).length > n", arg=len(before), timeout=5000)
     made = [c for k, c in te.evaluate("window.__state.cards").items() if k not in before]
-    check(made and made[0]["name"].replace("🔴 ", "").replace("🟠 ", "").replace("🟢 ", "").replace("⚪ ", "").startswith(epic + " / "),
-          f"a card from a chip starts with the epic's name: {made[0]['name'] if made else made}")
+    check(made and made[0]["name"].endswith(" / " + epic), f"a card from a chip ends with ' / epic': {made[0]['name'] if made else made}")
     # a priority emoji stays first
     pr = te.evaluate("""async () => {
       const t = TrelloPowerUp.iframe(); const d = await EpicTodo.load(t);
       return EpicTodo.newCardName(d, { name: '🔴 Approve with legal' }, { name: 'Retail' });
     }""")
-    check(pr == "🔴 " + epic + " / Approve with legal — Retail", f"a priority emoji stays first: {pr}")
+    check(pr == "🔴 Approve with legal — Retail / " + epic, f"a priority emoji stays first: {pr}")
     pr2 = te.evaluate("""async () => {
       const t = TrelloPowerUp.iframe(); const d = await EpicTodo.load(t);
       return EpicTodo.newCardName(d, { name: 'QA on staging' }, { name: '🔴 ZYN SDK' });
     }""")
-    check(pr2 == epic + " / QA on staging — 🔴 ZYN SDK", f"a checklist's emoji stays in its place: {pr2}")
+    check(pr2 == "QA on staging — 🔴 ZYN SDK / " + epic, f"a checklist's emoji stays in its place: {pr2}")
+    kn = te.evaluate("""async () => {
+      const t = TrelloPowerUp.iframe(); const d = await EpicTodo.load(t);
+      const on = EpicTodo.newKidCardName(d, { name: '🟠 GUNIA merch' }); d.titleEpic = false;
+      return [on, EpicTodo.newKidCardName(d, { name: '🟠 GUNIA merch' })];
+    }""")
+    check(kn == ["🟠 GUNIA merch / " + epic, "🟠 GUNIA merch"], f"checklist cards follow the checkbox too: {kn}")
+    kc = te.evaluate("""async () => {
+      const t = TrelloPowerUp.iframe(); const d = await EpicTodo.load(t);
+      const cl = d.checklists[1];
+      await EpicTodo.addChecklistCards(t, d, cl.id, '%s');
+      return Object.values(window.__state.cards).filter(c => (c.checklists || []).length && c.name.indexOf(cl.name) === 0).map(c => c.name);
+    }""" % MARIA)
+    check(kc == ["Retail SDK - 26.11 / " + epic], f"with the checkbox on, '☰ Checklist' makes 'Checklist / Epic': {kc}")
     te.close()
 
     # ---------- the epic's labels on new cards ----------
