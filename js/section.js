@@ -585,11 +585,9 @@
     d.checklists.forEach(function (cl) {
       cl.checkItems.forEach(function (i) { if (i.state !== 'complete' && Core.parsePriority(i.name) === 1) openP1++; });
     });
-    // In the wide window the toolbar stays at the top while the page scrolls; once scrolled it shows the epic's
-    // name too (like Trello's own card header), and each checklist's header stays under it while its items pass.
-    var stuck = WIDE && (window.scrollY || 0) > 4;
-    var html = '<div class="tb-wrap' + (stuck ? ' stuck' : '') + '"><div class="toolbar">' +
-      (WIDE ? '<span class="tb-title" title="' + esc(d.card.name) + '">' + esc(d.card.name) + '</span>' : '') +
+    // In the wide window each checklist's header stays at the top while its items scroll past (the toolbar scrolls
+    // away: Trello's window above already shows the epic's name).
+    var html = '<div class="tb-wrap"><div class="toolbar">' +
       '<span class="spacer"></span>' +
       '<button class="icon" data-action="refresh" title="Refresh">⟳</button>' +
       '<button class="icon" data-action="settings" title="Settings">⚙</button>' +
@@ -615,18 +613,7 @@
     resize();
   }
 
-  // Where the checklists' headers stick in the wide window: right under the toolbar.
-  function stickyTop() {
-    if (!WIDE) return;
-    var tb = root.querySelector('.tb-wrap');
-    if (tb) document.documentElement.style.setProperty('--tbh', Math.ceil(tb.getBoundingClientRect().height) + 'px');
-  }
-  if (WIDE) {
-    window.addEventListener('scroll', function () {
-      var tb = root.querySelector('.tb-wrap');
-      if (tb) tb.classList.toggle('stuck', (window.scrollY || 0) > 4);
-    }, { passive: true });
-  }
+  function stickyTop() {}
 
   // The "＋ Cards" menus float over the items (nothing below them moves): the page is made tall enough
   // for an open menu near the bottom.
@@ -797,9 +784,11 @@
       render();
       background('label:' + lid, Todo.saveLabelsOff(t, want));
     } else if (a === 'wide') {
-      // Full window: the page inside scrolls (not Trello's window around it), so the toolbar and the checklists'
-      // headers can stay at the top. A fixed height taller than the screen made Trello scroll the whole window instead.
-      t.modal({ url: './section.html?wide=1', title: data.card.name, fullscreen: true, accentColor: '#f1f2f4' });
+      // Trello's usual window width, as tall as the screen allows: the page inside scrolls (not Trello's window
+      // around it), so the checklists' headers can stay at the top. 900 px on a smaller screen made Trello scroll
+      // the whole window instead. outerHeight is the browser window's, also inside this frame.
+      var avail = (window.outerHeight || (window.screen && window.screen.availHeight) || 1000) - 260;
+      t.modal({ url: './section.html?wide=1', title: data.card.name, fullscreen: false, height: Math.max(420, Math.min(900, avail)), accentColor: '#f1f2f4' });
       // The window covers ⤢ while the mouse is still on it, so the card never hears the mouse leave and keeps ⤢ dark
       // (:hover): switch the hover look off until the mouse moves over the card again.
       root.classList.add('nohover');

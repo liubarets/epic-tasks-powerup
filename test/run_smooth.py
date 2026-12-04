@@ -128,14 +128,11 @@ with sync_playwright() as p:
     wp.set_viewport_size({"width": 900, "height": 700})
     wp.goto(f"{BASE}/section.html?wide=1")
     wp.wait_for_selector(".item"); wp.wait_for_timeout(600)
-    check("stuck" not in (wp.locator(".tb-wrap").get_attribute("class") or ""), "at the top: the toolbar as usual, no epic name")
     wp.mouse.wheel(0, 1200); wp.wait_for_timeout(400)
     tb = wp.locator(".tb-wrap").bounding_box()
     heads = wp.evaluate("[...document.querySelectorAll('.cl-head')].map(h => Math.round(h.getBoundingClientRect().top))")
-    tbh = round(tb["height"])
-    check(abs(tb["y"]) < 1 and "stuck" in wp.locator(".tb-wrap").get_attribute("class") and wp.locator(".tb-title").is_visible(),
-          f"scrolled: the toolbar stays at the top and shows the epic's name: y={tb['y']}")
-    check(any(abs(h - tbh) <= 1 for h in heads), f"the current checklist's header sticks right under it: {tbh} in {heads}")
+    check(tb["y"] + tb["height"] < 0 and wp.locator(".tb-title").count() == 0, f"scrolled: the toolbar scrolls away (Trello's window shows the epic's name): y={tb['y']}")
+    check(any(abs(h) <= 1 for h in heads), f"the current checklist's header sticks at the top: {heads}")
     wp.screenshot(path=str(OUT / "smooth-wide-sticky.png"))
     wp.close()
 

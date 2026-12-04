@@ -137,7 +137,6 @@ button.all-btn .my-bprog { display: inline-block; vertical-align: middle; width:
 button.all-btn .my-bprog > span { display: block; height: 100%; background: var(--surface); }
 .tb-wrap { position: relative; }
 .my-menu.all-menu { top: 100%; margin: -4px 0 0; left: 2px; right: 2px; }
-.tb-title { display: none; }
 /* "Epic name in titles" checkbox at the bottom of the "＋ Cards" menus */
 .my-menu button.tt-ck { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 0; height: auto; margin: 4px 0 0; padding: 8px 6px 4px;
   border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; font-size: 12px; font-weight: 400; line-height: 16px;
@@ -550,15 +549,8 @@ html.wide #root { padding: 4px 16px 16px; }
 html.wide body:focus { outline: none; }
 html.wide .item .title { flex: 0 1 auto; }
 html.wide .item .chips { flex: 0 1 auto; }
-/* Wide window: the toolbar sticks to the top; scrolled, it shows the epic's name like Trello's card header,
-   and the current checklist's header sticks right under it until the next checklist pushes it away. */
-html.wide .tb-wrap { position: sticky; top: 0; z-index: 40; margin: -4px -16px 0; padding: 4px 16px 0; background: var(--surface); }
-html.wide .tb-wrap .toolbar { margin-bottom: 8px; }
-html.wide .tb-wrap.stuck { box-shadow: 0 1px 0 var(--line), 0 4px 8px -6px rgba(9,30,66,.25); }
-html.wide .tb-title { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 16px; font-weight: 600; color: var(--text); opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s; pointer-events: none; }
-html.wide .tb-wrap.stuck .tb-title { opacity: 1; transform: none; }
-html.wide .cl-head { position: sticky; top: var(--tbh, 48px); z-index: 20; }
+/* Wide window: the current checklist's header stays at the top until the next checklist pushes it away */
+html.wide .cl-head { position: sticky; top: 0; z-index: 20; }
 html.wide section.cl { overflow: visible; }
 .item button.pbtn[data-level="0"] { opacity: .45; }
 .item:hover button.pbtn[data-level="0"] { opacity: 1; }
