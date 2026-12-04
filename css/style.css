@@ -109,7 +109,7 @@ button.link:disabled { color: var(--muted); cursor: default; text-decoration: no
 .cl { position: relative; margin: 0 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .cl-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 0; padding: 6px 8px;
   background: var(--bg-soft); border-radius: 7px 7px 0 0; }
-.cl > ul { padding: 4px 6px 6px 20px; }
+.cl > ul { padding: 2px 4px 4px; }   /* items start under the checklist's own priority button: no extra indent */
 .cl > ul:empty { display: none; }
 .cl > .my-menu { margin: 2px 0 0; }
 .cl-head .bar { background: var(--line); }
