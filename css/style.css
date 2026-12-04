@@ -229,13 +229,15 @@ button.pbtn .pcv { font-size: 8px; color: var(--muted); margin-left: 1px; }
 .item:hover button.pbtn { border-color: var(--line); }
 .item:hover button.pbtn .pcv, .item button.pbtn:focus-visible .pcv { opacity: 1; }
 .item button.pbtn:hover { border-color: var(--blue); background: var(--blue-soft); }
-.body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2px 8px; min-height: 24px; }
+.body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2px 4px; min-height: 24px; }
 /* Name and chips on one line when they fit (they wrap under the name when not): an epic takes half the height */
-.title { word-break: break-word; line-height: 20px; padding-top: 2px; }
+.title { word-break: break-word; line-height: 20px; padding-top: 2px; margin-right: 4px; }
 .due { margin-left: 6px; font-size: 11px; color: var(--muted); background: var(--bg-soft); padding: 0 6px; border-radius: 3px; }
 .due.overdue { background: var(--red-soft); color: var(--red); }
 
-.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 0; padding-top: 1px; }
+/* The chips flow right after the name, one by one: as many as fit stay on its line, only the rest wrap */
+.chips { display: contents; }
+.chips > * { margin-top: 1px; }
 /* "button.chip" too: Trello's power-up.min.css has button:hover/:focus { border: none; background: grey }, which would take
    the border off a chip under the mouse (2px narrower, so the chips re-wrap and jump) and keep it grey after a click. */
 .chip, button.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 20px; padding: 0 8px; margin: 0;
@@ -565,7 +567,6 @@ button.tsel:disabled { opacity: .6; cursor: default; }
 html.wide #root { padding: 4px 16px 16px; }
 html.wide body:focus { outline: none; }
 html.wide .item .title { flex: 0 1 auto; }
-html.wide .item .chips { flex: 0 1 auto; }
 /* Wide window: the current checklist's header stays at the top until the next checklist pushes it away */
 html.wide .cl-head { position: sticky; top: 0; z-index: 20; }
 html.wide section.cl { overflow: visible; }
