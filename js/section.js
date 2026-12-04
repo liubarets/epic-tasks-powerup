@@ -18,8 +18,31 @@
     window.addEventListener('load', grabFocus);
     setTimeout(grabFocus, 300); setTimeout(grabFocus, 1000);
   }
-  var ui = { mine: false, hideDone: false, busy: {}, error: null, menu: null, jobs: [] };
+  var ui = { mine: false, hideDone: false, busy: {}, error: null, menu: null, jobs: [], inflight: 0, want: {} };
   var data = null;
+
+  // ---- Changes made here, shown at once and kept on screen until Trello has them ----
+  // A click changes the page right away and the work runs in the background. Trello may re-render the section
+  // meanwhile (or answer a moment later with what it had before), so every fresh load gets these changes put
+  // back on top until it shows them itself, or 15 s after the work finished.
+  var pending = {};
+  function expect(key, apply) { pending[key] = { apply: apply, until: Infinity }; if (data) apply(data); }
+  function settle(key) { if (pending[key]) pending[key].until = Date.now() + 15000; }
+  function applyPending(d) {
+    Object.keys(pending).forEach(function (k) {
+      var p = pending[k];
+      if (Date.now() > p.until) { delete pending[k]; return; }
+      var had = p.apply(d);   // true when d already had the change
+      if (had && p.until !== Infinity) delete pending[k];
+    });
+  }
+  // Runs a change in the background; the section is loaded again only when all running changes are done.
+  function background(key, promise) {
+    ui.inflight++;
+    return Promise.resolve(promise).then(function (v) { return v; }, function (e) { delete pending[key]; throw e; })
+      .then(function () { settle(key); }, function (e) { handleError(e); })
+      .then(function () { ui.inflight--; if (!ui.inflight) refresh(); });
+  }
 
   function api(method, path, params) { return Todo.api(t, method, path, params); }
 
@@ -81,7 +104,13 @@
     var newName = Core.withPriority(f.item.name, level);
     var ops = [{ method: 'PUT', path: '/cards/' + data.card.id + '/checkItem/' + itemId, params: { name: newName } }]
       .concat(Todo.itemPriorityOps(data, f.item, level));
-    f.item.name = newName;
+    expect('prio:' + itemId, function (d) {
+      var g = Todo.findItem(d, itemId);
+      if (!g) return true;
+      var had = Core.parsePriority(g.item.name) === level;
+      g.item.name = Core.withPriority(g.item.name, level);
+      return had;
+    });
     render();
     return runOps(ops);
   }
@@ -90,8 +119,14 @@
   function assignToMe(itemId) {
     var f = Todo.findItem(data, itemId);
     if (!f || !data.me || !data.me.username) return Promise.resolve();
-    var newName = f.item.name.replace(/\s+$/, '') + ' @' + data.me.username;
-    f.item.name = newName;
+    var me = data.me.username, newName = f.item.name.replace(/\s+$/, '') + ' @' + me;
+    expect('assign:' + itemId, function (d) {
+      var g = Todo.findItem(d, itemId);
+      if (!g) return true;
+      if (g.item.name.indexOf('@' + me) !== -1) return true;
+      g.item.name = g.item.name.replace(/\s+$/, '') + ' @' + me;
+      return false;
+    });
     render();
     return runOps([{ method: 'PUT', path: '/cards/' + data.card.id + '/checkItem/' + itemId, params: { name: newName } }]);
   }
@@ -101,6 +136,19 @@
     if (!cl) return Promise.resolve();
     var sorted = Core.sortByPriority(cl.checkItems);
     if (Core.sameOrder(sorted, cl.checkItems)) return Promise.resolve();
+    // Shown sorted at once; a load that still has the old order gets it put back on top.
+    var order = sorted.map(function (i) { return i.id; });
+    expect('sort:' + clId, function (d) {
+      var c = d.checklists.filter(function (x) { return x.id === clId; })[0];
+      if (!c) return true;
+      var had = c.checkItems.map(function (i) { return i.id; }).join() === order.join();
+      c.checkItems = c.checkItems.slice().sort(function (a, b) {
+        var ia = order.indexOf(a.id), ib = order.indexOf(b.id);
+        return (ia === -1 ? 1e9 : ia) - (ib === -1 ? 1e9 : ib);
+      });
+      return had;
+    });
+    render();
     // Only the items out of place move, each straight to its new position (often one or two requests
     // instead of one per item).
     return runOps(Core.sortMoves(sorted).map(function (m) {
@@ -111,6 +159,10 @@
   // ------------------------------------------------------------------ render
 
   function chipHtml(item, a) {
+    // A key per person on the item, so a redraw updates this chip and doesn't reuse another one.
+    return chipHtml0(item, a).replace(/^<(span|button) /, '<$1 data-key="ch-' + esc(item.id) + '-' + esc(a.id || a.username) + '" ');
+  }
+  function chipHtml0(item, a) {
     var isMe = data.me && a.id === data.me.id;
     var cls = 'chip' + (isMe ? ' me' : '');
     var who = '@' + esc(a.username);
@@ -118,17 +170,27 @@
       return '<span class="' + cls + ' unknown" title="Not a member of this board">' + who + '</span>';
     }
     var busyKey = item.id + ':' + a.id;
-    if (ui.busy[busyKey]) return '<span class="' + cls + ' busy">' + who + ' · …</span>';
     var info = Todo.linkInfo(data, item.id, a.id);
+    // A card being made right now: shown as made (a bit faded) until it is there.
+    if (!info && ui.busy[busyKey]) {
+      return '<span class="' + cls + ' linked pending" title="Creating the card…">' + who + ' <span class="st">✓ ' + esc(Core.statusName(todoName()) || 'TO DO') + '</span></span>';
+    }
     if (info) {
       // The person has a card: the chip shows its status; a click opens a menu to change it (anyone can).
       var st = Todo.statusOf(data, info);
+      // A status just picked here is shown at once (faded while it is being saved) and kept until Trello has it.
+      var want = ui.want[busyKey], pend = false;
+      if (want) {
+        if (st === want.st && !ui.busy[busyKey]) delete ui.want[busyKey];
+        else if (ui.busy[busyKey] || Date.now() < want.until) { st = want.st; pend = !!ui.busy[busyKey]; }
+        else delete ui.want[busyKey];
+      }
       var kid = info.kind === 'kid';
       // The list's own name, as on the board ("In progress", "TO DO"), or DONE.
       var label = st === 'done' ? 'DONE' : esc(Core.statusName(data.listName[st === 'prog' ? Todo.progressListId(data) : st === 'todo' ? todoOf(info) : info.card.idList]) || 'TO DO');
       // A checklist card moved out of Done with all its items still ticked: the chip says so (⚠).
       var left = kid && st === 'done' && cardLeftDone(info.card);
-      return '<button class="' + cls + (st === 'done' ? ' done' : ' linked') + (st === 'prog' ? ' prog' : '') + (kid ? ' kid' : '') + (left ? ' warn' : '') + '" data-action="status" data-item="' + esc(item.id) +
+      return '<button class="' + cls + (st === 'done' ? ' done' : ' linked') + (st === 'prog' ? ' prog' : '') + (kid ? ' kid' : '') + (left ? ' warn' : '') + (pend ? ' pending' : '') + '" data-action="status" data-item="' + esc(item.id) +
         '" data-member="' + esc(a.id) + '" title="' + (left ? 'The card is not in Done any more, but all its tasks are still marked DONE' : 'Change status') + '">' + who +
         ' <span class="st">' + (kid ? '☰ ' : '✓ ') + label + (left ? ' ⚠' : '') + ' ▾</span></button>';
     }
@@ -174,9 +236,11 @@
   function changeStatus(itemId, memberId, st) {
     var bkey = itemId + ':' + memberId;
     if (ui.busy[bkey]) return;
-    ui.busy[bkey] = 1; render();
-    var free = function () { delete ui.busy[bkey]; };
-    run(Todo.setStatus(t, data, itemId, memberId, st).then(free, function (err) { free(); throw err; })).then(render);
+    ui.busy[bkey] = 1;
+    ui.want[bkey] = { st: st, until: Infinity };
+    render();
+    var free = function () { delete ui.busy[bkey]; if (ui.want[bkey]) ui.want[bkey].until = Date.now() + 15000; render(); };
+    background('st:' + bkey, Todo.setStatus(t, data, itemId, memberId, st).then(free, function (err) { free(); delete ui.want[bkey]; throw err; }));
   }
 
   function itemHtml(item) {
@@ -197,7 +261,7 @@
     }
     var due = item.due ? '<span class="due' + (!done && new Date(item.due) < new Date() ? ' overdue' : '') + '">' + fmtDate(item.due) + '</span>' : '';
 
-    return '<li class="item' + (done ? ' done' : '') + '">' +
+    return '<li class="item' + (done ? ' done' : '') + '" data-key="it-' + esc(item.id) + '">' +
       prioBtn('prio', 'data-item="' + esc(item.id) + '"', level) +
       '<div class="body"><div class="title">' + esc(Core.cleanTitle(item.name)) + due + '</div>' +
       '<div class="chips">' + chips + '</div></div></li>';
@@ -448,7 +512,7 @@
     }));
     return EpicDropdown.open(el, { title: 'Priority', resize: resize, items: opts.map(function (o) {
       return { text: o.text, checked: o.level === cur, onPick: function () {
-        if (o.level !== cur) run(isCl ? setChecklistPriority(id, o.level) : setPriority(id, o.level));
+        if (o.level !== cur) background((isCl ? 'clprio:' : 'prio:') + id, isCl ? setChecklistPriority(id, o.level) : setPriority(id, o.level));
       } };
     }) });
   }
@@ -461,7 +525,13 @@
     // (Todo.checklistPriorityOps; only the emoji changes).
     var ops = [{ method: 'PUT', path: '/checklists/' + clId, params: { name: name } }]
       .concat(Todo.checklistPriorityOps(data, cl, level));
-    cl.name = name;
+    expect('clprio:' + clId, function (d) {
+      var c = d.checklists.filter(function (x) { return x.id === clId; })[0];
+      if (!c) return true;
+      var had = Core.parsePriority(c.name) === level;
+      c.name = Core.withPriority(c.name, level);
+      return had;
+    });
     render();
     return runOps(ops);
   }
@@ -507,15 +577,18 @@
     d.checklists.forEach(function (cl) {
       cl.checkItems.forEach(function (i) { if (i.state !== 'complete' && Core.parsePriority(i.name) === 1) openP1++; });
     });
-    var html = '<div class="toolbar">' +
+    // In the wide window the toolbar stays at the top while the page scrolls; once scrolled it shows the epic's
+    // name too (like Trello's own card header), and each checklist's header stays under it while its items pass.
+    var stuck = WIDE && (window.scrollY || 0) > 4;
+    var html = '<div class="tb-wrap' + (stuck ? ' stuck' : '') + '"><div class="toolbar">' +
+      (WIDE ? '<span class="tb-title" title="' + esc(d.card.name) + '">' + esc(d.card.name) + '</span>' : '') +
       '<span class="spacer"></span>' +
       '<button class="icon" data-action="refresh" title="Refresh">⟳</button>' +
       '<button class="icon" data-action="settings" title="Settings">⚙</button>' +
-      (WIDE ? '' : '<button class="icon" data-action="wide" title="Open wide, in a window over the board">⤢</button>') + allCardsHtml() + '</div>' + myMenuHtml(allCl);
+      (WIDE ? '' : '<button class="icon" data-action="wide" title="Open wide, in a window over the board">⤢</button>') + allCardsHtml() + '</div>' + myMenuHtml(allCl) + '</div>';
     if (ui.error) html += '<div class="error">' + esc(ui.error) + '</div>';
     html += '<div class="fold-hint" style="display:none">Some checklists are folded so the whole epic fits. Click a checklist’s name to open it.</div>';
-    // A re-render replaces the buttons: an open drop-down would point at nothing.
-    if (window.EpicDropdown) EpicDropdown.close();
+
     if (Todo.todoListError(d)) {
       html += '<div class="notice">Choose the list for TO DO cards. ' +
         '<button class="link" data-action="settings">Open settings</button></div>';
@@ -523,9 +596,37 @@
     html += labelsHtml(d);
     var body = d.checklists.map(checklistHtml).join('');
     html += body || '<div class="muted">No items match the filter.</div>';
-    root.innerHTML = html;
+    // Only what changed is redrawn (js/morph.js): no flicker, hover and focus stay.
+    root.style.minHeight = '';
+    if (window.EpicMorph) EpicMorph.morph(root, html); else root.innerHTML = html;
+    // An open drop-down stays open while its button is still on the page.
+    if (window.EpicDropdown && EpicDropdown.isOpen() && !EpicDropdown.anchorAlive()) EpicDropdown.close();
     fit();
+    roomForMenu();
+    stickyTop();
     resize();
+  }
+
+  // Where the checklists' headers stick in the wide window: right under the toolbar.
+  function stickyTop() {
+    if (!WIDE) return;
+    var tb = root.querySelector('.tb-wrap');
+    if (tb) document.documentElement.style.setProperty('--tbh', Math.ceil(tb.getBoundingClientRect().height) + 'px');
+  }
+  if (WIDE) {
+    window.addEventListener('scroll', function () {
+      var tb = root.querySelector('.tb-wrap');
+      if (tb) tb.classList.toggle('stuck', (window.scrollY || 0) > 4);
+    }, { passive: true });
+  }
+
+  // The "＋ Cards" menus float over the items (nothing below them moves): the page is made tall enough
+  // for an open menu near the bottom.
+  function roomForMenu() {
+    var m = root.querySelector('.my-menu');
+    if (!m) return;
+    var need = Math.ceil(m.getBoundingClientRect().bottom - root.getBoundingClientRect().top) + 8;
+    if (need > root.getBoundingClientRect().height) root.style.minHeight = need + 'px';
   }
 
   // ---- Folding checklists so the whole epic fits ----
@@ -578,6 +679,8 @@
   var refreshing = null;
   var refreshAgain = false;
   function refresh() {
+    // While changes are running here, Trello's re-renders wait: one load after the last change is enough.
+    if (ui.inflight) { refreshAgain = true; return Promise.resolve(); }
     if (refreshing) { refreshAgain = true; return refreshing; }
     refreshing = doRefresh().then(function () {
       refreshing = null;
@@ -590,6 +693,7 @@
     return EpicAuth.isAuthorized(t).then(function (ok) {
       if (!ok) { data = null; renderAuth(); return; }
       return Todo.load(t).then(function (d) {
+        applyPending(d);
         data = d;
         // Shown at once; then the epic and the cards are kept in step (new items into people's checklist cards,
         // priorities and dates into the cards, ticks both ways, see todo.js) and the section is drawn again
@@ -598,13 +702,13 @@
         var before = snapshot(d);
         // Repeating cards due in this epic's sprint, if its TO DO column is there (made earlier or by hand).
         if (window.EpicRepeat && d.sprint != null && d.todo) EpicRepeat.run(t, d.sprint, d.todo).catch(function () {});
-        return Todo.sync(t, d).then(function () { if (data === d && snapshot(d) !== before) render(); });
+        return Todo.sync(t, d).then(function () { if (data === d) { applyPending(d); if (snapshot(d) !== before) render(); } });
       });
     }).catch(handleError);
   }
 
   function snapshot(d) {
-    try { return JSON.stringify([d.checklists, d.linked, d.kids, d.links, d.groups, d.todo]); } catch (e) { return String(Math.random()); }
+    try { return JSON.stringify([d.checklists, d.linked, d.kids, d.links, d.groups, d.todo, d.titleEpic, d.labelsOff]); } catch (e) { return String(Math.random()); }
   }
 
   function handleError(e) {
@@ -636,11 +740,14 @@
     } else if (a === 'open') {
       t.showCard(el.getAttribute('data-card'));
     } else if (a === 'todo') {
-      var key = el.getAttribute('data-item') + ':' + el.getAttribute('data-member');
+      // Read before render(): a redraw may reuse this button for something else.
+      var tItem = el.getAttribute('data-item'), tMember = el.getAttribute('data-member');
+      var key = tItem + ':' + tMember;
       if (ui.busy[key]) return;
       ui.busy[key] = 1; render();
-      run(Todo.addToTodo(t, data, el.getAttribute('data-item'), el.getAttribute('data-member')))
-        .then(function () { delete ui.busy[key]; render(); });
+      var freeKey = function () { delete ui.busy[key]; };
+      background('todo:' + key, Todo.addToTodo(t, data, tItem, tMember)
+        .then(freeKey, function (err) { freeKey(); throw err; }));
     } else if (a === 'status') {
       var si = el.getAttribute('data-item'), sm = el.getAttribute('data-member');
       if (ui.menu) {
@@ -653,8 +760,8 @@
     } else if (a === 'assign') {
       var ak = el.getAttribute('data-item') + ':' + data.me.id;
       if (ui.busy[ak]) return;
-      ui.busy[ak] = 1; render();
-      run(assignToMe(el.getAttribute('data-item'))).then(function () { delete ui.busy[ak]; render(); });
+      var aid = el.getAttribute('data-item');
+      background('assign:' + aid, assignToMe(aid));
     } else if (a === 'prio' || a === 'clprio') {
       if (ui.menu) {
         // Close the "＋ Cards" menu first (the page shifts), then open the list where the button is now.
@@ -666,12 +773,21 @@
       prioMenu(el);
     } else if (a === 'titleepic') {
       // Shown at once; only the epic's Power-Up data changes. Cards made before keep their names.
-      Todo.setTitleEpic(t, data, !data.titleEpic).catch(function (err) { handleError(err); render(); });
+      var te = !data.titleEpic;
+      expect('titleEpic', function (d) { var had = !!d.titleEpic === te; d.titleEpic = te; return had; });
       render();
+      background('titleEpic', Todo.setTitleEpic(t, data, te));
     } else if (a === 'label') {
       // Shown at once; only the epic's Power-Up data changes, nothing to reload.
-      Todo.toggleCardLabel(t, data, el.getAttribute('data-id')).catch(function (err) { handleError(err); render(); });
+      var lid = el.getAttribute('data-id');
+      var want = Todo.labelsOffAfter(data, lid);
+      expect('label:' + lid, function (d) {
+        var had = JSON.stringify((d.labelsOff || []).slice().sort()) === JSON.stringify(want.slice().sort());
+        d.labelsOff = want.slice();
+        return had;
+      });
       render();
+      background('label:' + lid, Todo.saveLabelsOff(t, want));
     } else if (a === 'wide') {
       t.modal({ url: './section.html?wide=1', title: data.card.name, fullscreen: false, height: 900, accentColor: '#f1f2f4' });
       // The window covers ⤢ while the mouse is still on it, so the card never hears the mouse leave and keeps ⤢ dark
@@ -683,8 +799,8 @@
     } else if (a === 'fold') {
       toggleFold(el.getAttribute('data-cl'));
     } else if (a === 'sort') {
-      el.disabled = true; el.textContent = 'Sorting…';
-      run(sortChecklist(el.getAttribute('data-cl')));
+      var sc = el.getAttribute('data-cl');
+      background('sort:' + sc, sortChecklist(sc));
     } else if (a === 'mymenu') {
       var mc = el.getAttribute('data-cl');
       if (ui.menu === mc) closeMenu();
@@ -698,7 +814,8 @@
 
   // A click outside the "＋ Cards" menu, Esc, or a click outside the iframe (it loses focus) closes it.
   document.addEventListener('click', function (e) {
-    if (ui.menu && !e.target.closest('.my-menu, .my-btn, .all-btn')) closeMenu();
+    // A click that redrew the menu (its button is gone from the page now) was inside it.
+    if (ui.menu && e.target.isConnected && !e.target.closest('.my-menu, .my-btn, .all-btn')) closeMenu();
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && ui.menu) closeMenu();
@@ -719,7 +836,7 @@
   // Trello's calls are skipped: a refresh half-way would see a new card without its items yet and add them
   // again; the refresh after the job catches up.
   t.render(function () {
-    if (Object.keys(ui.busy).length) { refreshAgain = true; return null; }
+    if (Object.keys(ui.busy).length || ui.inflight) { refreshAgain = true; return null; }
     return refresh();
   });
 })();

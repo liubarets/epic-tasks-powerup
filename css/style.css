@@ -72,7 +72,7 @@ html[data-color-mode="dark"] {
 }
 html, body { margin: 0; padding: 0; background: transparent; color: var(--text);
   font: 14px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Ubuntu, sans-serif; }
-#root { padding: 2px 2px 8px; }
+#root { padding: 2px 2px 8px; position: relative; }
 button { font: inherit; cursor: pointer; }
 .muted { color: var(--muted); padding: 8px 0; }
 .error { background: var(--red-soft); color: var(--red-text); border-radius: 4px; padding: 6px 10px; margin: 6px 0; }
@@ -92,12 +92,12 @@ button.link:disabled { color: var(--muted); cursor: default; text-decoration: no
 
 /* A checklist is a block like Trello's own panels: a 1px #dcdfe4 frame, 8px corners, the header on Trello's
    neutral grey (#f1f2f4), the items on white and set in a little under it. */
-.cl { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.cl { position: relative; margin: 0 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .cl-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 0; padding: 6px 8px;
   background: var(--bg-soft); border-radius: 7px 7px 0 0; }
 .cl > ul { padding: 4px 6px 6px 20px; }
 .cl > ul:empty { display: none; }
-.cl > .my-menu { margin: 6px 8px; }
+.cl > .my-menu { margin: 2px 0 0; }
 .cl-head .bar { background: var(--line); }
 .cl-head .cl-name { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; margin: 0; font: inherit; font-weight: 600;
   color: var(--text); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
@@ -129,7 +129,9 @@ button.all-btn:hover { background: var(--blue-hover); }
 button.all-btn.off, button.all-btn[disabled] { background: var(--bg-soft) !important; color: var(--muted) !important; cursor: default; pointer-events: none; }
 button.all-btn .my-bprog { display: inline-block; vertical-align: middle; width: 40px; height: 4px; margin-left: 6px; background: rgba(255,255,255,.35); border-radius: 2px; overflow: hidden; }
 button.all-btn .my-bprog > span { display: block; height: 100%; background: var(--surface); }
-.my-menu.all-menu { margin: 0 0 12px; }
+.tb-wrap { position: relative; }
+.my-menu.all-menu { top: 100%; margin: -4px 0 0; left: 2px; right: 2px; }
+.tb-title { display: none; }
 /* "Epic name in titles" checkbox at the bottom of the "＋ Cards" menus */
 .my-menu button.tt-ck { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 0; height: auto; margin: 4px 0 0; padding: 8px 6px 4px;
   border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; font-size: 12px; font-weight: 400; line-height: 16px;
@@ -160,6 +162,8 @@ ul.dd-list { list-style: none; margin: 0; padding: 0; }
 .dd button.dd-item.on { font-weight: 600; }
 .dd-check { width: 18px; flex: none; color: var(--text); }
 .my-menu { border: 1px solid var(--line); border-radius: 8px; padding: 6px; margin: 4px 0 8px; background: var(--surface);
+  /* Floats over the items under it (they don't move), right below its button's row */
+  position: absolute; left: 8px; right: 8px; z-index: 30; box-shadow: 0 8px 12px #091e4226, 0 0 1px #091e424f;
   box-shadow: 0 4px 8px #091e4226; }
 .my-menu-head { font-size: 12px; color: var(--muted); padding: 2px 6px 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
 .my-menu button { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px;
@@ -246,6 +250,8 @@ button.lab-chip.off, button.lab-chip.off:hover, button.lab-chip.off:focus { back
 .chip.ghost:hover { color: var(--blue); border-color: var(--blue); }
 .chip.unknown { color: var(--muted); background: var(--bg-soft); }
 .chip.busy { color: var(--muted); }
+/* Being saved: shown as it will be, a little faded */
+.chip.pending { opacity: .6; transition: opacity .2s; }
 
 .auth { padding: 6px 0; }
 .auth p { margin: 0 0 8px; }
@@ -521,3 +527,13 @@ html.wide body:focus { outline: none; }
 html.wide .item .body { flex-wrap: nowrap; }
 html.wide .item .title { flex: 0 1 46%; }
 html.wide .item .chips { flex: 1; }
+/* Wide window: the toolbar sticks to the top; scrolled, it shows the epic's name like Trello's card header,
+   and the current checklist's header sticks right under it until the next checklist pushes it away. */
+html.wide .tb-wrap { position: sticky; top: 0; z-index: 40; margin: -4px -16px 0; padding: 4px 16px 0; background: var(--surface); }
+html.wide .tb-wrap .toolbar { margin-bottom: 8px; }
+html.wide .tb-wrap.stuck { box-shadow: 0 1px 0 var(--line), 0 4px 8px -6px rgba(9,30,66,.25); }
+html.wide .tb-title { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 16px; font-weight: 600; color: var(--text); opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s; pointer-events: none; }
+html.wide .tb-wrap.stuck .tb-title { opacity: 1; transform: none; }
+html.wide .cl-head { position: sticky; top: var(--tbh, 48px); z-index: 20; }
+html.wide section.cl { overflow: visible; }

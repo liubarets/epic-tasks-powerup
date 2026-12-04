@@ -210,6 +210,12 @@
       S.copies = (S.copies || 0) + 1;
       return json(clone(cp));
     }
+    // window.__putDelay = ms: changes (PUT) reach Trello that much later, like a slow connection.
+    if (method === 'PUT' && window.__putDelay && !(init && init.__noDelay)) {
+      return new Promise(function (res) { setTimeout(res, window.__putDelay); }).then(function () {
+        return window.fetch(url, Object.assign({}, init, { __noDelay: true }));
+      });
+    }
     if (method === 'POST' && path === '/cards' && window.__postDelay && !(init && init.__noDelay)) {
       return new Promise(function (res) { setTimeout(res, window.__postDelay); }).then(function () {
         return window.fetch(url, Object.assign({}, init, { __noDelay: true }));
@@ -308,7 +314,13 @@
     get: function (scope, vis, k, def) { scope = scopeOf(scope); var v = (S.plugin[scope] || {})[k]; return Promise.resolve(v === undefined ? def : clone(v)); },
     set: function (scope, vis, k, v) {
       scope = scopeOf(scope);
-      S.plugin[scope] = S.plugin[scope] || {}; S.plugin[scope][k] = clone(v);
+      var store = function () { S.plugin[scope] = S.plugin[scope] || {}; S.plugin[scope][k] = clone(v); };
+      // window.__setDelay = ms: Trello re-renders at once but still answers with the old value for a while.
+      if (window.__setDelay) {
+        if (renderFn) setTimeout(renderFn, 0);
+        return new Promise(function (res) { setTimeout(function () { store(); res(); }, window.__setDelay); });
+      }
+      store();
       if (renderFn) setTimeout(renderFn, 0); // Trello reloads the section on pluginData change
       return Promise.resolve();
     },

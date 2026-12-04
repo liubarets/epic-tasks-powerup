@@ -419,6 +419,7 @@ with sync_playwright() as p:
         locator.click()
         sp2.wait_for_selector(".dd")
         sp2.evaluate("""(label) => [...document.querySelectorAll('.dd .dd-item')].find(b => b.textContent.replace('✓', '').trim() === label).click()""", label)
+    sp2.keyboard.press("Escape")   # the menu floats over the items: close it first, as a person would
     sp2.locator(".chip.kid").first.click()
     sp2.wait_for_selector(".dd")
     check(sp2.locator(".dd .dd-item").all_inner_texts() == ["✓TO DO", "IN PROGRESS", "DONE"] or

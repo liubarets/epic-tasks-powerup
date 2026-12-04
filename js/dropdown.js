@@ -77,5 +77,6 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
   window.addEventListener('blur', function () { close(); });
 
-  root.EpicDropdown = { open: open, close: close, isOpen: function () { return !!cur; } };
+  root.EpicDropdown = { open: open, close: close, isOpen: function () { return !!cur; },
+    anchorAlive: function () { return !!(cur && cur.anchor && cur.anchor.isConnected); } };
 })(this);

@@ -27,6 +27,14 @@
   }
 
   // Switches one of the epic's labels on or off for its new cards.
+  // The list of switched-off labels after a click on one (ids no longer on the epic are dropped).
+  function labelsOffAfter(d, labelId) {
+    var off = (d.labelsOff || []).slice(), i = off.indexOf(labelId);
+    if (i === -1) off.push(labelId); else off.splice(i, 1);
+    var onEpic = ((d.card && d.card.labels) || []).map(function (l) { return l.id; });
+    return off.filter(function (id) { return onEpic.indexOf(id) !== -1; });
+  }
+  function saveLabelsOff(t, off) { return Promise.resolve(t.set('card', 'shared', 'labelsOff', off)); }
   function toggleCardLabel(t, d, labelId) {
     var off = (d.labelsOff || []).slice(), i = off.indexOf(labelId);
     if (i === -1) off.push(labelId); else off.splice(i, 1);
@@ -1047,6 +1055,8 @@
 
   root.EpicTodo = {
     toggleCardLabel: toggleCardLabel,
+    labelsOffAfter: labelsOffAfter,
+    saveLabelsOff: saveLabelsOff,
     setTitleEpic: setTitleEpic,
     newCardName: newCardName,
     newKidCardName: newKidCardName,
