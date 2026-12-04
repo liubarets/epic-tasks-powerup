@@ -35,10 +35,10 @@
   --me-bg: #e9f2ff;           /* your own chip: soft blue, so it doesn't pull the eye from the statuses */
   --me-hover: #cce0ff;
   --me-text: #0055cc;
-  --tail-todo: #579dff; --tail-todo-text: #fff;          /* the status "tail" on a chip */
-  --tail-prog: #8f7ee7; --tail-prog-text: #fff;
-  --tail-done: #4bce97; --tail-done-text: #164b35;
-  --tail-warn: #f5cd47; --tail-warn-text: #533f04;
+  --tail-todo: #dbe9ff; --tail-todo-text: #0055cc;       /* the status "tail" on a chip: a soft tint of the status */
+  --tail-prog: #e9e5fd; --tail-prog-text: #5e4db2;
+  --tail-done: #d3f5e4; --tail-done-text: #216e4e;
+  --tail-warn: #fff1c2; --tail-warn-text: #7f5f01;
   --purple-soft: #f3f0ff;
 }
 /* Trello's dark theme: the Power-Up library sets data-color-mode="dark" on <html>; colours from Atlassian's dark tokens */
@@ -78,10 +78,10 @@ html[data-color-mode="dark"] {
   --me-bg: #1c2b41;
   --me-hover: #09326c;
   --me-text: #85b8ff;
-  --tail-todo: #1d7afc; --tail-todo-text: #fff;
-  --tail-prog: #8270db; --tail-prog-text: #fff;
-  --tail-done: #2abb7f; --tail-done-text: #1d2125;
-  --tail-warn: #cf9f02; --tail-warn-text: #1d2125;
+  --tail-todo: #12305a; --tail-todo-text: #a8cbff;
+  --tail-prog: #2f2858; --tail-prog-text: #c9bff7;
+  --tail-done: #143e2e; --tail-done-text: #9fe3c2;
+  --tail-warn: #4a3b0c; --tail-warn-text: #f5cd47;
   --purple-soft: #2b273f;
 }
 html, body { margin: 0; padding: 0; background: transparent; color: var(--text);
@@ -274,7 +274,7 @@ button.chip.me:focus:hover { background: var(--me-hover); }
 /* A chip with a card: its status is a coloured "tail" on the right of the pill */
 .chip.linked, .chip.done, button.chip.linked, button.chip.done { padding-right: 0; overflow: hidden; border: 0; }
 .chip.linked .st, .chip.done .st { align-self: stretch; padding: 0 9px 0 8px; margin-left: 2px; font-weight: 600;
-  background: var(--tail-todo); color: var(--tail-todo-text); }
+  background: var(--tail-todo); color: var(--tail-todo-text); font-weight: 500; }
 .chip.linked .st .dot, .chip.done .st .dot { display: none; }
 .chip.linked.prog .st { background: var(--tail-prog); color: var(--tail-prog-text); }
 .chip.done .st { background: var(--tail-done); color: var(--tail-done-text); }
