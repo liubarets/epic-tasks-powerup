@@ -44,10 +44,10 @@ with sync_playwright() as p:
     check(page.locator(".chip.unknown").count() == 1, "unknown @former_employee shown as non-member chip")
     check(page.locator(".item input[type=checkbox]").count() == 0, "no per-item checkboxes in the section")
     body = page.inner_text("body")
-    check("＋ TO DO" in body and "＋ TODO" not in body, "chip label is '＋ TO DO'")
-    check("✓ DONE" in body and "✔" not in body, "done chip says '✓ DONE' (same check mark as other statuses)")
+    check("＋ To do" in body and "＋ TODO" not in body, "chip label is '＋ To do'")
+    check(page.locator(".chip.done").first.inner_text().endswith("Done") and "✔" not in body, "done chip says 'Done' after a green dot")
     check(not any(ch in body for ch in "абвгдежзиклмнопрстуфхцчшщьюяіїє"), "UI text is English only")
-    check("✓ In progress" in page.inner_text("body"), "linked card status shows its list name")
+    check(any(x.endswith("In progress") for x in page.locator(".chip.linked").all_inner_texts()), "linked card status shows its list name")
     st = S()
     spring_last = st["checklists"][0]["checkItems"][5]
     check(spring_last["state"] == "complete", "auto-complete ticked item whose only TODO card is in Done")
@@ -136,7 +136,7 @@ with sync_playwright() as p:
     st = S()
     check(st["checklists"][0]["checkItems"][5]["state"] == "incomplete", "card moved Done -> In progress: epic item unticked")
     calls_before = st.get("epicHistoryCalls", 0)
-    check(page.locator(".item").nth(5).get_attribute("class") == "item" and "✓ In progress" in page.locator(".item").nth(5).inner_text(),
+    check(page.locator(".item").nth(5).get_attribute("class") == "item" and "In progress" in page.locator(".item").nth(5).inner_text(),
           "reopened item is no longer struck through and shows the card's list")
     check(st["checklists"][0]["checkItems"][0]["state"] == "complete", "item ticked by hand while its card is open stays ticked")
     page.evaluate("window.__tick(0, 5, 'complete')")
@@ -163,7 +163,7 @@ with sync_playwright() as p:
     page.click("button[data-action=refresh]")
     page.wait_for_timeout(600)
     first_chip = page.locator(".item").nth(0).locator(".chip").first.inner_text()
-    check("✓ TO DO" in first_chip and "DONE" not in first_chip, f"card in TO DO is not done even if TO DO is listed as Done: {first_chip}")
+    check("To do" in first_chip and "Done" not in first_chip, f"card in TO DO is not done even if TO DO is listed as Done: {first_chip}")
     page.evaluate("window.__state.plugin.board.cfg.doneListIds = ['L_done']")
 
     # 5) the "Only mine / Hide completed / open P1" block is gone
@@ -176,7 +176,7 @@ with sync_playwright() as p:
     page.wait_for_selector(".dd")
     items = page.locator(".dd .dd-item").all_inner_texts()
     box, dd = chip.bounding_box(), page.locator(".dd").bounding_box()
-    check(page.locator(".dd .dd-title").inner_text() == "Status" and len(items) == 3 and items[-1].endswith("DONE"), f"status drop-down: {items}")
+    check(page.locator(".dd .dd-title").inner_text() == "Status" and len(items) == 3 and items[-1].endswith("Done"), f"status drop-down: {items}")
     check(dd["y"] >= box["y"] + box["height"] - 1, f"the drop-down opens down from the chip: chip {box['y']}, list {dd['y']}")
     check(page.locator(".dd .dd-x").count() == 1 and page.locator(".dd .dd-item.on").count() == 1, "× and ✓ on the current status, like Trello")
     page.screenshot(path=str(OUT / "2b-status-dropdown.png"), full_page=True)
@@ -187,7 +187,7 @@ with sync_playwright() as p:
     check(page.locator(".dd").count() == 0, "a click elsewhere closes it")
     chip.click()
     before = {k: c["idList"] for k, c in S()["cards"].items()}
-    page.evaluate("[...document.querySelectorAll('.dd .dd-item')].find(b => b.textContent.replace('✓', '').trim() === 'DONE').click()")
+    page.evaluate("[...document.querySelectorAll('.dd .dd-item')].find(b => b.textContent.replace('✓', '').trim() === 'Done').click()")
     page.wait_for_function("Object.values(window.__state.cards).filter(c => c.idList === 'L_done').length > " + str(sum(1 for v in before.values() if v == "L_done")), timeout=5000)
     moved = [k for k, c in S()["cards"].items() if before.get(k) != c["idList"]]
     check(len(moved) == 1 and S()["cards"][moved[0]]["idList"] == "L_done", f"DONE from the epic moves that person's card to Done: {moved}")

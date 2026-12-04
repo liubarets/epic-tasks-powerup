@@ -98,7 +98,7 @@ with sync_playwright() as p:
     check(len(groups) == 1 and list(groups.values())[0]["s"] == kid["shortLink"] and len(list(groups.values())[0]["i"]) == 2,
           f"epic remembers the card and its 2 items: {groups}")
     chips = [page.locator(".item").nth(i).locator(".chip.kid").inner_text() for i in (0, 1)]
-    check(all("☰ TO DO" in c for c in chips), f"chips say the items are in my checklist card: {chips}")
+    check(all("☰ To do" in c for c in chips), f"chips say the items are in my checklist card: {chips}")
     check(page.locator(".my-btn").all_inner_texts() == ["＋ Cards (4) ▾", "＋ Cards (4) ▾"], "Spring: my 2 items have a card now (6 → 4)")
     others = [c for c in st["cards"].values() if c["name"].endswith("— Spring merch 24.11") and MARIA in c["idMembers"]]
     check(not others, "no separate cards for those items")
@@ -177,7 +177,7 @@ with sync_playwright() as p:
     page.evaluate(f"window.__tickIn('{kid['id']}', '{k0}', 'complete')")
     refresh()
     check(S()["checklists"][0]["checkItems"][0]["state"] == "complete", "ticked in my card -> ticked in the epic")
-    check("☰ DONE" in page.locator(".item").nth(0).locator(".chip").first.inner_text(), "chip shows the tick")
+    check("☰ Done" in page.locator(".item").nth(0).locator(".chip").first.inner_text(), "chip shows Done")
     page.evaluate(f"window.__tickIn('{kid['id']}', '{k0}', 'incomplete')")
     refresh()
     check(S()["checklists"][0]["checkItems"][0]["state"] == "incomplete", "unticked in my card -> epic item reopens")
@@ -388,7 +388,7 @@ with sync_playwright() as p:
     ev.wait_for_timeout(500)
     who = [m for m in two["idMembers"]][0]
     done_chips = ev.evaluate("(m) => [...document.querySelectorAll('.chip.kid[data-member=\"' + m + '\"]')].map(b => b.textContent)", who)
-    check(done_chips and all("DONE" in x for x in done_chips), f"its chips in the epic say DONE: {done_chips}")
+    check(done_chips and all("Done" in x for x in done_chips), f"its chips in the epic say DONE: {done_chips}")
     ev.close()
 
     # ---------- no duplicate items when the epic's records lag behind (Trello reads right after a write) ----------
@@ -422,22 +422,21 @@ with sync_playwright() as p:
     sp2.keyboard.press("Escape")   # the menu floats over the items: close it first, as a person would
     sp2.locator(".chip.kid").first.click()
     sp2.wait_for_selector(".dd")
-    check(sp2.locator(".dd .dd-item").all_inner_texts() == ["✓TO DO", "IN PROGRESS", "DONE"] or
-          [x.replace("\n", "") for x in sp2.locator(".dd .dd-item").all_inner_texts()] == ["✓TO DO", "IN PROGRESS", "DONE"],
+    check([x.replace("\n", "") for x in sp2.locator(".dd .dd-item").all_inner_texts()] == ["✓To do", "In progress", "Done"],
           f"chip opens a drop-down: TO DO / IN PROGRESS / DONE, no @name and no 'Open card': {sp2.locator('.dd .dd-item').all_inner_texts()}")
     sp2.keyboard.press("Escape")
-    pick(sp2.locator(".chip.kid").first, "IN PROGRESS")
+    pick(sp2.locator(".chip.kid").first, "In progress")
     sp2.wait_for_function("Object.values(window.__state.cards).some(c => c.name === 'Spring merch 24.11' && c.idList === 'L_prog')", timeout=5000)
     check(kidc()["idList"] == "L_prog", "one item → In progress from the epic moves the whole checklist card to In progress")
     sp2.wait_for_timeout(600)
     chips2 = [sp2.locator(".chip.kid").nth(i).inner_text() for i in (0, 1)]
-    check("IN PROGRESS" in chips2[0].upper() and "TO DO" in chips2[1], f"the other item keeps its status (TO DO): {chips2}")
+    check("IN PROGRESS" in chips2[0].upper() and "To do" in chips2[1], f"the other item keeps its status (TO DO): {chips2}")
     sp2.wait_for_timeout(600)
-    pick(sp2.locator(".chip.kid").first, "DONE")
+    pick(sp2.locator(".chip.kid").first, "Done")
     sp2.wait_for_timeout(1200)
     k = kidc()
     check(k["idList"] == "L_prog" and [i["state"] for i in k["checklists"][0]["checkItems"]].count("complete") == 1, "one of two items DONE: ticked, card stays")
-    pick(sp2.locator(".chip.kid").nth(1), "DONE")
+    pick(sp2.locator(".chip.kid").nth(1), "Done")
     sp2.wait_for_function("Object.values(window.__state.cards).some(c => c.name === 'Spring merch 24.11' && c.idList === 'L_done')", timeout=5000)
     check(kidc()["idList"] == "L_done", "all of the person's items DONE from the epic: the card moves to Done")
     # moved back out of Done by hand, items still ticked: the chips warn
@@ -446,7 +445,7 @@ with sync_playwright() as p:
     sp2.wait_for_timeout(900)
     w = sp2.locator(".chip.kid.warn").all_inner_texts()
     check(len(w) == 2 and all("⚠" in x for x in w), f"card back in TO DO with all items DONE: chips show ⚠: {w}")
-    pick(sp2.locator(".chip.kid").first, "TO DO")
+    pick(sp2.locator(".chip.kid").first, "To do")
     sp2.wait_for_timeout(1500)
     w2 = sp2.locator(".chip.kid").all_inner_texts()
     check(sp2.locator(".chip.warn").count() == 0, f"one item set back to TO DO: no warning any more: {w2}")

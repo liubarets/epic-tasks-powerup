@@ -268,7 +268,7 @@ with sync_playwright() as p:
     ep.wait_for_function("window.__state.requests.some(r => r.method === 'PUT' && /customField\\/f_sp\\/item$/.test(r.path))")
     req = ep.evaluate("window.__state.requests.filter(r => /customField/.test(r.path)).map(r => ({ path: r.path, body: r.body }))")
     check(len(req) == 1 and "card" + "a6".rjust(20, "0") in req[0]["path"] and req[0]["body"] == {"value": {"number": "5"}}, f"one click saves the value: {req}")
-    ep.wait_for_function("document.querySelector('.est-prog span').textContent === '1 of 1 estimated'", timeout=3000)
+    ep.wait_for_function("document.querySelector('.est-prog span').textContent === '1 of 1 estimated' && document.querySelector('.est-row .est-st svg') && document.querySelector('.est-row .est-chip.on')", timeout=3000)
     check(names() == ["Sync notes"] and ep.locator(".est-row .est-st svg").count() == 1 and ep.inner_text(".est-row .est-chip.on") == "5",
           "estimated card stays in the list with a ✓ and the value highlighted")
     check(ep.inner_text(".est-tab.on .est-count") == "0" and "warn" not in ep.get_attribute(".est-tab.on .est-count", "class"), "the 'No estimate' count drops to 0")

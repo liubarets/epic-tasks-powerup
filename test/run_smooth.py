@@ -106,14 +106,14 @@ with sync_playwright() as p:
     key = chip.get_attribute("data-key")
     chip.click()
     pg.wait_for_selector(".dd .dd-item")
-    pg.locator(".dd .dd-item", has_text="DONE").click()
+    pg.locator(".dd .dd-item", has_text="Done").click()
     pg.wait_for_timeout(150)
     c = pg.locator(f'[data-key="{key}"]')
     txt, cls = c.inner_text(), c.get_attribute("class")
-    check("DONE" in txt and "…" not in txt and "pending" in cls, f"the new status shows at once, faded while saving: {txt!r} {cls}")
+    check("Done" in txt and "…" not in txt and "pending" in cls, f"the new status shows at once, faded while saving: {txt!r} {cls}")
     pg.wait_for_timeout(2500)
     c = pg.locator(f'[data-key="{key}"]')
-    check("DONE" in c.inner_text() and "pending" not in (c.get_attribute("class") or ""), f"then plain: {c.inner_text()!r}")
+    check("Done" in c.inner_text() and "pending" not in (c.get_attribute("class") or ""), f"then plain: {c.inner_text()!r}")
     pg.close()
 
     # ---------- wide window: the toolbar and the current checklist's header stay at the top ----------

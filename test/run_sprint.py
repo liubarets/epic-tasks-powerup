@@ -57,7 +57,7 @@ with sync_playwright() as p:
     check(pg.locator(".notice").count() == 0, "no 'choose the TO DO list' notice for a sprint epic")
     check(not any(l["name"] == "TO DO SP48" for l in S()["lists"]), "no TO DO SP48 column before any card is added")
     adds = pg.locator(".chip.add").all_inner_texts()
-    check(adds and all(x.endswith("＋ TO DO") for x in adds), f"add chips say just ＋ TO DO: {adds[:2]}")
+    check(adds and all(x.endswith("＋ To do") for x in adds), f"add chips say just ＋ To do: {adds[:2]}")
     pg.locator(".my-btn").first.click()
     pg.locator(".my-menu .my-row").first.locator("button", has_text="Checklist").click()
     pg.wait_for_function("document.querySelectorAll('.my-menu .my-ok').length === 1", timeout=10000)
@@ -70,7 +70,7 @@ with sync_playwright() as p:
     kid = [c for c in st["cards"].values() if c["name"] == "Spring merch 24.11"][0]
     check(kid["idList"] == col[0]["id"], "my checklist card went into TO DO SP48")
     chip = pg.locator(".chip.kid").first.inner_text()
-    check("TO DO ▾" in chip and "SP48" not in chip, f"chip says just TO DO for a sprint column: {chip}")
+    check(chip.endswith("To do") and "SP48" not in chip, f"chip says just TO DO for a sprint column: {chip}")
     # a second person, separate cards: same column, no new one
     pg.locator(".my-menu .my-row:not(.job):not(.all)").first.locator("button", has_text="Each").click()
     pg.wait_for_function("document.querySelectorAll('.my-menu .my-ok').length === 2", timeout=10000)
@@ -81,13 +81,13 @@ with sync_playwright() as p:
     pg.click("button[data-action=refresh]")
     pg.wait_for_timeout(900)
     lc = [x.replace("\n", " ") for x in pg.locator(".chip.linked:not(.kid)").all_inner_texts()]
-    check(sum(x.endswith("✓ TO DO ▾") for x in lc) >= 2 and not any("SP48" in x for x in lc), f"separate cards' chips say TO DO after a reload: {lc}")
+    check(sum(x.endswith("To do") for x in lc) >= 2 and not any("SP48" in x for x in lc), f"separate cards' chips say TO DO after a reload: {lc}")
     # status from the epic: TO DO → In progress → back to TO DO goes to the card's own column
     pg.keyboard.press("Escape")
     pg.locator(".chip.kid").first.click()
     pg.wait_for_selector(".dd")
     opts = [x.replace("\n", "").replace("✓", "") for x in pg.locator(".dd .dd-item").all_inner_texts()]
-    check(opts == ["TO DO", "IN PROGRESS", "DONE"], f"status options: TO DO for the sprint column: {opts}")
+    check(opts == ["To do", "In progress", "Done"], f"status options: TO DO for the sprint column: {opts}")
     pg.screenshot(path=str(OUT / "sprint-1-epic.png"), full_page=True)
     pg.keyboard.press("Escape")
     pg.close()

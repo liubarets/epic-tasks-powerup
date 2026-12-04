@@ -32,6 +32,9 @@
   --hover-strong: rgba(9,30,66,.14);
   --focus: #388bff;
   --purple: #6e5dc6;          /* IN PROGRESS */
+  --me-bg: #0c66e4;           /* your own chip, like Trello's own mention */
+  --me-hover: #0055cc;
+  --me-text: #fff;
   --purple-soft: #f3f0ff;
 }
 /* Trello's dark theme: the Power-Up library sets data-color-mode="dark" on <html>; colours from Atlassian's dark tokens */
@@ -68,6 +71,9 @@ html[data-color-mode="dark"] {
   --hover-strong: rgba(166,197,226,.20);
   --focus: #85b8ff;
   --purple: #9f8fef;
+  --me-bg: #579dff;
+  --me-hover: #85b8ff;
+  --me-text: #1d2125;
   --purple-soft: #2b273f;
 }
 html, body { margin: 0; padding: 0; background: transparent; color: var(--text);
@@ -211,6 +217,12 @@ button.pbtn { flex: none; display: inline-flex; align-items: center; justify-con
   padding: 0 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font-size: 13px; line-height: 1; color: var(--muted); cursor: pointer; }
 button.pbtn:hover { border-color: var(--blue); background: var(--blue-soft); }
 button.pbtn .pcv { font-size: 8px; color: var(--muted); margin-left: 1px; }
+/* On items: just the emoji; the box and the ▾ show on the row under the mouse */
+.item button.pbtn { border-color: transparent; background: transparent; }
+.item button.pbtn .pcv { opacity: 0; }
+.item:hover button.pbtn { border-color: var(--line); }
+.item:hover button.pbtn .pcv, .item button.pbtn:focus-visible .pcv { opacity: 1; }
+.item button.pbtn:hover { border-color: var(--blue); background: var(--blue-soft); }
 .body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2px 8px; min-height: 24px; }
 /* Name and chips on one line when they fit (they wrap under the name when not): an epic takes half the height */
 .title { word-break: break-word; line-height: 20px; padding-top: 2px; }
@@ -220,13 +232,16 @@ button.pbtn .pcv { font-size: 8px; color: var(--muted); margin-left: 1px; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 0; padding-top: 1px; }
 /* "button.chip" too: Trello's power-up.min.css has button:hover/:focus { border: none; background: grey }, which would take
    the border off a chip under the mouse (2px narrower, so the chips re-wrap and jump) and keep it grey after a click. */
-.chip, button.chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 20px; padding: 0 8px; margin: 0;
-  border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); min-height: 0; height: 22px; }
-.chip .st { font-weight: 600; }
-.chip.add .st { color: var(--blue); }
-.chip.add:hover { background: var(--blue-soft); border-color: var(--blue); }
-.chip.linked { background: var(--blue-soft); border-color: transparent; }
-.chip.linked .st { color: var(--blue); }
+.chip, button.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 20px; padding: 0 8px; margin: 0;
+  border-radius: 10px; border: 1px solid transparent; background: var(--bg-soft); color: var(--text); font-weight: 400; min-height: 0; height: 22px; }
+/* Quiet like Trello's own checklist: grey pills, yours in blue; the status small, after a coloured dot */
+.chip .st { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; color: var(--subtle); }
+.chip .st .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+.chip.add .st { color: var(--blue-text); }
+button.chip:hover { background: var(--hover-strong); border-color: transparent; }
+button.chip:focus { border-color: transparent; }
+button.chip:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.chip.linked { background: var(--bg-soft); border-color: transparent; }
 /* The epic's labels for new cards (above the checklists): on = in the label's colour, off = grey, struck through */
 .lab-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; margin: 0 0 8px; font-size: 12px; color: var(--subtle); }
 .lab-cap { margin-right: 2px; }
@@ -234,21 +249,30 @@ button.lab-chip { height: 24px; min-height: 0; margin: 0; padding: 0 10px; borde
 button.lab-chip:hover { filter: brightness(.95); }
 button.lab-chip.off, button.lab-chip.off:hover, button.lab-chip.off:focus { background: var(--bg-soft); color: var(--muted); text-decoration: line-through; filter: none; }
 /* IN PROGRESS in its own colour, so it doesn't read like TO DO */
-.chip.linked.prog { background: var(--purple-soft); }
-.chip.linked.prog .st { color: var(--purple); }
-.chip.done { background: var(--green-soft); border-color: transparent; }
-.chip.done .st { color: var(--green); }
+.chip.linked.prog .st .dot { background: var(--purple); }
+.chip.done { background: var(--bg-soft); border-color: transparent; }
+.chip.done .st .dot { background: var(--green); }
 /* A checklist card moved out of Done while its items are still ticked */
 .chip.warn { background: var(--warn-bg); border-color: var(--warn-border); }
 .chip.warn .st { color: var(--warn-text); }
+.chip.warn .st .dot { background: var(--warn-icon); }
 .warn-left { display: flex; gap: 8px; align-items: flex-start; background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 6px;
   padding: 8px 10px; margin: 2px 0 8px; font-size: 12px; line-height: 16px; color: var(--text); }
 .warn-left b { font-weight: 600; }
 .warn-left .warn-i { color: var(--warn-icon); font-size: 14px; line-height: 16px; }
-.chip.me { box-shadow: inset 0 0 0 1px var(--blue); }
-.chip.ghost { border-style: dashed; color: var(--muted); }
-.chip.ghost:hover { color: var(--blue); border-color: var(--blue); }
-.chip.unknown { color: var(--muted); background: var(--bg-soft); }
+.chip.me, button.chip.me { background: var(--me-bg); color: var(--me-text); }
+button.chip.me:hover { background: var(--me-hover); }
+button.chip.me:focus { background: var(--me-bg); }
+button.chip.me:focus:hover { background: var(--me-hover); }
+.chip.me .st, .chip.me.add .st { color: var(--me-text); opacity: .9; }
+.chip.me .st .dot { box-shadow: 0 0 0 1.5px var(--me-text); }
+.chip.me.linked:not(.prog) .st .dot { background: var(--me-text); box-shadow: none; }
+.chip.me.warn { background: var(--warn-bg); color: var(--text); }
+/* "＋ Me" shows on the row under the mouse (it keeps its place, so nothing moves) */
+.chip.ghost, button.chip.ghost { background: transparent; border: 1px dashed var(--line); color: var(--muted); opacity: 0; transition: opacity .12s; }
+.item:hover .chip.ghost, .chip.ghost:focus-visible { opacity: 1; }
+button.chip.ghost:hover { color: var(--blue-text); border-color: var(--blue); background: transparent; }
+.chip.unknown { color: var(--muted); background: transparent; border: 1px dashed var(--line); }
 .chip.busy { color: var(--muted); }
 /* Being saved: shown as it will be, a little faded */
 .chip.pending { opacity: .6; transition: opacity .2s; }
@@ -524,9 +548,8 @@ button.tsel:disabled { opacity: .6; cursor: default; }
 /* The wide window (opened with ⤢): the epic across the whole window, items on one line */
 html.wide #root { padding: 4px 16px 16px; }
 html.wide body:focus { outline: none; }
-html.wide .item .body { flex-wrap: nowrap; }
-html.wide .item .title { flex: 0 1 46%; }
-html.wide .item .chips { flex: 1; }
+html.wide .item .title { flex: 0 1 auto; }
+html.wide .item .chips { flex: 0 1 auto; }
 /* Wide window: the toolbar sticks to the top; scrolled, it shows the epic's name like Trello's card header,
    and the current checklist's header sticks right under it until the next checklist pushes it away. */
 html.wide .tb-wrap { position: sticky; top: 0; z-index: 40; margin: -4px -16px 0; padding: 4px 16px 0; background: var(--surface); }
@@ -537,3 +560,5 @@ html.wide .tb-title { display: block; flex: 0 1 auto; min-width: 0; overflow: hi
 html.wide .tb-wrap.stuck .tb-title { opacity: 1; transform: none; }
 html.wide .cl-head { position: sticky; top: var(--tbh, 48px); z-index: 20; }
 html.wide section.cl { overflow: visible; }
+.item button.pbtn[data-level="0"] { opacity: .45; }
+.item:hover button.pbtn[data-level="0"] { opacity: 1; }

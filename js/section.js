@@ -158,6 +158,12 @@
 
   // ------------------------------------------------------------------ render
 
+  // Statuses read like Trello's own words: "To do", "In progress", "Done" (list names in capitals are softened).
+  function niceStatus(x) {
+    x = String(x || '').trim();
+    return x && x === x.toUpperCase() ? x.charAt(0) + x.slice(1).toLowerCase() : x;
+  }
+
   function chipHtml(item, a) {
     // A key per person on the item, so a redraw updates this chip and doesn't reuse another one.
     return chipHtml0(item, a).replace(/^<(span|button) /, '<$1 data-key="ch-' + esc(item.id) + '-' + esc(a.id || a.username) + '" ');
@@ -173,7 +179,7 @@
     var info = Todo.linkInfo(data, item.id, a.id);
     // A card being made right now: shown as made (a bit faded) until it is there.
     if (!info && ui.busy[busyKey]) {
-      return '<span class="' + cls + ' linked pending" title="Creating the card…">' + who + ' <span class="st">✓ ' + esc(Core.statusName(todoName()) || 'TO DO') + '</span></span>';
+      return '<span class="' + cls + ' linked pending" title="Creating the card…">' + who + ' <span class="st"><i class="dot"></i>' + esc(niceStatus(Core.statusName(todoName()) || 'TO DO')) + '</span></span>';
     }
     if (info) {
       // The person has a card: the chip shows its status; a click opens a menu to change it (anyone can).
@@ -187,16 +193,16 @@
       }
       var kid = info.kind === 'kid';
       // The list's own name, as on the board ("In progress", "TO DO"), or DONE.
-      var label = st === 'done' ? 'DONE' : esc(Core.statusName(data.listName[st === 'prog' ? Todo.progressListId(data) : st === 'todo' ? todoOf(info) : info.card.idList]) || 'TO DO');
+      var label = esc(niceStatus(st === 'done' ? 'DONE' : Core.statusName(data.listName[st === 'prog' ? Todo.progressListId(data) : st === 'todo' ? todoOf(info) : info.card.idList]) || 'TO DO'));
       // A checklist card moved out of Done with all its items still ticked: the chip says so (⚠).
       var left = kid && st === 'done' && cardLeftDone(info.card);
       return '<button class="' + cls + (st === 'done' ? ' done' : ' linked') + (st === 'prog' ? ' prog' : '') + (kid ? ' kid' : '') + (left ? ' warn' : '') + (pend ? ' pending' : '') + '" data-action="status" data-item="' + esc(item.id) +
         '" data-member="' + esc(a.id) + '" title="' + (left ? 'The card is not in Done any more, but all its tasks are still marked DONE' : 'Change status') + '">' + who +
-        ' <span class="st">' + (kid ? '☰ ' : '✓ ') + label + (left ? ' ⚠' : '') + ' ▾</span></button>';
+        ' <span class="st"><i class="dot"></i>' + (kid ? '☰ ' : '') + label + (left ? ' ⚠' : '') + '</span></button>';
     }
     if (item.state === 'complete') return '<span class="' + cls + '">' + who + '</span>';
     return '<button class="' + cls + ' add" data-action="todo" data-item="' + esc(item.id) + '" data-member="' + esc(a.id) +
-      '" title="Create a TO DO card for @' + esc(a.username) + '">' + who + ' <span class="st">＋ TO DO</span></button>';
+      '" title="Create a TO DO card for @' + esc(a.username) + '">' + who + ' <span class="st">＋ To do</span></button>';
   }
 
   // Where new cards go: the epic's TO DO column by name ("TO DO SP48", even before it is made), else "TO DO".
@@ -215,8 +221,8 @@
   function todoOf(info) { return Todo.isTodo(data, info.card.idList) ? info.card.idList : data.todo; }
 
   function statusLabel(st, info) {
-    var up = function (x) { return String(x).toUpperCase(); };
-    if (st === 'done') return 'DONE';
+    var up = function (x) { return niceStatus(String(x).toUpperCase()); };
+    if (st === 'done') return 'Done';
     if (st === 'prog') return up(data.listName[Todo.progressListId(data)] || 'IN PROGRESS');
     if (st === 'todo') return up(Core.statusName(data.listName[todoOf(info)] || todoName()));
     return up(Core.statusName(data.listName[info.card.idList] || ''));
@@ -227,7 +233,7 @@
     var info = Todo.linkInfo(data, itemId, memberId);
     if (!info) return null;
     var cur = Todo.statusOf(data, info), prog = Todo.progressListId(data);
-    var opts = [['todo', statusLabel('todo', info)]].concat(prog ? [['prog', statusLabel('prog', info)]] : []).concat([['done', 'DONE']]);
+    var opts = [['todo', statusLabel('todo', info)]].concat(prog ? [['prog', statusLabel('prog', info)]] : []).concat([['done', 'Done']]);
     return EpicDropdown.open(el, { title: 'Status', resize: resize, items: opts.map(function (o) {
       return { text: o[1], checked: cur === o[0], onPick: function () { if (cur !== o[0]) changeStatus(itemId, memberId, o[0]); } };
     }) });
@@ -789,7 +795,9 @@
       render();
       background('label:' + lid, Todo.saveLabelsOff(t, want));
     } else if (a === 'wide') {
-      t.modal({ url: './section.html?wide=1', title: data.card.name, fullscreen: false, height: 900, accentColor: '#f1f2f4' });
+      // Full window: the page inside scrolls (not Trello's window around it), so the toolbar and the checklists'
+      // headers can stay at the top. A fixed height taller than the screen made Trello scroll the whole window instead.
+      t.modal({ url: './section.html?wide=1', title: data.card.name, fullscreen: true, accentColor: '#f1f2f4' });
       // The window covers ⤢ while the mouse is still on it, so the card never hears the mouse leave and keeps ⤢ dark
       // (:hover): switch the hover look off until the mouse moves over the card again.
       root.classList.add('nohover');
