@@ -32,6 +32,7 @@ with sync_playwright() as p:
     page = b.new_page(viewport={"width": 720, "height": 900}, device_scale_factor=2)
     page.route("https://p.trellocdn.com/power-up.min.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
     page.route("https://p.trellocdn.com/power-up.min.css", lambda r: r.fulfill(body="", content_type="text/css"))
+    page.route("https://ds-cdn.prod-east.frontend.public.atl-paas.net/**", lambda r: r.fulfill(body=b"", content_type="font/woff2"))   # Trello's font: not reachable here
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -199,6 +200,7 @@ with sync_playwright() as p:
     sp = b.new_page(viewport={"width": 320, "height": 520}, device_scale_factor=2)
     sp.route("https://p.trellocdn.com/power-up.min.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
     sp.route("https://p.trellocdn.com/power-up.min.css", lambda r: r.fulfill(body="", content_type="text/css"))
+    sp.route("https://ds-cdn.prod-east.frontend.public.atl-paas.net/**", lambda r: r.fulfill(body=b"", content_type="font/woff2"))   # Trello's font: not reachable here
     sp.goto(f"{BASE}/settings.html")
     sp.wait_for_selector("#todo option[selected]", state="attached")
     check(sp.eval_on_selector("#todo", "e => e.options[e.selectedIndex].text") == "TO DO", "settings preselects TO DO")
@@ -227,6 +229,7 @@ with sync_playwright() as p:
     secp = ctx.new_page()
     secp.route("https://p.trellocdn.com/power-up.min.js", lambda rr: rr.fulfill(body=MOCK, content_type="application/javascript"))
     secp.route("https://p.trellocdn.com/power-up.min.css", lambda rr: rr.fulfill(body="", content_type="text/css"))
+    secp.route("https://ds-cdn.prod-east.frontend.public.atl-paas.net/**", lambda r: r.fulfill(body=b"", content_type="font/woff2"))   # Trello's font: not reachable here
     secp.goto(f"{BASE}/section.html")
     secp.wait_for_selector(".cl")
     pick_prio(secp, secp.locator(".item").nth(3).locator("button.pbtn"), 3)

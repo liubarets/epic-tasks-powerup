@@ -587,8 +587,10 @@
     });
     // In the wide window each checklist's header stays at the top while its items scroll past (the toolbar scrolls
     // away: Trello's window above already shows the epic's name).
+    // The epic's labels for new cards sit on the toolbar's line, left of the buttons.
+    var labs = labelsHtml(d);
     var html = '<div class="tb-wrap"><div class="toolbar">' +
-      '<span class="spacer"></span>' +
+      (labs || '<span class="spacer"></span>') +
       '<button class="icon" data-action="refresh" title="Refresh">⟳</button>' +
       '<button class="icon" data-action="settings" title="Settings">⚙</button>' +
       (WIDE ? '' : '<button class="icon" data-action="wide" title="Open wide, in a window over the board">⤢</button>') + allCardsHtml() + '</div>' + myMenuHtml(allCl) + '</div>';
@@ -598,7 +600,6 @@
       html += '<div class="notice">Choose the list for TO DO cards. ' +
         '<button class="link" data-action="settings">Open settings</button></div>';
     }
-    html += labelsHtml(d);
     var body = d.checklists.map(checklistHtml).join('');
     html += body || '<div class="muted">No items match the filter.</div>';
     // Only what changed is redrawn (js/morph.js): no flicker, hover and focus stay.

@@ -33,6 +33,7 @@ with sync_playwright() as p:
         pg = ctx.new_page()
         pg.route("https://p.trellocdn.com/power-up.min.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
         pg.route("https://p.trellocdn.com/power-up.min.css", lambda r: r.fulfill(body="", content_type="text/css"))
+        pg.route("https://ds-cdn.prod-east.frontend.public.atl-paas.net/**", lambda r: r.fulfill(body=b"", content_type="font/woff2"))   # Trello's font: not reachable here
         pg.on("pageerror", lambda e: errors.append(str(e)))
         pg.add_init_script("window.__mockPatch = " + patch)
         pg.goto(f"{BASE}/section.html")
@@ -124,6 +125,7 @@ with sync_playwright() as p:
     wp = ctx.new_page()
     wp.route("https://p.trellocdn.com/power-up.min.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
     wp.route("https://p.trellocdn.com/power-up.min.css", lambda r: r.fulfill(body="", content_type="text/css"))
+    wp.route("https://ds-cdn.prod-east.frontend.public.atl-paas.net/**", lambda r: r.fulfill(body=b"", content_type="font/woff2"))   # Trello's font: not reachable here
     wp.add_init_script("window.__mockPatch = " + LONG)
     wp.set_viewport_size({"width": 900, "height": 700})
     wp.goto(f"{BASE}/section.html?wide=1")

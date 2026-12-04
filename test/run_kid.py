@@ -55,6 +55,7 @@ with sync_playwright() as p:
         pg = ctx.new_page()
         pg.route("https://p.trellocdn.com/power-up.min.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
         pg.route("https://p.trellocdn.com/power-up.min.css", lambda r: r.fulfill(body="", content_type="text/css"))
+        pg.route("https://ds-cdn.prod-east.frontend.public.atl-paas.net/**", lambda r: r.fulfill(body=b"", content_type="font/woff2"))   # Trello's font: not reachable here
         pg.on("pageerror", lambda e: errors.append(f"{path}: {e}"))
         pg.on("console", lambda m: errors.append(f"{path}: {m.text}") if m.type == "error" else None)
         if patch:

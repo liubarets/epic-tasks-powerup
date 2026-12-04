@@ -56,6 +56,7 @@ with sync_playwright() as p:
         pg.route("https://p.trellocdn.com/power-up.min.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
         # the bit of Trello's CSS that matters here: its blue frame on focused text inputs
         pg.route("https://p.trellocdn.com/power-up.min.css", lambda r: r.fulfill(body="input[type=text]:focus{border:1px solid #388bff;box-shadow:inset 0 0 0 1px #388bff;background:#fff}", content_type="text/css"))
+        pg.route("https://ds-cdn.prod-east.frontend.public.atl-paas.net/**", lambda r: r.fulfill(body=b"", content_type="font/woff2"))   # Trello's font: not reachable here
         pg.on("pageerror", lambda e: errors.append(f"{path}: {e}"))
         pg.on("console", lambda m: errors.append(f"{path}: {m.text}") if m.type == "error" else None)
         if patch:
@@ -221,6 +222,7 @@ with sync_playwright() as p:
     pp = ctx.new_page()
     pp.route("https://p.trellocdn.com/power-up.min.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
     pp.route("https://p.trellocdn.com/power-up.min.css", lambda r: r.fulfill(body="input[type=text]:focus{border:1px solid #388bff;box-shadow:inset 0 0 0 1px #388bff;background:#fff}", content_type="text/css"))
+    pp.route("https://ds-cdn.prod-east.frontend.public.atl-paas.net/**", lambda r: r.fulfill(body=b"", content_type="font/woff2"))   # Trello's font: not reachable here
     pp.add_init_script("window.__mockPatch = " + BOARD)
     pp.add_init_script("window.__args = { mode: 'pick' }")
     pp.goto(f"{BASE}/storypoints.html")

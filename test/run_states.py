@@ -27,6 +27,7 @@ with sync_playwright() as p:
         pg = ctx.new_page()
         pg.route("https://p.trellocdn.com/power-up.min.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
         pg.route("https://p.trellocdn.com/power-up.min.css", lambda r: r.fulfill(body=TCSS, content_type="text/css"))
+        pg.route("https://ds-cdn.prod-east.frontend.public.atl-paas.net/**", lambda r: r.fulfill(body=b"", content_type="font/woff2"))   # Trello's font: not reachable here
         pg.add_init_script("window.__mockPatch = " + ME)
         pg.goto(f"{BASE}/{path}"); pg.wait_for_timeout(1500)
         btns = pg.evaluate(JS)
