@@ -359,17 +359,41 @@
     });
   }
 
-  // Positions for n new cards that keep the checklist order in the TO DO list even when the cards
-  // are created in parallel. Resolves with null if the list can't be read (then cards go one by one).
-  function positionsFor(t, d, n) {
-    return api(t, 'GET', '/lists/' + d.todo + '/cards', { fields: 'pos' }).then(function (cards) {
-      var ps = (cards || []).map(function (c) { return Number(c.pos); }).filter(function (p) { return p > 0; });
-      var out = [];
-      for (var i = 0; i < n; i++) {
-        if (d.cfg.position === 'bottom') out.push((ps.length ? Math.max.apply(null, ps) : 0) + 65536 * (i + 1));
-        else out.push((ps.length ? Math.min.apply(null, ps) : 65536 * (n + 1)) * (i + 1) / (n + 1));
-      }
-      return out;
+  // The place of an item or a checklist in the epic: checklists in order, items in order inside each.
+  function epicRanks(d) {
+    var items = {}, lists = {};
+    d.checklists.forEach(function (cl, ci) {
+      lists[Core.itemKey(cl.id)] = ci * 10000;
+      cl.checkItems.forEach(function (it, ii) { items[Core.itemKey(it.id)] = ci * 10000 + ii + 1; });
+    });
+    return { items: items, lists: lists };
+  }
+  function itemRank(d, itemId) { var r = epicRanks(d).items[Core.itemKey(itemId)]; return r == null ? 0 : r; }
+  function checklistRank(d, checklistId) { var r = epicRanks(d).lists[Core.itemKey(checklistId)]; return r == null ? 0 : r; }
+
+  // Positions for new cards (ranks = their places in the epic) in the TO DO list: next to this epic's cards
+  // already there, in the epic's order, even when the cards are created in parallel or one chip at a time.
+  // Resolves with null if the list can't be read (then cards go one by one).
+  function positionsFor(t, d, ranks) {
+    return api(t, 'GET', '/lists/' + d.todo + '/cards', { fields: 'pos,shortLink' }).then(function (cards) {
+      var er = epicRanks(d), bySl = {};
+      var links = {};
+      Object.keys(recentLinks).forEach(function (k) { links[k] = recentLinks[k]; });
+      Object.keys(d.links || {}).forEach(function (k) { links[k] = d.links[k]; });
+      Object.keys(links).forEach(function (k) {
+        var r = er.items[String(k).split(':')[0]];
+        if (r != null && (bySl[links[k]] == null || r < bySl[links[k]])) bySl[links[k]] = r;
+      });
+      Object.keys(d.groups || {}).forEach(function (gk) {
+        var g = d.groups[gk], r = er.lists[String(gk).split(':')[0]];
+        if (g && r != null && bySl[g.s] == null) bySl[g.s] = r;
+      });
+      Object.keys(recentKidCard).forEach(function (gk) {
+        var r = er.lists[String(gk).split(':')[0]];
+        if (r != null && bySl[recentKidCard[gk].shortLink] == null) bySl[recentKidCard[gk].shortLink] = r;
+      });
+      var existing = (cards || []).map(function (c) { return { pos: c.pos, rank: bySl[c.shortLink] == null ? null : bySl[c.shortLink] }; });
+      return Core.placeAmong(existing, ranks, d.cfg.position === 'bottom' ? 'bottom' : 'top');
     }, function () { return null; });
   }
 
@@ -377,7 +401,9 @@
     var f = findItem(d, itemId);
     if (!f) return Promise.reject(new Error('Item not found. Refresh the block (⟳).'));
     return ensureTodo(t, d).then(function () {
-      return createTodoCard(t, d, f.item, f.checklist, memberId);
+      return positionsFor(t, d, [itemRank(d, itemId)]);
+    }).then(function (pos) {
+      return createTodoCard(t, d, f.item, f.checklist, memberId, pos ? pos[0] : null);
     }).then(function (shortLink) {
       var nl = {};
       nl[Core.linkKey(itemId, memberId)] = shortLink;
@@ -402,8 +428,10 @@
       saving = saving.then(function () { return saveLinks(t, d, nl); });
       return saving;
     }
-    return positionsFor(t, d, jobs.length).then(function (pos) {
-      var list = jobs.slice();
+    // The epic's order: checklist, then item (the jobs of "All cards" come checklist by checklist anyway).
+    var list0 = jobs.slice().sort(function (a, b) { return itemRank(d, a.item.id) - itemRank(d, b.item.id); });
+    return positionsFor(t, d, list0.map(function (j) { return itemRank(d, j.item.id); })).then(function (pos) {
+      var list = list0;
       var width = 3;
       if (!pos) {
         // No positions: one by one; with "top" placement in reverse to keep the checklist order.
@@ -453,6 +481,7 @@
         closed: false, idMembers: [memberId], checklists: [], customFieldItems: [] };
       d.kids = d.kids || {};
       d.kids[c.shortLink] = c;
+      recentKidCard[Core.groupKey(cl.id, memberId)] = c;
       return Promise.all([
         // The card knows its epic: its TASKS section is not shown and it is estimated item by item.
         Promise.resolve(t.set(c.id, 'shared', 'kid', d.card.id)).catch(function () {}),
@@ -463,9 +492,18 @@
 
   // The checklist in a person's card that takes the epic's items: the one named like the epic's checklist,
   // else the first one, else a new one.
+  function bareName(n) { return Core.withPriority(n, 0).trim(); }
+
   function kidChecklist(t, card, cl) {
     var list = (card.checklists || []).filter(function (x) { return x.name === cl.name; })[0] || (card.checklists || [])[0];
-    if (list) return Promise.resolve(list);
+    // Read its items afresh: the card as this page loaded it may be a moment old (another tab or run just added
+    // items), and both the "already there" check and the epic's order need what is really there now.
+    if (list) {
+      return api(t, 'GET', '/checklists/' + list.id + '/checkItems', { fields: 'name,state,pos,due' }).then(function (items) {
+        if (Array.isArray(items)) list.checkItems = items;
+        return list;
+      }, function () { return list; });
+    }
     return api(t, 'POST', '/cards/' + card.id + '/checklists', { name: cl.name }).then(function (x) {
       x.checkItems = [];
       card.checklists = (card.checklists || []).concat([x]);
@@ -568,17 +606,40 @@
 
   var recentKid = {};  // groupKey -> { s: card shortLink, i: { itemKey: 1 } } — items added from this page
 
+  // One add into a person's checklist card at a time, whichever page state (d) asks: the epic's section can
+  // run two at once (a click on the first, cached render and the catch-up after the fresh load), and two
+  // parallel runs both saw the items as missing and added them twice.
+  var kidLocks = {};
+  var recentKidCard = {};  // groupKey -> the checklist card created from this page
   function addToKid(t, d, job, pos) {
+    var gk = Core.groupKey(job.checklist.id, job.memberId);
+    var run = (kidLocks[gk] || Promise.resolve()).catch(function () {}).then(function () { return addToKidNow(t, d, job, pos); });
+    kidLocks[gk] = run;
+    return run;
+  }
+  function addToKidNow(t, d, job, pos) {
     var cl = job.checklist, gk = Core.groupKey(cl.id, job.memberId);
     var card = groupCard(d, cl.id, job.memberId);
-    var entries = {}, points = {}, failed = null;
-    var make = function () { return ensureTodo(t, d).then(function () { return createKidCard(t, d, cl, job.memberId, pos); }); };
+    if (!card && recentKidCard[gk]) {
+      // Made a moment ago by a run that worked on another copy of the epic's data: use it, don't make another.
+      card = recentKidCard[gk];
+      d.kids = d.kids || {};
+      d.kids[card.shortLink] = d.kids[card.shortLink] || card;
+      d.groups[gk] = d.groups[gk] || { s: card.shortLink, i: {} };
+    }
+    var entries = {}, points = {}, failed = null, taken = {}, linkedHere = {}, er = epicRanks(d);
+    var make = function () {
+      return ensureTodo(t, d).then(function () {
+        return pos != null ? [pos] : positionsFor(t, d, [checklistRank(d, cl.id)]);
+      }).then(function (ps) { return createKidCard(t, d, cl, job.memberId, ps ? ps[0] : null); });
+    };
     return (card ? Promise.resolve(card) : make()).then(function (c) {
       card = c;
       // Someone else (or another tab) may have just added some of these items: skip what is already recorded.
       return Promise.resolve(t.get('card', 'shared', 'groups', {})).then(function (groups) {
         var g = (groups || {})[gk];
         var have = g && g.s === card.shortLink ? g.i || {} : {};
+        Object.keys(have).forEach(function (k) { taken[have[k]] = 1; linkedHere[k] = have[k]; });
         // Trello's Power-Up data and REST reads can lag right after a write: items this page added a moment
         // ago are remembered here too, so a refresh right after creating the card doesn't add them twice.
         var r = recentKid[gk] && recentKid[gk].s === card.shortLink ? recentKid[gk].i : {};
@@ -592,15 +653,25 @@
           if (failed) return null;
           var nm = Core.kidItemName(it.name, strip);
           // The same open item is already in the card (added by another tab or a lagging read): link it, don't add.
-          var same = (list.checkItems || []).filter(function (x) { return x.name === nm && x.state !== 'complete'; })[0];
-          if (same) { entries[Core.itemKey(it.id)] = Core.kidSuffix(same.id); if (job.onItem) job.onItem(); return null; }
+          // Compared without the priority emoji: the epic's data on one page may be older than on another.
+          var same = (list.checkItems || []).filter(function (x) { return bareName(x.name) === bareName(nm) && x.state !== 'complete' && !taken[Core.kidSuffix(x.id)]; })[0];
+          if (same) { entries[Core.itemKey(it.id)] = Core.kidSuffix(same.id); taken[Core.kidSuffix(same.id)] = 1; if (job.onItem) job.onItem(); return null; }
+          // In the epic's order among the items already in the card (an item added later still lands in its place).
+          var known = {};
+          Object.keys(linkedHere).forEach(function (k) { known[linkedHere[k]] = er.items[k]; });
+          Object.keys(entries).forEach(function (k) { known[entries[k]] = er.items[k]; });
+          var ip = Core.placeAmong((list.checkItems || []).map(function (x) {
+            var r = known[Core.kidSuffix(x.id)];
+            return { pos: x.pos, rank: r == null ? null : r };
+          }), [er.items[Core.itemKey(it.id)] || 0], 'bottom')[0];
           return api(t, 'POST', '/checklists/' + list.id + '/checkItems', {
-            name: nm, pos: 'bottom', due: it.due || undefined,
+            name: nm, pos: ip, due: it.due || undefined,
           }).then(function (ci) {
             var rk = recentKid[gk] && recentKid[gk].s === card.shortLink ? recentKid[gk] : (recentKid[gk] = { s: card.shortLink, i: {} });
             rk.i[Core.itemKey(it.id)] = 1;
             list.checkItems.push({ id: ci.id, name: ci.name, state: 'incomplete', pos: ci.pos, due: ci.due || null });
             entries[Core.itemKey(it.id)] = Core.kidSuffix(ci.id);
+            taken[Core.kidSuffix(ci.id)] = 1;
             // "[3]" in the epic item: the person's item starts with these points.
             var v = P() ? P().parse(it.name) : null;
             if (v != null) points[P().itemKey(ci.id)] = v;

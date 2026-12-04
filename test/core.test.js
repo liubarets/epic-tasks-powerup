@@ -339,3 +339,16 @@ test('sortMoves keeps the longest ordered run and moves the rest between neighbo
   assert.deepEqual(mv.map((m) => m.id), ['a']);
   assert.ok(mv[0].pos > 300);
 });
+
+test('placeAmong: new cards keep the epic order next to its cards already in the list', () => {
+  const C = require('../js/core.js');
+  // foreign 100, epic #5 at 200, foreign 300: #3 and #4 go right above #5, #7 right below it
+  assert.deepEqual(C.placeAmong([{ pos: 100, rank: null }, { pos: 200, rank: 5 }, { pos: 300, rank: null }], [3, 4, 7], 'top'), [150, 175, 250]);
+  // nothing from the epic yet: at the top (in order) or at the bottom
+  assert.deepEqual(C.placeAmong([{ pos: 1000, rank: null }], [1, 2, 3], 'top'), [500, 750, 875]);
+  assert.deepEqual(C.placeAmong([{ pos: 1000, rank: null }], [1, 2, 3], 'bottom'), [66536, 132072, 197608]);
+  // added one at a time, last first: still in order
+  const row = [{ pos: 1000, rank: null }];
+  [3, 2, 1].forEach((r) => { row.push({ pos: C.placeAmong(row, [r], 'top')[0], rank: r }); });
+  assert.deepEqual(row.filter((e) => e.rank).sort((a, b) => a.pos - b.pos).map((e) => e.rank), [1, 2, 3]);
+});

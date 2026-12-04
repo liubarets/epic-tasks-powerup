@@ -16,6 +16,8 @@ It adds a **"TASKS"** section to the back of an epic card:
   - **▤ Each**: separate cards, as the chips do.
   People not tagged in the checklist are not listed. When every open item has a card, the button stays, grey and inactive.
 - **"＋ All cards (n) ▾"** next to ⟳ ⚙ (epics with two or more checklists): the same menu for the whole epic, n and every person's count summed over all checklists. **☰ Checklist** makes a card per checklist for each person (as if "☰ Checklist" was pressed on every checklist: two checklists → two cards), **▤ Each** a card per item. Items that already have a card are skipped, so pressing it again makes no duplicates; one progress bar per row covers all the checklists.
+- **Order:** new cards go next to the epic's cards already in the TO DO column, in the epic's order (checklists in order, items in order), however they are added — one chip at a time, "＋ Cards" or "＋ All cards". Without other cards from the epic they go to the top or bottom as set in ⚙. Items added to a checklist card later land in their place, not at the end.
+- **No duplicates in a checklist card:** adds into one person's checklist card run one at a time, and an item already there (even with a different priority emoji) is linked, not added again.
 
 And **story points** for the board (turned on per board in settings):
 

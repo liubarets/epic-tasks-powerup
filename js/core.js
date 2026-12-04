@@ -284,6 +284,38 @@
   }
 
   // Checklist card name: "Epic name / Checklist name".
+  // Positions for new cards (or checklist items) that keep the epic's order next to what is already there.
+  // existing: [{ pos, rank }] — rank = the place in the epic (checklist, then item), null for anything not from it.
+  // ranks: the new ones, in the order they are made. Each goes right above the closest later one from the epic,
+  // else right below the closest earlier one, else at the top or bottom (mode) like before.
+  function placeAmong(existing, ranks, mode) {
+    var row = (existing || []).filter(function (e) { return Number(e.pos) > 0; })
+      .map(function (e) { return { pos: Number(e.pos), rank: e.rank == null ? null : e.rank }; })
+      .sort(function (a, b) { return a.pos - b.pos; });
+    return (ranks || []).map(function (r) {
+      var at = -1, after = false, best = null;
+      row.forEach(function (e, i) { if (e.rank != null && e.rank > r && (best === null || e.rank < best || (e.rank === best && i < at))) { best = e.rank; at = i; } });
+      if (at === -1) {
+        best = null;
+        row.forEach(function (e, i) { if (e.rank != null && e.rank <= r && (best === null || e.rank > best || (e.rank === best && i > at))) { best = e.rank; at = i; } });
+        after = at !== -1;
+      }
+      var pos;
+      if (at === -1) {
+        if (mode === 'bottom') pos = (row.length ? row[row.length - 1].pos : 0) + 65536;
+        else pos = row.length ? row[0].pos / 2 : 65536;
+        at = mode === 'bottom' ? row.length : 0;
+      } else if (after) {
+        pos = at + 1 < row.length ? (row[at].pos + row[at + 1].pos) / 2 : row[at].pos + 65536;
+        at = at + 1;
+      } else {
+        pos = at > 0 ? (row[at - 1].pos + row[at].pos) / 2 : row[at].pos / 2;
+      }
+      row.splice(at, 0, { pos: pos, rank: r });
+      return pos;
+    });
+  }
+
   function kidCardName(epicName, checklistName) {
     return String(epicName || '').trim() + ' / ' + String(checklistName || '').trim();
   }
@@ -539,6 +571,7 @@
     pruneGroups: pruneGroups,
     kidCardName: kidCardName,
     kidItemName: kidItemName,
+    placeAmong: placeAmong,
     tickDecision: tickDecision,
     withKidCardPriority: withKidCardPriority,
     kidCardPriority: kidCardPriority,

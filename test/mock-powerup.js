@@ -115,11 +115,21 @@
       (kc.checklists = kc.checklists || []).push(ncl);
       return json(clone(ncl));
     }
+    if (method === 'GET' && (m = path.match(/^\/checklists\/([^/]+)\/checkItems$/))) {
+      var gl = null;
+      Object.values(S.cards).forEach(function (c) { (c.checklists || []).forEach(function (cl) { if (cl.id === m[1]) gl = cl; }); });
+      return gl ? json(clone(gl.checkItems)) : json({ message: 'no checklist' }, 404);
+    }
     if (method === 'POST' && (m = path.match(/^\/checklists\/([^/]+)\/checkItems$/))) {
       var hit = null;
       Object.values(S.cards).forEach(function (c) { (c.checklists || []).forEach(function (cl) { if (cl.id === m[1]) hit = cl; }); });
       if (!hit) return json({ message: 'no checklist' }, 404);
-      var nci = { id: id('ki'), name: q.name, state: 'incomplete', pos: ++seq * 1024, due: q.due || null, idMember: null };
+      // Like Trello: a number is the position, 'top' / 'bottom' (or nothing) go before / after the others.
+      var ps = hit.checkItems.map(function (x) { return Number(x.pos); });
+      var npos = !isNaN(Number(q.pos)) && q.pos !== '' && q.pos != null ? Number(q.pos)
+        : q.pos === 'top' ? (ps.length ? Math.min.apply(null, ps) / 2 : 1024) : (ps.length ? Math.max.apply(null, ps) : 0) + 16384;
+      ++seq;
+      var nci = { id: id('ki'), name: q.name, state: 'incomplete', pos: npos, due: q.due || null, idMember: null };
       hit.checkItems.push(nci);
       return json(clone(nci));
     }

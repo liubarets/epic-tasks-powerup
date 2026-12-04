@@ -466,6 +466,54 @@ with sync_playwright() as p:
     check(ok.locator(".warn-left").count() == 0, "a card with open items: no notice")
     ok.close()
 
+    # ---------- two adds at once from two copies of the epic's data (one older, without the priority emoji): no duplicates ----------
+    race = open_page("section.html", AS_MARIA)
+    race.wait_for_selector(".cl")
+    res = race.evaluate("""async () => {
+      const t = TrelloPowerUp.iframe();
+      const A = await EpicTodo.load(t), B = await EpicTodo.load(t);
+      const cl = A.checklists[1];
+      A.checklists[1].checkItems.forEach(i => { i.name = EpicCore.withPriority(i.name, 0).trim(); });   // the older copy
+      await Promise.all([EpicTodo.addChecklistCards(t, A, cl.id, '%s'), EpicTodo.addChecklistCards(t, B, cl.id, '%s')]);
+      const kids = Object.values(window.__state.cards).filter(c => c.name.endsWith(' / ' + cl.name));
+      return { kids: kids.length, items: kids.map(k => k.checklists[0].checkItems.map(i => i.name)) };
+    }""" % (MARIA, MARIA))
+    names = res["items"][0] if res["items"] else []
+    bare = [n.replace("🔴 ", "") for n in names]
+    check(res["kids"] == 1 and len(bare) == len(set(bare)) and len(bare) == 3,
+          f"two adds at once: one checklist card, each item once: {res}")
+    race.close()
+
+    # ---------- order: cards and checklist-card items follow the epic, however they are added ----------
+    ordp = open_page("section.html", AS_MARIA)
+    ordp.wait_for_selector(".cl")
+    res = ordp.evaluate("""async () => {
+      const t = TrelloPowerUp.iframe(), M = '%s';
+      let d = await EpicTodo.load(t);
+      const cl = d.checklists[1];
+      const mine = cl.checkItems.filter(i => i.name.indexOf('@maria_petrenko') !== -1);
+      for (const it of mine.slice().reverse()) await EpicTodo.addToTodo(t, d, it.id, M);          // one chip at a time, last first
+      const todo = Object.values(window.__state.cards).filter(c => c.idList === 'L_todo' && c.name.indexOf('— ' + cl.name) !== -1)
+        .sort((a, b) => a.pos - b.pos).map(c => c.name);
+      // checklist card: the second item first, the first one later
+      const k = d.checklists[0];
+      const kmine = k.checkItems.filter(i => i.name.indexOf('@maria_petrenko') !== -1 && i.state !== 'complete' && EpicCore.parsePriority(i.name) !== EpicCore.NEXT_SPRINT);
+      const A = await EpicTodo.load(t);
+      A.checklists[0].checkItems = A.checklists[0].checkItems.filter(i => i.id !== kmine[0].id);
+      await EpicTodo.addChecklistCards(t, A, k.id, M);
+      const B = await EpicTodo.load(t);
+      await EpicTodo.addChecklistCards(t, B, k.id, M);
+
+      const kid = Object.values(window.__state.cards).filter(c => c.name.endsWith(' / ' + k.name))[0];
+      const kidItems = kid ? kid.checklists[0].checkItems.slice().sort((a, b) => a.pos - b.pos).map(i => i.name) : [];
+      return { epic: mine.map(i => i.name.replace(/ @\\S+/g, '')), todo, kepic: kmine.map(i => i.name.replace(/ @\\S+/g, '')), kidItems };
+    }""" % MARIA)
+    strip = lambda n: n.split(" — ")[0].replace("🔴 ", "")
+    check([strip(n) for n in res["todo"]] == [n.replace("🔴 ", "") for n in res["epic"]],
+          f"cards added one chip at a time, last first: TO DO keeps the epic's order: {res['todo']} vs {res['epic']}")
+    check(res["kidItems"] == res["kepic"], f"an item added later to a checklist card lands in its place: {res['kidItems']} vs {res['kepic']}")
+    ordp.close()
+
     b.close()
 
 srv.shutdown()
