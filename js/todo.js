@@ -46,9 +46,14 @@
   function newCardName(d, item, checklist) {
     var name = Core.todoCardName(item.name, checklist.name);
     if (!d.titleEpic || !d.card || !d.card.name) return name;
-    var level = Core.parsePriority(name);
-    var epic = Core.withPriority(d.card.name, 0).trim();
-    return Core.withPriority(epic + ' / ' + Core.withPriority(name, 0).trim(), level);
+    // The item's own priority emoji (todoCardName puts it first) stays first; anything else, like a checklist's
+    // emoji in its name, stays where it is.
+    var epic = d.card.name.trim();
+    var lead = Core.parsePriority(epic) ? epic.split(/\s+/)[0] : '';
+    if (lead && epic.indexOf(lead) === 0) epic = epic.slice(lead.length).trim();
+    if (!Core.parsePriority(item.name)) return epic + ' / ' + name;
+    var first = name.split(/\s+/)[0];
+    return first + ' ' + epic + ' / ' + name.slice(first.length).trim();
   }
 
   function setShared(t, key, value) {

@@ -169,6 +169,11 @@ with sync_playwright() as p:
       return EpicTodo.newCardName(d, { name: '🔴 Approve with legal' }, { name: 'Retail' });
     }""")
     check(pr == "🔴 " + epic + " / Approve with legal — Retail", f"a priority emoji stays first: {pr}")
+    pr2 = te.evaluate("""async () => {
+      const t = TrelloPowerUp.iframe(); const d = await EpicTodo.load(t);
+      return EpicTodo.newCardName(d, { name: 'QA on staging' }, { name: '🔴 ZYN SDK' });
+    }""")
+    check(pr2 == epic + " / QA on staging — 🔴 ZYN SDK", f"a checklist's emoji stays in its place: {pr2}")
     te.close()
 
     # ---------- the epic's labels on new cards ----------
