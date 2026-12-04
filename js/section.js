@@ -295,7 +295,22 @@
     var foot = cl.id === ALL && people.length ? '<div class="my-foot">☰ Checklist: a card for every checklist, for each person · ▤ Each: a card for every item</div>' : '';
     return '<div class="my-menu' + (cl.id === ALL ? ' all-menu' : '') + '" role="menu">' +
       '<div class="my-menu-head">' + head +
-      '<button class="my-x" data-action="myclose" aria-label="Close" title="Close">×</button></div>' + rows + foot + '</div>';
+      '<button class="my-x" data-action="myclose" aria-label="Close" title="Close">×</button></div>' + rows + titleEpicHtml(cl) + foot + '</div>';
+  }
+
+  // "Epic name in titles": one checkbox per epic, shown in every "＋ Cards" menu, with the name a new card gets.
+  function titleEpicHtml(cl) {
+    var d = data, on = !!d.titleEpic;
+    var lists = cl.id === ALL ? d.checklists : [cl], eg = null;
+    lists.some(function (c) {
+      var it = c.checkItems.filter(function (i) { return i.state !== 'complete'; })[0];
+      if (it) eg = Todo.newCardName(d, { name: Core.withPriority(it.name, 0).replace(/\s*@\S+/g, '').trim() }, c);
+      return !!it;
+    });
+    return '<button type="button" class="tt-ck' + (on ? ' on' : '') + '" data-action="titleepic" role="menuitemcheckbox" aria-checked="' + on + '"' +
+      ' title="' + (on ? 'New cards start with the epic’s name. Click to leave it out.' : 'Click to start new cards with the epic’s name.') + '">' +
+      '<span class="tt-box" aria-hidden="true">' + (on ? '✓' : '') + '</span><span class="tt-t">Epic name in titles</span>' +
+      (eg ? '<span class="tt-eg">' + esc(eg) + '</span>' : '') + '</button>';
   }
 
   // ---- "＋ All cards": the same menu for the whole epic (every checklist at once) ----
@@ -649,6 +664,10 @@
         if (!el) return;
       }
       prioMenu(el);
+    } else if (a === 'titleepic') {
+      // Shown at once; only the epic's Power-Up data changes. Cards made before keep their names.
+      Todo.setTitleEpic(t, data, !data.titleEpic).catch(function (err) { handleError(err); render(); });
+      render();
     } else if (a === 'label') {
       // Shown at once; only the epic's Power-Up data changes, nothing to reload.
       Todo.toggleCardLabel(t, data, el.getAttribute('data-id')).catch(function (err) { handleError(err); render(); });

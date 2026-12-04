@@ -37,6 +37,20 @@
     return Promise.resolve(t.set('card', 'shared', 'labelsOff', off));
   }
 
+  // "Epic name in titles" (the checkbox in the "＋ Cards" menus): new cards of this epic are called
+  // "Epic / Item — Checklist" instead of "Item — Checklist". One choice per epic, for everyone.
+  function setTitleEpic(t, d, on) {
+    d.titleEpic = !!on;
+    return Promise.resolve(t.set('card', 'shared', 'titleEpic', !!on));
+  }
+  function newCardName(d, item, checklist) {
+    var name = Core.todoCardName(item.name, checklist.name);
+    if (!d.titleEpic || !d.card || !d.card.name) return name;
+    var level = Core.parsePriority(name);
+    var epic = Core.withPriority(d.card.name, 0).trim();
+    return Core.withPriority(epic + ' / ' + Core.withPriority(name, 0).trim(), level);
+  }
+
   function setShared(t, key, value) {
     var keys = ['links', 'groups'];
     return Promise.all(keys.map(function (k) { return k === key ? value : t.get('card', 'shared', k, {}); })).then(function (vals) {
@@ -121,12 +135,13 @@
       t.get('card', 'shared', 'groups', {}),
       t.get('card', 'shared', 'epic'),
       t.get('card', 'shared', 'labelsOff'),
+      t.get('card', 'shared', 'titleEpic'),
     ]).then(function (r) {
       var cfg = r[4] || {};
       // The TO DO list never counts as done, even if it was ticked under "Done lists" in older settings.
       cfg.doneListIds = (cfg.doneListIds || []).filter(function (id) { return id !== cfg.todoListId; });
       var d = { card: r[0], board: r[1], me: r[2], lists: r[3], cfg: cfg, links: r[5] || {}, groups: r[6] || {}, mark: r[7] || null,
-        labelsOff: Array.isArray(r[8]) ? r[8] : [] };
+        labelsOff: Array.isArray(r[8]) ? r[8] : [], titleEpic: r[9] === true };
       // A copy of another epic: its links and groups belong to the original.
       d.copied = !!d.mark && d.mark !== d.card.id;
       if (d.copied) { d.links = {}; d.groups = {}; }
@@ -343,7 +358,7 @@
   function createTodoCard(t, d, item, checklist, memberId, pos) {
     return api(t, 'POST', '/cards', {
       idList: d.todo,
-      name: Core.todoCardName(item.name, checklist.name),
+      name: newCardName(d, item, checklist),
       desc: Core.todoCardDesc(d.card, checklist.name),
       idMembers: memberId,
       due: item.due || undefined,
@@ -1025,6 +1040,8 @@
 
   root.EpicTodo = {
     toggleCardLabel: toggleCardLabel,
+    setTitleEpic: setTitleEpic,
+    newCardName: newCardName,
     api: api,
     batch: batch,
     moveHistory: moveHistory,

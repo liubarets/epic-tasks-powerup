@@ -139,6 +139,38 @@ with sync_playwright() as p:
     check(one.locator(".all-btn").count() == 0, "an epic with one checklist has no '＋ All cards' (its own '＋ Cards' does the same)")
     one.close()
 
+    # ---------- "Epic name in titles" in the "＋ Cards" menus ----------
+    te = open_page("section.html", AS_MARIA)
+    te.wait_for_selector(".cl")
+    te.locator(".my-btn").first.click()
+    te.wait_for_selector(".my-menu button.tt-ck")
+    ck = te.locator(".my-menu button.tt-ck")
+    epic = te.evaluate("window.__state.card.name")
+    check("on" not in (ck.get_attribute("class") or "") and not te.locator(".tt-eg").inner_text().startswith(epic + " / "),
+          "a checkbox 'Epic name in titles' in the menu, off by default, the example without the epic")
+    ck.click()
+    te.wait_for_function("window.__state.plugin.card.titleEpic === true", timeout=3000)
+    check(te.locator(".tt-eg").inner_text().startswith(epic + " / "), f"switched on: saved on the epic, the example starts with it: {te.locator('.tt-eg').inner_text()}")
+    te.screenshot(path=str(OUT / "title-epic-menu.png"))
+    te.locator(".my-x").first.click()
+    te.locator(".all-btn").click()
+    te.wait_for_selector(".all-menu button.tt-ck.on")
+    check(True, "the same choice shows in '＋ All cards'")
+    te.locator(".my-x").first.click()
+    before = set(te.evaluate("Object.keys(window.__state.cards)"))
+    te.locator(".chip.add").first.click()
+    te.wait_for_function("(n) => Object.keys(window.__state.cards).length > n", arg=len(before), timeout=5000)
+    made = [c for k, c in te.evaluate("window.__state.cards").items() if k not in before]
+    check(made and made[0]["name"].replace("🔴 ", "").replace("🟠 ", "").replace("🟢 ", "").replace("⚪ ", "").startswith(epic + " / "),
+          f"a card from a chip starts with the epic's name: {made[0]['name'] if made else made}")
+    # a priority emoji stays first
+    pr = te.evaluate("""async () => {
+      const t = TrelloPowerUp.iframe(); const d = await EpicTodo.load(t);
+      return EpicTodo.newCardName(d, { name: '🔴 Approve with legal' }, { name: 'Retail' });
+    }""")
+    check(pr == "🔴 " + epic + " / Approve with legal — Retail", f"a priority emoji stays first: {pr}")
+    te.close()
+
     # ---------- the epic's labels on new cards ----------
     LAB = """S => { S.me = { id: 'mem' + '1'.padStart(21, '0'), username: 'maria_petrenko', fullName: 'Maria Petrenko' };
       S.card.labels = [{ id: 'lab_smm', name: 'SMM', color: 'green' }, { id: 'lab_zyn', name: 'ZYN', color: 'orange_light' }, { id: 'lab_q4', name: 'Q4', color: 'purple' }]; }"""
