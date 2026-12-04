@@ -593,7 +593,6 @@
       '<button class="icon" data-action="settings" title="Settings">⚙</button>' +
       (WIDE ? '' : '<button class="icon" data-action="wide" title="Open wide, in a window over the board">⤢</button>') + allCardsHtml() + '</div>' + myMenuHtml(allCl) + '</div>';
     if (ui.error) html += '<div class="error">' + esc(ui.error) + '</div>';
-    html += '<div class="fold-hint" style="display:none">Some checklists are folded so the whole epic fits. Click a checklist’s name to open it.</div>';
 
     if (Todo.todoListError(d)) {
       html += '<div class="notice">Choose the list for TO DO cards. ' +
@@ -651,8 +650,6 @@
         if (byId[ui.opened[j]] && ui.menu !== ui.opened[j]) { byId[ui.opened[j]].classList.add('folded'); auto++; }
       }
     }
-    var hint = root.querySelector('.fold-hint');
-    if (hint) hint.style.display = auto ? '' : 'none';
   }
   function toggleFold(id) {
     var el = root.querySelector('section.cl[data-cl="' + id + '"]');

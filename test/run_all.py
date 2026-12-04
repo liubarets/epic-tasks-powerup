@@ -118,8 +118,8 @@ with sync_playwright() as p:
     big.wait_for_timeout(600)
     hb = big.evaluate("Math.ceil(document.getElementById('root').getBoundingClientRect().height)")
     fl = big.evaluate("[...document.querySelectorAll('section.cl.folded')].map(s => s.getAttribute('data-cl'))")
-    check(hb <= 1480 and len(fl) > 0 and "clx11" in fl and big.locator(".fold-hint").is_visible(),
-          f"a big epic fits under 1500 px: {hb}px, folded {fl} (a finished checklist first), hint shown")
+    check(hb <= 1480 and len(fl) > 0 and "clx11" in fl and big.locator(".fold-hint").count() == 0,
+          f"a big epic fits under 1500 px: {hb}px, folded {fl} (a finished checklist first), no hint line")
     big.locator("section.cl.folded .cl-name").first.click()
     big.wait_for_timeout(300)
     opened = fl[0] if fl[0] != "clx11" else fl[1]
@@ -129,7 +129,7 @@ with sync_playwright() as p:
     small = open_page("section.html", AS_MARIA)
     small.wait_for_selector(".cl")
     small.wait_for_timeout(400)
-    check(small.locator("section.cl.folded").count() == 0 and not small.locator(".fold-hint").is_visible(), "a small epic: nothing folded")
+    check(small.locator("section.cl.folded").count() == 0, "a small epic: nothing folded")
     small.locator("section.cl .cl-name").first.click()
     small.wait_for_timeout(200)
     check(small.locator("section.cl.folded").count() == 1, "a click on a checklist's name folds it")
