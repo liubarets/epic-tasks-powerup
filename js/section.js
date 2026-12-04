@@ -565,11 +565,13 @@
   }
 
   // The epic's labels: which of them new TO DO cards get (click to switch one off or on).
+  // The epic's labels for new cards: the caption sits on the toolbar's line (left of the buttons, to save a line),
+  // the labels themselves on the next line.
   function labelsHtml(d) {
     var labels = (d.card && d.card.labels) || [];
     if (!labels.length) return '';
     var on = Core.cardLabelIds(labels, d.labelsOff);
-    return '<div class="lab-row"><span class="lab-cap">Labels for new cards:</span>' + labels.map(function (l) {
+    return '<div class="lab-row">' + labels.map(function (l) {
       var c = Core.labelColors(l.color), isOn = on.indexOf(l.id) !== -1;
       return '<button type="button" class="lab-chip' + (isOn ? '' : ' off') + '" data-action="label" data-id="' + esc(l.id) + '"' +
         (isOn ? ' style="background:' + c[0] + ';color:' + c[1] + '"' : '') +
@@ -587,13 +589,12 @@
     });
     // In the wide window each checklist's header stays at the top while its items scroll past (the toolbar scrolls
     // away: Trello's window above already shows the epic's name).
-    // The epic's labels for new cards sit on the toolbar's line, left of the buttons.
     var labs = labelsHtml(d);
     var html = '<div class="tb-wrap"><div class="toolbar">' +
-      (labs || '<span class="spacer"></span>') +
+      (labs ? '<span class="lab-cap">Labels for new cards:</span>' : '<span class="spacer"></span>') +
       '<button class="icon" data-action="refresh" title="Refresh">⟳</button>' +
       '<button class="icon" data-action="settings" title="Settings">⚙</button>' +
-      (WIDE ? '' : '<button class="icon" data-action="wide" title="Open wide, in a window over the board">⤢</button>') + allCardsHtml() + '</div>' + myMenuHtml(allCl) + '</div>';
+      (WIDE ? '' : '<button class="icon" data-action="wide" title="Open wide, in a window over the board">⤢</button>') + allCardsHtml() + '</div>' + myMenuHtml(allCl) + '</div>' + labs;
     if (ui.error) html += '<div class="error">' + esc(ui.error) + '</div>';
 
     if (Todo.todoListError(d)) {
