@@ -43,6 +43,7 @@ with sync_playwright() as p:
 
     check(page.locator(".item").count() == 10, "renders all 10 checklist items")
     check(page.locator("[data-action=refresh]").count() == 0, "no ⟳ button: the list refreshes itself")
+    check(page.locator(".toolbar [data-action=settings]").count() == 0, "no ⚙ in the toolbar: settings are in the board's Power-Up menu and story points bar")
     # The mouse comes back after 15 s or more: the list loads again (Trello's checklists are read again).
     before = page.evaluate("window.__state.requests.length")
     page.evaluate("(() => { const real = Date.now, n = real() + 20000; Date.now = () => n; document.dispatchEvent(new Event('mouseenter')); Date.now = real; })()")

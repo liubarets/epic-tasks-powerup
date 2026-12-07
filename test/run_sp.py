@@ -210,6 +210,8 @@ with sync_playwright() as p:
           and bp.inner_text(".spbar-est") == "Unestimated" and "warn" in bp.get_attribute(".spbar-est", "class"),
           f"panel, nobody picked: {bp.inner_text('.spbar')}")
     check(bp.inner_text(".spbar-pill") == "TO DO", "panel shows the list name")
+    bp.click(".spbar-gear")
+    check(bp.evaluate("window.__lastPopup && window.__lastPopup.url") == "./settings.html", "⚙ Settings at the end of the panel opens Teamload's settings")
     bp.click(".spbar-est")
     lm = bp.evaluate("({ url: window.__lastModal.url, title: window.__lastModal.title, h: window.__lastModal.height, cb: typeof window.__lastModal.callback })")
     check(lm == {"url": "./estimate.html", "title": "Estimate story points", "h": 680, "cb": "function"}, f"'1 unestimated' opens the big Estimate window: {lm}")

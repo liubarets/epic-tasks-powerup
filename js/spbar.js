@@ -99,6 +99,9 @@
             BOLT + esc(s.none ? 'Unestimated' : 'All estimated') + '</button>' : '') +
         '</div>';
     }
+    // ⚙ Settings at the right end of the bar: Teamload's board settings (the card's TASKS section has no ⚙)
+    var gear = '<button type="button" class="spbar-gear" data-action="settings" title="Teamload settings">⚙ Settings</button>';
+    html = /^<div class="spbar">/.test(html) ? html.replace(/<\/div>$/, gear + '</div>') : '<div class="spbar">' + html + gear + '</div>';
     if (html === last) return;  // nothing changed: don't touch the page (keeps it calm)
     last = html;
     root.innerHTML = html;
@@ -132,6 +135,10 @@
     if (!b) return;
     if (b.getAttribute('data-action') === 'list') {
       listMenu(e);
+      return;
+    }
+    if (b.getAttribute('data-action') === 'settings') {
+      t.popup({ title: 'Teamload — settings', url: './settings.html', mouseEvent: e, height: 560 });
       return;
     }
     if (b.getAttribute('data-action') === 'estimate') {

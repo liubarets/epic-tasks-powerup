@@ -613,3 +613,6 @@ html.opt-hovertools .cl-head [data-action="sort"] { font-size: 15px; padding: 0 
 .my-labs-t { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
 .my-labs .lab-row { margin: 0; }
 .my-menu .my-labs button.lab-chip { display: inline-block; width: auto; flex: none; text-align: center; padding: 0 10px; border-radius: 4px; }
+/* ⚙ Settings at the right end of the story points bar */
+button.spbar-gear { margin: 0 0 0 auto; height: 24px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; color: var(--subtle); font-size: 12px; cursor: pointer; flex: none; }
+button.spbar-gear:hover { background: var(--line); color: var(--text); }

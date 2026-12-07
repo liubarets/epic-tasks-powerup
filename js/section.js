@@ -622,7 +622,9 @@
     var html = '<div class="tb-wrap"><div class="toolbar">' +
       (labs ? '<span class="lab-cap">Labels for new cards:</span>' : '<span class="spacer"></span>') +
       (OPT.autoRefresh ? '' : '<button class="icon" data-action="refresh" title="Refresh">⟳</button>') +
-      '<button class="icon" data-action="settings" title="Settings">⚙</button>' +
+      // Settings (board-wide, changed rarely): Power-Ups → Teamload → Settings, ⚙ in the board's story points bar, and
+      // the "Open settings" link below while TO DO isn't chosen. No ⚙ here.
+
       (WIDE ? '' : '<button class="icon" data-action="wide" title="Open wide, in a window over the board">⤢</button>') + allCardsHtml() + '</div>' + myMenuHtml(allCl) + '</div>' + labs;
     if (ui.error) html += '<div class="error">' + esc(ui.error) + '</div>';
 
