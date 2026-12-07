@@ -35,7 +35,7 @@
       '<ul class="dd-list">' + (o.items || []).map(function (it, i) {
         if (it.sep) return '<li class="dd-sep" role="separator"></li>';
         return '<li><button type="button" class="dd-item' + (it.checked ? ' on' : '') + (it.disabled ? ' off' : '') + (it.danger ? ' danger' : '') + '" role="menuitemradio" aria-checked="' + !!it.checked +
-          '"' + (it.disabled ? ' aria-disabled="true"' : '') + (it.title ? ' title="' + esc(it.title) + '"' : '') + ' data-i="' + i + '"><span class="dd-check">' + (it.checked ? '✓' : '') + '</span>' + esc(it.text) +
+          '"' + (it.disabled ? ' aria-disabled="true"' : '') + (it.title ? ' title="' + esc(it.title) + '"' : '') + ' data-i="' + i + '"><span class="dd-check">' + (it.checked ? '✓' : '') + '</span><span class="dd-t">' + esc(it.text) + '</span>' +
           (it.note ? '<span class="dd-note">' + esc(it.note) + '</span>' : '') + '</button></li>';
       }).join('') + '</ul>';
     document.body.appendChild(el);

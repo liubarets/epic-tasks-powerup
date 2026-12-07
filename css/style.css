@@ -656,3 +656,5 @@ button.row-more:hover, button.row-more[aria-expanded="true"] { background: var(-
 .item.deleted button.link { flex: none; font-weight: 600; }
 .dd .dd-note { max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
 .dd button.dd-item { gap: 0; }
+.dd .dd-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd .dd-note { max-width: 45%; }
