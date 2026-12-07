@@ -26,7 +26,8 @@
   //   hoverTools   — "Sort by priority" is an ↕ icon and an empty priority "—" is hidden, until the row is hovered
   //   shortNames   — chips show the person's name ("Olena S."), the @login goes to the tooltip
   //   autoRefresh  — no ⟳ button: the list refreshes itself (when the mouse comes back, the tab shows again, every minute)
-  var OPT = { labelsInMenu: true, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: true };   // 1 and 5 chosen on 07.12
+  //   tagButton    — "＋ @" on the hovered row (tag anyone, me included) in place of "＋ Me"
+  var OPT = { labelsInMenu: true, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: true, tagButton: false };   // 1 and 5 chosen on 07.12
   Object.keys(window.__OPT || {}).forEach(function (k) { OPT[k] = !!window.__OPT[k]; });
   Object.keys(OPT).forEach(function (k) { if (OPT[k]) document.documentElement.classList.add('opt-' + k.toLowerCase()); });
   var data = null;
@@ -413,7 +414,9 @@
     var level = Core.parsePriority(item.name);
 
     var chips = people.map(function (a) { return chipHtml(item, a); }).join('');
-    if (!mine && !done && data.me) {
+    if (OPT.tagButton && !done && data.me && !item.pending) {
+      chips += '<button class="chip ghost tag" data-action="tagmenu" data-item="' + esc(item.id) + '" aria-haspopup="menu" title="Tag someone (or yourself)">＋ @</button>';
+    } else if (!mine && !done && data.me) {
       var bk = item.id + ':' + data.me.id;
       chips += ui.busy[bk] ? '<span class="chip busy">…</span>' :
         '<button class="chip ghost" data-action="assign" data-item="' + esc(item.id) + '"' +
@@ -993,6 +996,8 @@
       EpicAuth.authorize(t).then(refresh).catch(handleError);
     } else if (a === 'refresh') {
       refresh();
+    } else if (a === 'tagmenu') {
+      tagMenu(el, el.getAttribute('data-item'));
     } else if (a === 'more') {
       itemMenu(el, el.getAttribute('data-item'));
     } else if (a === 'edit') {
