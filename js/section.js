@@ -25,7 +25,7 @@
   //   hoverTools   — "Sort by priority" is an ↕ icon and an empty priority "—" is hidden, until the row is hovered
   //   shortNames   — chips show the person's name ("Olena S."), the @login goes to the tooltip
   //   autoRefresh  — no ⟳ button: the list refreshes itself (when the mouse comes back, the tab shows again, every minute)
-  var OPT = { labelsInMenu: false, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: false };
+  var OPT = { labelsInMenu: true, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: true };   // 1 and 5 chosen on 07.12
   Object.keys(window.__OPT || {}).forEach(function (k) { OPT[k] = !!window.__OPT[k]; });
   Object.keys(OPT).forEach(function (k) { if (OPT[k]) document.documentElement.classList.add('opt-' + k.toLowerCase()); });
   var data = null;
@@ -760,6 +760,8 @@
     document.addEventListener('visibilitychange', autoRefresh);
     setInterval(autoRefresh, 60000);
   }
+  // Tests (and the preview page) load the list again through this, as the ⟳ button did.
+  window.EpicSection = { refresh: function () { return refresh(); } };
   function refresh() {
     lastLoad = Date.now();
     // While changes are running here, Trello's re-renders wait: one load after the last change is enough.

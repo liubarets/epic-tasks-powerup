@@ -60,7 +60,7 @@ with sync_playwright() as p:
 
     # ---------- a redraw keeps the same elements (no flicker) ----------
     pg.evaluate("document.querySelector('.item').__mark = 1; document.querySelector('.cl').__mark = 1")
-    pg.locator("[data-action=refresh]").click()
+    pg.evaluate("EpicSection.refresh()")
     pg.wait_for_timeout(1200)
     kept = pg.evaluate("[!!document.querySelector('.item').__mark, !!document.querySelector('.cl').__mark]")
     check(kept == [True, True], f"⟳ redraws without replacing the page: {kept}")

@@ -70,7 +70,7 @@ with sync_playwright() as p:
     page.wait_for_selector(".cl")
     S = lambda: page.evaluate("window.__state")
     def refresh():
-        page.click("button[data-action=refresh]")
+        page.evaluate("EpicSection.refresh()")
         page.wait_for_timeout(700)
     btns = page.locator(".my-btn").all_inner_texts()
     check(btns == ["＋ Cards (6) ▾", "＋ Cards (4) ▾"], f"'Cards' counts all open items × people without a card: {btns}")
@@ -383,7 +383,7 @@ with sync_playwright() as p:
     ev.screenshot(path=str(OUT / "kid-9-everyone.png"), full_page=True)
     two = [c for c in kids if len(c["checklists"][0]["checkItems"]) == 2 and MARIA not in c["idMembers"]][0]
     ev.evaluate(f"window.__cardById('{two['id']}').idList = 'L_done'")
-    ev.click("button[data-action=refresh]")
+    ev.evaluate("EpicSection.refresh()")
     ev.wait_for_function(f"window.__cardById('{two['id']}').checklists[0].checkItems.every(i => i.state === 'complete')", timeout=5000)
     check(True, "a checklist card moved to Done by hand: its items are ticked when the epic is opened")
     ev.wait_for_timeout(500)
@@ -401,7 +401,7 @@ with sync_playwright() as p:
     dp.wait_for_timeout(800)
     # the epic "forgets" which items went into the card, as a stale read would show it; then the epic is opened again
     dp.evaluate("() => { const g = window.__state.plugin.card.groups; Object.values(g).forEach(x => { x.i = {}; }); }")
-    dp.click("button[data-action=refresh]")
+    dp.evaluate("EpicSection.refresh()")
     dp.wait_for_timeout(1500)
     kc = [c for c in dp.evaluate("window.__state")["cards"].values() if c["name"] == "Spring merch 24.11"]
     n_items = [len(c["checklists"][0]["checkItems"]) for c in kc]
@@ -442,7 +442,7 @@ with sync_playwright() as p:
     check(kidc()["idList"] == "L_done", "all of the person's items DONE from the epic: the card moves to Done")
     # moved back out of Done by hand, items still ticked: the chips warn
     sp2.evaluate("""() => { const c = Object.values(window.__state.cards).find(c => c.name === 'Spring merch 24.11'); c.idList = 'L_todo'; }""")
-    sp2.click("button[data-action=refresh]")
+    sp2.evaluate("EpicSection.refresh()")
     sp2.wait_for_timeout(900)
     w = sp2.locator(".chip.kid.warn").all_inner_texts()
     check(len(w) == 2 and all("⚠" in x for x in w), f"card back in TO DO with all items DONE: chips show ⚠: {w}")

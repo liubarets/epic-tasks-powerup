@@ -42,6 +42,12 @@ with sync_playwright() as p:
     S = lambda: page.evaluate("window.__state")
 
     check(page.locator(".item").count() == 10, "renders all 10 checklist items")
+    check(page.locator("[data-action=refresh]").count() == 0, "no ⟳ button: the list refreshes itself")
+    # The mouse comes back after 15 s or more: the list loads again (Trello's checklists are read again).
+    before = page.evaluate("window.__state.requests.length")
+    page.evaluate("(() => { const real = Date.now, n = real() + 20000; Date.now = () => n; document.dispatchEvent(new Event('mouseenter')); Date.now = real; })()")
+    page.wait_for_function(f"window.__state.requests.length > {before}", timeout=5000)
+    check(True, "the mouse coming back after 15 s refreshes the list")
     check(page.locator(".chip.unknown").count() == 1, "unknown @former_employee shown as non-member chip")
     check(page.locator(".item input[type=checkbox]").count() == 0, "no per-item checkboxes in the section")
     body = page.evaluate("document.body.textContent")   # "＋ To do" shows on a hovered row
@@ -80,7 +86,7 @@ with sync_playwright() as p:
     check(new["name"].startswith("🔴 ") and new["idLabels"] == [], "linked TODO card synced to P1 by emoji only")
     # someone edited the TO DO card title: the emoji is replaced where it stands
     page.evaluate("Object.values(window.__state.cards).find(c => c.idList === 'L_todo').name = '[5] 🔴 Approve with legal — Spring merch 24.11'")
-    page.click("button[data-action=refresh]")
+    page.evaluate("EpicSection.refresh()")
     page.wait_for_timeout(500)
     pick_prio(page, page.locator(".item").nth(0).locator("button.pbtn"), 3)
     page.wait_for_function("window.__state.checklists[0].checkItems[0].name.startsWith('🟢')")
@@ -119,14 +125,14 @@ with sync_playwright() as p:
       const cards = Object.values(window.__state.cards);
       cards.find(c => c.name.startsWith('🔴 Video for educational zones')).idMembers = [];
     }""")
-    page.click("button[data-action=refresh]")
+    page.evaluate("EpicSection.refresh()")
     page.wait_for_timeout(600)
     edu = page.locator(".item").nth(3)
     check(edu.locator(".chip.linked").count() == 0 and edu.locator(".chip.add").count() == 2, "removed from card -> chip is '+ TO DO' again")
 
     # 4d) card moved out of Done -> epic item reopens; manual ticks are respected; back to Done -> ticked again
     def refresh_until(js):
-        page.click("button[data-action=refresh]")
+        page.evaluate("EpicSection.refresh()")
         page.wait_for_function(js)
         page.wait_for_timeout(400)
     page.evaluate("""() => {
@@ -141,11 +147,11 @@ with sync_playwright() as p:
           "reopened item is no longer struck through and shows the card's list")
     check(st["checklists"][0]["checkItems"][0]["state"] == "complete", "item ticked by hand while its card is open stays ticked")
     page.evaluate("window.__tick(0, 5, 'complete')")
-    page.click("button[data-action=refresh]")
+    page.evaluate("EpicSection.refresh()")
     page.wait_for_timeout(800)
     check(S()["checklists"][0]["checkItems"][5]["state"] == "complete", "ticked again by hand after the card left Done: stays ticked")
     page.evaluate("window.__state.epicHistoryCalls = 0")
-    page.click("button[data-action=refresh]")
+    page.evaluate("EpicSection.refresh()")
     page.wait_for_timeout(800)
     # item 0 is ticked by hand with its card in TO DO (never in Done) and item 5 was re-ticked after its card left Done:
     # only item 5's card ever left Done, so the epic history is fetched (since that move) and nothing is unticked
@@ -161,7 +167,7 @@ with sync_playwright() as p:
 
     # 4e) TO DO list wrongly ticked as a "Done" list in old settings -> still not done
     page.evaluate("window.__state.plugin.board.cfg.doneListIds = ['L_done', 'L_todo']")
-    page.click("button[data-action=refresh]")
+    page.evaluate("EpicSection.refresh()")
     page.wait_for_timeout(600)
     first_chip = page.locator(".item").nth(0).locator(".chip").first.inner_text()
     check("To do" in first_chip and "Done" not in first_chip, f"card in TO DO is not done even if TO DO is listed as Done: {first_chip}")

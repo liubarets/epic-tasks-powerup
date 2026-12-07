@@ -79,7 +79,7 @@ with sync_playwright() as p:
     sep = [c for c in st["cards"].values() if c["name"].endswith("— Spring merch 24.11") and c["idList"] == col[0]["id"]]
     check(len(sep) >= 2 and st.get("listsMade") == 1, f"separate cards in the same column, no second one: {len(sep)} cards, {st.get('listsMade')} made")
     pg.keyboard.press("Escape")
-    pg.click("button[data-action=refresh]")
+    pg.evaluate("EpicSection.refresh()")
     pg.wait_for_timeout(900)
     lc = [x.replace("\n", " ") for x in pg.locator(".chip.linked:not(.kid)").all_inner_texts()]
     check(sum(x.endswith("To do") for x in lc) >= 2 and not any("SP48" in x for x in lc), f"separate cards' chips say TO DO after a reload: {lc}")
