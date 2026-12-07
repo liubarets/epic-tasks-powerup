@@ -18,7 +18,16 @@
     window.addEventListener('load', grabFocus);
     setTimeout(grabFocus, 300); setTimeout(grabFocus, 1000);
   }
-  var ui = { mine: false, hideDone: false, busy: {}, error: null, menu: null, jobs: [], inflight: 0, want: {} };
+  var ui = { mine: false, hideDone: false, busy: {}, error: null, menu: null, jobs: [], inflight: 0, want: {}, showDone: {} };
+  // Look options being tried out (the preview page switches them on; the release decides the defaults):
+  //   labelsInMenu — the epic's labels for new cards live in the "＋ Cards" menus, not above the list
+  //   foldDone     — done items fold into a "✓ N done" line at the bottom of their checklist; 100% done checklists fold
+  //   hoverTools   — "Sort by priority" is an ↕ icon and an empty priority "—" is hidden, until the row is hovered
+  //   shortNames   — chips show the person's name ("Olena S."), the @login goes to the tooltip
+  //   autoRefresh  — no ⟳ button: the list refreshes itself (when the mouse comes back, the tab shows again, every minute)
+  var OPT = { labelsInMenu: false, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: false };
+  Object.keys(window.__OPT || {}).forEach(function (k) { OPT[k] = !!window.__OPT[k]; });
+  Object.keys(OPT).forEach(function (k) { if (OPT[k]) document.documentElement.classList.add('opt-' + k.toLowerCase()); });
   var data = null;
 
   // ---- Changes made here, shown at once and kept on screen until Trello has them ----
@@ -170,10 +179,17 @@
     // A key per person on the item, so a redraw updates this chip and doesn't reuse another one.
     return chipHtml0(item, a).replace(/^<(span|button) /, '<$1 data-key="ch-' + esc(item.id) + '-' + esc(a.id || a.username) + '" ');
   }
+  // "Olena Shevchenko" → "Olena S."; no full name → the login
+  function shortName(a) {
+    var w = String(a.fullName || '').trim().split(/\s+/).filter(Boolean);
+    if (!w.length || w.join(' ') === a.username) return a.username;
+    return w[0] + (w[1] ? ' ' + w[1].charAt(0) + '.' : '');
+  }
   function chipHtml0(item, a) {
     var isMe = data.me && a.id === data.me.id;
     var cls = 'chip' + (isMe ? ' me' : '');
     var who = '@' + esc(a.username);
+    if (OPT.shortNames && !a.unknown) who = '<span class="who" title="@' + esc(a.username) + '">' + esc(shortName(a)) + '</span>';
     if (a.unknown) {
       return '<span class="' + cls + ' unknown" title="Not a member of this board">' + who + '</span>';
     }
@@ -367,9 +383,14 @@
     var foot = cl.id === ALL && people.length ? '<div class="my-foot">☰ Checklist: a card for every checklist, for each person · ▤ Each: a card for every item</div>' : '';
     return '<div class="my-menu' + (cl.id === ALL ? ' all-menu' : '') + '" role="menu">' +
       '<div class="my-menu-head">' + head +
-      '<button class="my-x" data-action="myclose" aria-label="Close" title="Close">×</button></div>' + rows + titleEpicHtml(cl) + foot + '</div>';
+      '<button class="my-x" data-action="myclose" aria-label="Close" title="Close">×</button></div>' + rows + titleEpicHtml(cl) + (OPT.labelsInMenu ? labelsMenuHtml() : '') + foot + '</div>';
   }
 
+  // The epic's labels for new cards, in the "＋ Cards" menus (option labelsInMenu)
+  function labelsMenuHtml() {
+    var labs = labelsHtml(data);
+    return labs ? '<div class="my-labs"><span class="my-labs-t">Labels for new cards</span>' + labs + '</div>' : '';
+  }
   // "Epic name in titles": one checkbox per epic, shown in every "＋ Cards" menu, with the name a new card gets.
   function titleEpicHtml(cl) {
     var d = data, on = !!d.titleEpic;
@@ -547,7 +568,15 @@
   function checklistHtml(cl) {
     var total = cl.checkItems.length;
     var done = cl.checkItems.filter(function (i) { return i.state === 'complete'; }).length;
-    var rows = cl.checkItems.map(itemHtml).join('');
+    var rows;
+    if (OPT.foldDone && !ui.hideDone) {
+      var openIt = cl.checkItems.filter(function (i) { return i.state !== 'complete'; });
+      var doneIt = cl.checkItems.filter(function (i) { return i.state === 'complete'; });
+      var showD = !!ui.showDone[cl.id];
+      rows = openIt.map(itemHtml).join('') + (doneIt.length && !ui.mine ?
+        '<li class="done-row" data-key="dr-' + esc(cl.id) + '"><button type="button" class="link done-tg" data-action="showdone" data-cl="' + esc(cl.id) + '" aria-expanded="' + showD + '">' +
+        '✓ ' + doneIt.length + ' done <span class="dchev">' + (showD ? '▾' : '▸') + '</span></button></li>' + (showD ? doneIt.map(itemHtml).join('') : '') : '');
+    } else rows = cl.checkItems.map(itemHtml).join('');
     if (!rows && (ui.mine || ui.hideDone)) return '';
     var pct = total ? Math.round(done / total * 100) : 0;
     return '<section class="cl" data-cl="' + esc(cl.id) + '"><div class="cl-head">' +
@@ -555,7 +584,7 @@
       '<button class="cl-name" data-action="fold" data-cl="' + esc(cl.id) + '" title="Fold / unfold this checklist">' +
         '<span class="cl-chev">▾</span>' + esc(Core.withPriority(cl.name, 0)) + '<span class="cl-mini">' + done + '/' + total + '</span></button>' +
       '<span class="cl-actions">' +
-      '<button class="link" data-action="sort" data-cl="' + esc(cl.id) + '" title="Sort items: P1 → P4, no priority, then NS">↕ Sort by priority</button>' +
+      '<button class="link" data-action="sort" data-cl="' + esc(cl.id) + '" title="Sort items: P1 → P4, no priority, then NS">' + (OPT.hoverTools ? '↕' : '↕ Sort by priority') + '</button>' +
       myCardsHtml(cl) +
       '</span>' +
       // The header is one line (the count next to the name); the progress is a thin line along its bottom edge.
@@ -589,10 +618,10 @@
     });
     // In the wide window each checklist's header stays at the top while its items scroll past (the toolbar scrolls
     // away: Trello's window above already shows the epic's name).
-    var labs = labelsHtml(d);
+    var labs = OPT.labelsInMenu ? '' : labelsHtml(d);
     var html = '<div class="tb-wrap"><div class="toolbar">' +
       (labs ? '<span class="lab-cap">Labels for new cards:</span>' : '<span class="spacer"></span>') +
-      '<button class="icon" data-action="refresh" title="Refresh">⟳</button>' +
+      (OPT.autoRefresh ? '' : '<button class="icon" data-action="refresh" title="Refresh">⟳</button>') +
       '<button class="icon" data-action="settings" title="Settings">⚙</button>' +
       (WIDE ? '' : '<button class="icon" data-action="wide" title="Open wide, in a window over the board">⤢</button>') + allCardsHtml() + '</div>' + myMenuHtml(allCl) + '</div>' + labs;
     if (ui.error) html += '<div class="error">' + esc(ui.error) + '</div>';
@@ -685,6 +714,10 @@
     var secs = [].slice.call(root.querySelectorAll('section.cl'));
     var byId = {};
     secs.forEach(function (el) { byId[el.getAttribute('data-cl')] = el; el.classList.toggle('folded', !!ui.closed[el.getAttribute('data-cl')]); });
+    if (OPT.foldDone) data.checklists.forEach(function (cl) {   // a checklist with everything done folds, until opened by hand
+      if (byId[cl.id] && cl.checkItems.length && cl.checkItems.every(function (i) { return i.state === 'complete'; }) &&
+          ui.opened.indexOf(cl.id) === -1 && ui.menu !== cl.id) byId[cl.id].classList.add('folded');
+    });
     var auto = 0;
     if (height() > MAX_H) {
       var info = data.checklists.map(function (cl, i) {
@@ -718,7 +751,17 @@
   // overlapping refreshes are merged into one more run after the current one.
   var refreshing = null;
   var refreshAgain = false;
+  // Option autoRefresh: the list loads again when the mouse comes back to it, when the tab shows again and every minute
+  // (at most every 15 s; the load is quiet: the page is morphed, nothing jumps).
+  var lastLoad = Date.now();
+  function autoRefresh() { if (OPT.autoRefresh && data && Date.now() - lastLoad > 15000 && document.visibilityState !== 'hidden') refresh(); }
+  if (OPT.autoRefresh) {
+    document.addEventListener('mouseenter', autoRefresh);
+    document.addEventListener('visibilitychange', autoRefresh);
+    setInterval(autoRefresh, 60000);
+  }
   function refresh() {
+    lastLoad = Date.now();
     // While changes are running here, Trello's re-renders wait: one load after the last change is enough.
     if (ui.inflight) { refreshAgain = true; return Promise.resolve(); }
     if (refreshing) { refreshAgain = true; return refreshing; }
@@ -775,6 +818,8 @@
       EpicAuth.authorize(t).then(refresh).catch(handleError);
     } else if (a === 'refresh') {
       refresh();
+    } else if (a === 'showdone') {
+      var sd = el.getAttribute('data-cl'); ui.showDone[sd] = !ui.showDone[sd]; render();
     } else if (a === 'settings') {
       t.popup({ title: 'Teamload — settings', url: './settings.html', height: 420, mouseEvent: e });
     } else if (a === 'open') {
