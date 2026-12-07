@@ -88,7 +88,7 @@ with sync_playwright() as p:
     pg.wait_for_function("Object.values(window.__state.cards).some(c => c.name.indexOf('Approve with legal') === 0)", timeout=5000)
     row0 = pg.locator(".item").nth(0); row0.hover(); row0.locator(".row-more").click(); pg.locator(".dd-item", has_text="Tag people").click()
     me = pg.locator(".dd-item", has_text="Me").first
-    check("off" in me.get_attribute("class") and "has a TO DO card" in me.inner_text(), "with my TO DO card, my tag can't be removed here")
+    check("off" in me.get_attribute("class") and "has a card" in me.inner_text(), "with my TO DO card, my tag can't be removed here")
     check(row0.locator(".chip-x").count() == 0, "and my chip (with its card) has no ×")
     pg.keyboard.press("Escape")
 

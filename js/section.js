@@ -254,7 +254,7 @@
     var tagged = mentionsOf(f.item.name), me = data.me;
     var row = function (m, label, note) {
       var on = tagged.indexOf(m.username) !== -1, card = on && !!Todo.linkInfo(data, itemId, m.id);
-      if (card) return { text: label, checked: true, disabled: true, note: 'has a TO DO card', title: 'Has a TO DO card for this item: archive or delete the card first' };
+      if (card) return { text: label, checked: true, disabled: true, note: 'has a card', title: 'Has a TO DO card for this item: archive or delete the card first' };
       return { text: label, checked: on, note: on ? 'click to untag' : note,
         onPick: function () { if (on) untagPerson(itemId, m.username); else tagPerson(itemId, m.username); } };
     };
