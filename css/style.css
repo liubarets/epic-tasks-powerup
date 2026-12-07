@@ -658,3 +658,11 @@ button.row-more:hover, button.row-more[aria-expanded="true"] { background: var(-
 .dd button.dd-item { gap: 0; }
 .dd .dd-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dd .dd-note { max-width: 45%; }
+/* "×" on a tag: a small round badge on the chip's corner when the mouse is on the chip (no layout shift) */
+.chipw { position: relative; display: inline-flex; }
+button.chip-x { position: absolute; top: -6px; right: -6px; z-index: 2; width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0;
+  border: 0; border-radius: 50%; background: var(--subtle); color: var(--surface); font-size: 12px; line-height: 16px; text-align: center; cursor: pointer;
+  opacity: 0; pointer-events: none; transition: opacity .1s; }
+button.chip-x:hover { background: var(--danger, #c9372c); }
+.chipw:hover button.chip-x, button.chip-x:focus-visible { opacity: 1; pointer-events: auto; }
+@media (hover: none) { button.chip-x { opacity: 1; pointer-events: auto; } }

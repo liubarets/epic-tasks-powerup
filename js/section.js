@@ -148,6 +148,8 @@
   var MENTION = /(^|\s)@([A-Za-z0-9_]{2,})/g;
   function mentionsOf(name) { var o = [], m; MENTION.lastIndex = 0; while ((m = MENTION.exec(name))) o.push(m[2]); return o; }
   function putName(itemId, key, newName) {
+    // One pending name per item: a newer change replaces the older one (each holds the whole new name).
+    key = 'name:' + itemId;
     expect(key, function (d) {
       var g = Todo.findItem(d, itemId);
       if (!g) return true;
@@ -156,7 +158,8 @@
       return had;
     });
     render();
-    return runOps([{ method: 'PUT', path: '/cards/' + data.card.id + '/checkItem/' + itemId, params: { name: newName } }]);
+    // Runs in the background under the same key, so the shown name is kept until Trello has it, then let go.
+    return background(key, runOps([{ method: 'PUT', path: '/cards/' + data.card.id + '/checkItem/' + itemId, params: { name: newName } }]));
   }
   // Tag someone: their @username at the end of the item (as "＋ Me" does for me). No card is made.
   function tagPerson(itemId, username) {
@@ -164,12 +167,13 @@
     if (!f || mentionsOf(f.item.name).indexOf(username) !== -1) return Promise.resolve();
     return putName(itemId, 'tag:' + itemId + ':' + username, f.item.name.replace(/\s+$/, '') + ' @' + username);
   }
-  // Untag myself: my @username leaves the item (only mine: other people's tags are theirs to remove).
-  function untagMe(itemId) {
+  // Untag someone (me or anyone else): their @username leaves the item. Their TO DO card, if any, would lose its item,
+  // so a person with a card can't be untagged here.
+  function untagPerson(itemId, username) {
     var f = Todo.findItem(data, itemId);
-    if (!f || !data.me) return Promise.resolve();
-    var re = new RegExp('(^|\\s)@' + data.me.username + '(?![A-Za-z0-9_])', 'g');
-    return putName(itemId, 'untag:' + itemId, f.item.name.replace(re, '$1').replace(/\s{2,}/g, ' ').trim());
+    if (!f) return Promise.resolve();
+    var re = new RegExp('(^|\\s)@' + username + '(?![A-Za-z0-9_])', 'g');
+    return putName(itemId, 'untag:' + itemId + ':' + username, f.item.name.replace(re, '$1').replace(/\s{2,}/g, ' ').trim());
   }
   // Edit the text: the priority and the @tags stay as they were (typed @tags are kept too, without doubles).
   function saveEdit(itemId, text) {
@@ -199,7 +203,7 @@
       return false;
     });
     render();
-    return runOps([{ method: 'POST', path: '/checklists/' + clId + '/checkItems', params: { name: name, pos: 'bottom' } }]);
+    return background('add:' + tmp, runOps([{ method: 'POST', path: '/checklists/' + clId + '/checkItems', params: { name: name, pos: 'bottom' } }]));
   }
   // Delete: the item goes at once and a line "Deleted · Undo" stands in its place for a few seconds; only then is
   // it deleted in Trello. Its TO DO cards stay on the board.
@@ -232,37 +236,35 @@
     render();
     background('del:' + itemId, runOps([{ method: 'DELETE', path: '/cards/' + data.card.id + '/checkItem/' + itemId }]));
   }
-  // The "⋯" of an item: edit, tag people, delete
+  // The "⋯" of an item: tag people, delete (the text is edited with a click on it)
   function itemMenu(el, itemId) {
     var f = Todo.findItem(data, itemId);
     if (!f) return null;
     return EpicDropdown.open(el, { title: 'Item', resize: resize, items: [
-      { text: 'Edit text', onPick: function () { startEdit(itemId); } },
       { text: 'Tag people…', onPick: function () { var b = root.querySelector('[data-action=more][data-item="' + itemId + '"]'); if (b) tagMenu(b, itemId); } },
       { sep: true },
       { text: 'Delete item', danger: true, onPick: function () { deleteItem(itemId); } }
     ] });
   }
-  // Tag people: me first (I can tag and untag myself), then the board's members (tagging adds them; a tag that is
-  // there is someone else's to remove, so it shows as tagged).
+  // Tag people: me first, then the board's members. A click tags or untags; someone with a TO DO card for the item
+  // stays tagged (shown greyed, with the reason).
   function tagMenu(el, itemId) {
     var f = Todo.findItem(data, itemId);
     if (!f) return null;
     var tagged = mentionsOf(f.item.name), me = data.me;
-    var items = [];
-    if (me) {
-      var mine = tagged.indexOf(me.username) !== -1, myCard = !!Todo.linkInfo(data, itemId, me.id);
-      items.push(mine && myCard
-        ? { text: 'Me', checked: true, disabled: true, note: 'has a TO DO card', title: 'You have a TO DO card for this item: archive or delete the card first' }
-        : { text: 'Me', checked: mine, note: mine ? 'click to untag' : '', onPick: function () { background('tag:' + itemId, mine ? untagMe(itemId) : tagPerson(itemId, me.username)); } });
-    }
+    var row = function (m, label, note) {
+      var on = tagged.indexOf(m.username) !== -1, card = on && !!Todo.linkInfo(data, itemId, m.id);
+      if (card) return { text: label, checked: true, disabled: true, note: 'has a TO DO card', title: 'Has a TO DO card for this item: archive or delete the card first' };
+      return { text: label, checked: on, note: on ? 'click to untag' : note,
+        onPick: function () { if (on) untagPerson(itemId, m.username); else tagPerson(itemId, m.username); } };
+    };
+    var items = me ? [row(me, 'Me', '')] : [];
     (data.board.members || []).filter(function (m) { return !me || m.id !== me.id; })
       .sort(function (a, b) { return String(a.fullName || a.username).localeCompare(String(b.fullName || b.username)); })
-      .forEach(function (m) {
-        var on = tagged.indexOf(m.username) !== -1;
-        items.push(on ? { text: m.fullName || m.username, checked: true, disabled: true, note: 'tagged', title: 'Only @' + m.username + ' can untag themselves' }
-          : { text: m.fullName || m.username, note: m.fullName && m.fullName !== m.username ? '@' + m.username : '', onPick: function () { background('tag:' + itemId, tagPerson(itemId, m.username)); } });
-      });
+      .forEach(function (m) { items.push(row(m, m.fullName || m.username, m.fullName && m.fullName !== m.username ? '@' + m.username : '')); });
+    // Tags of people who aren't on the board (any more): listed too, so they can be removed
+    tagged.filter(function (u) { return !(data.board.members || []).some(function (m) { return m.username === u; }); })
+      .forEach(function (u) { items.push({ text: '@' + u, checked: true, note: 'not on the board · click to untag', onPick: function () { untagPerson(itemId, u); } }); });
     return EpicDropdown.open(el, { title: 'Tag people', resize: resize, items: items });
   }
   function startEdit(itemId) {
@@ -307,7 +309,15 @@
 
   function chipHtml(item, a) {
     // A key per person on the item, so a redraw updates this chip and doesn't reuse another one.
-    return chipHtml0(item, a).replace(/^<(span|button) /, '<$1 data-key="ch-' + esc(item.id) + '-' + esc(a.id || a.username) + '" ');
+    var key = 'ch-' + esc(item.id) + '-' + esc(a.id || a.username);
+    var chip = chipHtml0(item, a);
+    // "×" on a tag (shows when the mouse is on the chip): removes the @tag from the item. Not for someone who has a
+    // TO DO card for it (the card would lose its item), nor for a chip that is there only because of a card.
+    var tagged = mentionsOf(item.name).indexOf(a.username) !== -1;
+    var hasCard = !a.unknown && !!Todo.linkInfo(data, item.id, a.id);
+    if (!tagged || hasCard || item.pending || ui.busy[item.id + ':' + a.id]) return chip.replace(/^<(span|button) /, '<$1 data-key="' + key + '" ');
+    return '<span class="chipw" data-key="' + key + '">' + chip +
+      '<button type="button" class="chip-x" data-action="untag" data-item="' + esc(item.id) + '" data-user="' + esc(a.username) + '" aria-label="Remove @' + esc(a.username) + '" title="Remove @' + esc(a.username) + ' from this item">×</button></span>';
   }
   // "Olena Shevchenko" → "Olena S."; no full name → the login
   function shortName(a) {
@@ -423,8 +433,8 @@
         ' title="Assign to me: add @' + esc(data.me.username) + ' to this item (no TO DO card yet)">＋ Me</button>';
     }
     var due = item.due ? '<span class="due' + (!done && new Date(item.due) < new Date() ? ' overdue' : '') + '">' + fmtDate(item.due) + '</span>' : '';
-    // "⋯" (shows on the hovered row): edit, tag people, delete
-    if (!item.pending) chips += '<button type="button" class="row-more" data-action="more" data-item="' + esc(item.id) + '" aria-haspopup="menu" title="Edit, tag people, delete">⋯</button>';
+    // "⋯" (shows on the hovered row): tag people, delete
+    if (!item.pending) chips += '<button type="button" class="row-more" data-action="more" data-item="' + esc(item.id) + '" aria-haspopup="menu" title="Tag people, delete">⋯</button>';
     var title = ui.edit === item.id
       ? '<div class="edit"><textarea class="edit-in" rows="1" data-item="' + esc(item.id) + '" aria-label="Item text">' + esc(ui.editText) + '</textarea>' +
         '<div class="edit-bar"><button type="button" class="my-btn save" data-action="editsave" data-item="' + esc(item.id) + '">Save</button>' +
@@ -996,6 +1006,9 @@
       EpicAuth.authorize(t).then(refresh).catch(handleError);
     } else if (a === 'refresh') {
       refresh();
+    } else if (a === 'untag') {
+      var ui1 = el.getAttribute('data-item'), uu = el.getAttribute('data-user');
+      untagPerson(ui1, uu);
     } else if (a === 'tagmenu') {
       tagMenu(el, el.getAttribute('data-item'));
     } else if (a === 'more') {
@@ -1005,7 +1018,7 @@
       startEdit(el.getAttribute('data-item'));
     } else if (a === 'editsave') {
       var es = ui.edit, et = ui.editText; ui.edit = null; render();
-      background('edit:' + es, saveEdit(es, et));
+      saveEdit(es, et);
     } else if (a === 'editcancel') {
       ui.edit = null; render();
     } else if (a === 'addopen') {
@@ -1108,7 +1121,7 @@
     var cl = ui.adding, txt = ui.addText;
     if (!cl || !txt.trim()) return;
     ui.addText = ''; ui.focus = 'add';
-    background('add:' + cl + ':' + txt, addItem(cl, txt));
+    addItem(cl, txt);
   }
   function grow(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
   root.addEventListener('input', function (e) {
@@ -1123,7 +1136,7 @@
       e.preventDefault();
       if (ad) { submitAdd(); return; }
       var es = ui.edit, et = ui.editText; ui.edit = null; render();
-      background('edit:' + es, saveEdit(es, et));
+      saveEdit(es, et);
     }
   });
   document.addEventListener('keydown', function (e) {

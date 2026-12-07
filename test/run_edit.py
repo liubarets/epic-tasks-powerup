@@ -56,15 +56,32 @@ with sync_playwright() as p:
     pg.wait_for_function("window.__state.checklists[0].checkItems[1].name.endsWith('@sofia_melnyk')", timeout=3000)
     check(names()[1] == "Tranfser to IT @maria_petrenko @sofia_melnyk", f"Tag people adds their @username: {names()[1]}")
     check(len([c for c in S()["cards"].values() if "Tranfser" in c["name"]]) == 0, "tagging makes no card")
-    row.hover(); row.locator(".row-more").click(); pg.locator(".dd-item", has_text="Tag people").click()
+    # someone else's tag: ✓ in the list, a click untags; "×" on the chip untags too
+    row.hover(); row.locator(".row-more").click()
+    check(pg.locator(".dd-item", has_text="Edit text").count() == 0, "⋯ has no 'Edit text' (a click on the text edits)")
+    pg.locator(".dd-item", has_text="Tag people").click()
     so = pg.locator(".dd-item", has_text="sofia_melnyk")
-    check("off" in so.get_attribute("class") and "on" in so.get_attribute("class"), "someone else's tag shows ✓ and can't be removed here")
-    so.click(force=True); pg.wait_for_timeout(300)
-    check(names()[1].endswith("@sofia_melnyk") and pg.locator(".dd").count() == 1, "clicking it changes nothing (the list stays open)")
-    # untag me
+    check("on" in so.get_attribute("class") and "off" not in so.get_attribute("class"), "a tagged person shows ✓ and can be clicked")
+    so.click()
+    pg.wait_for_function("!window.__state.checklists[0].checkItems[1].name.includes('@sofia_melnyk')", timeout=3000)
+    check(names()[1] == "Tranfser to IT @maria_petrenko", f"a click in the list untags someone else: {names()[1]}")
+    row.hover(); row.locator(".row-more").click(); pg.locator(".dd-item", has_text="Tag people").click(); pg.locator(".dd-item", has_text="sofia_melnyk").click()
+    pg.wait_for_function("window.__state.checklists[0].checkItems[1].name.endsWith('@sofia_melnyk')", timeout=3000)
+    chipx = row.locator('.chip-x[data-user="sofia_melnyk"]')
+    check(chipx.count() == 1 and chipx.evaluate("e => getComputedStyle(e).opacity") == "0", "the chip's × is hidden until the mouse is on the chip")
+    row.locator('.chipw:has([data-user="sofia_melnyk"])').hover(); pg.wait_for_timeout(200)
+    check(chipx.evaluate("e => getComputedStyle(e).opacity") == "1", "the mouse on the chip shows its ×")
+    chipx.click()
+    pg.wait_for_function("!window.__state.checklists[0].checkItems[1].name.includes('@sofia_melnyk')", timeout=3000)
+    check(names()[1] == "Tranfser to IT @maria_petrenko", f"× on the chip untags: {names()[1]}")
+    # untag me in the list
+    row.hover(); row.locator(".row-more").click(); pg.locator(".dd-item", has_text="Tag people").click()
     pg.locator(".dd-item", has_text="Me").first.click()
     pg.wait_for_function("window.__state.checklists[0].checkItems[1].name.indexOf('@maria_petrenko') === -1", timeout=3000)
-    check(names()[1] == "Tranfser to IT @sofia_melnyk", f"I can untag myself: {names()[1]}")
+    check(names()[1] == "Tranfser to IT", f"I can untag myself: {names()[1]}")
+    # a tag of someone not on the board: × too
+    rr = pg.locator("section.cl").nth(1).locator(".item").nth(3)
+    check(rr.locator('.chip-x[data-user="former_employee"]').count() == 1, "a tag of someone not on the board has × too")
     # my tag with a TO DO card: not removable here
     pg.locator(".item").nth(2).locator(".title").click(); pg.keyboard.press("Escape")   # (no-op, keeps focus sane)
     pg.locator(".item").nth(0).locator(".chip.add").first.click()
@@ -72,6 +89,7 @@ with sync_playwright() as p:
     row0 = pg.locator(".item").nth(0); row0.hover(); row0.locator(".row-more").click(); pg.locator(".dd-item", has_text="Tag people").click()
     me = pg.locator(".dd-item", has_text="Me").first
     check("off" in me.get_attribute("class") and "has a TO DO card" in me.inner_text(), "with my TO DO card, my tag can't be removed here")
+    check(row0.locator(".chip-x").count() == 0, "and my chip (with its card) has no ×")
     pg.keyboard.press("Escape")
 
     # delete: "Deleted · Undo" in its place; Undo brings it back; otherwise it is deleted in Trello after a few seconds
