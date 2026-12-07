@@ -19,14 +19,14 @@
     setTimeout(grabFocus, 300); setTimeout(grabFocus, 1000);
   }
   var ui = { mine: false, hideDone: false, busy: {}, error: null, menu: null, jobs: [], inflight: 0, want: {}, showDone: {},
-    edit: null, editText: '', adding: null, addText: '', deleted: {}, focus: null };
+    edit: null, editText: '', adding: null, addText: '', confirmDel: null, focus: null };
   // Look options being tried out (the preview page switches them on; the release decides the defaults):
   //   labelsInMenu — the epic's labels for new cards live in the "＋ Cards" menus, not above the list
   //   foldDone     — done items fold into a "✓ N done" line at the bottom of their checklist; 100% done checklists fold
   //   hoverTools   — "Sort by priority" is an ↕ icon and an empty priority "—" is hidden, until the row is hovered
   //   shortNames   — chips show the person's name ("Olena S."), the @login goes to the tooltip
   //   autoRefresh  — no ⟳ button: the list refreshes itself (when the mouse comes back, the tab shows again, every minute)
-  //   tagButton    — "＋ @" on the hovered row (tag anyone, me included) in place of "＋ Me"
+  //   tagButton    — "＋ @" in place of "＋ Me" (the "@" at the end of the row goes: "＋ @" does its job)
   var OPT = { labelsInMenu: true, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: true, tagButton: false };   // 1 and 5 chosen on 07.12
   Object.keys(window.__OPT || {}).forEach(function (k) { OPT[k] = !!window.__OPT[k]; });
   Object.keys(OPT).forEach(function (k) { if (OPT[k]) document.documentElement.classList.add('opt-' + k.toLowerCase()); });
@@ -205,25 +205,13 @@
     render();
     return background('add:' + tmp, runOps([{ method: 'POST', path: '/checklists/' + clId + '/checkItems', params: { name: name, pos: 'bottom' } }]));
   }
-  // Delete: the item goes at once and a line "Deleted · Undo" stands in its place for a few seconds; only then is
-  // it deleted in Trello. Its TO DO cards stay on the board.
-  var UNDO_MS = 6000;
+  // Delete: "×" on the right of the row asks first ("Delete …? Delete / Cancel" in its place); then the item goes at once
+  // and is deleted in Trello. Its TO DO cards stay on the board.
+  function cardsOf(item) {
+    return Core.allAssignees(item, data.board.members, data.alive).filter(function (a) { return !a.unknown && Todo.linkInfo(data, item.id, a.id); }).length;
+  }
   function deleteItem(itemId) {
-    var f = Todo.findItem(data, itemId);
-    if (!f || ui.deleted[itemId]) return;
-    var people = Core.allAssignees(f.item, data.board.members, data.alive);
-    var cards = people.filter(function (a) { return Todo.linkInfo(data, itemId, a.id); }).length;
-    ui.deleted[itemId] = { name: Core.cleanTitle(f.item.name), cards: cards, timer: setTimeout(function () { commitDelete(itemId); }, UNDO_MS) };
-    render();
-  }
-  function undoDelete(itemId) {
-    var x = ui.deleted[itemId];
-    if (!x) return;
-    clearTimeout(x.timer); delete ui.deleted[itemId]; render();
-  }
-  function commitDelete(itemId) {
-    if (!ui.deleted[itemId]) return;
-    delete ui.deleted[itemId];
+    ui.confirmDel = null;
     expect('del:' + itemId, function (d) {
       var gone = true;
       d.checklists.forEach(function (c) {
@@ -235,16 +223,6 @@
     });
     render();
     background('del:' + itemId, runOps([{ method: 'DELETE', path: '/cards/' + data.card.id + '/checkItem/' + itemId }]));
-  }
-  // The "⋯" of an item: tag people, delete (the text is edited with a click on it)
-  function itemMenu(el, itemId) {
-    var f = Todo.findItem(data, itemId);
-    if (!f) return null;
-    return EpicDropdown.open(el, { title: 'Item', resize: resize, items: [
-      { text: 'Tag people…', onPick: function () { var b = root.querySelector('[data-action=more][data-item="' + itemId + '"]'); if (b) tagMenu(b, itemId); } },
-      { sep: true },
-      { text: 'Delete item', danger: true, onPick: function () { deleteItem(itemId); } }
-    ] });
   }
   // Tag people: me first, then the board's members. A click tags or untags; someone with a TO DO card for the item
   // stays tagged (shown greyed, with the reason).
@@ -408,12 +386,13 @@
   }
 
   function itemHtml(item) {
-    // Deleted here a moment ago: "Deleted · Undo" in its place until it is gone for good.
-    var del = ui.deleted[item.id];
-    if (del) {
-      return '<li class="item deleted" data-key="it-' + esc(item.id) + '"><span class="del-t">Deleted “' + esc(del.name) + '”' +
-        (del.cards ? ' · ' + (del.cards === 1 ? 'its TO DO card stays' : 'its ' + del.cards + ' TO DO cards stay') : '') + '</span>' +
-        '<button type="button" class="link" data-action="undodel" data-item="' + esc(item.id) + '">Undo</button></li>';
+    // "×" was clicked: the row asks before the item is deleted.
+    if (ui.confirmDel === item.id) {
+      var nc = cardsOf(item);
+      return '<li class="item confirm-del" data-key="it-' + esc(item.id) + '"><span class="del-t">Delete “' + esc(Core.cleanTitle(item.name)) + '”?' +
+        (nc ? ' <span class="del-n">' + (nc === 1 ? 'Its TO DO card stays.' : 'Its ' + nc + ' TO DO cards stay.') + '</span>' : '') + '</span>' +
+        '<button type="button" class="del-yes" data-action="confdel" data-item="' + esc(item.id) + '">Delete</button>' +
+        '<button type="button" class="link" data-action="canceldel">Cancel</button></li>';
     }
     // Mentioned people + those who took the item via "Assign to me".
     var people = Core.allAssignees(item, data.board.members, data.alive);
@@ -433,8 +412,9 @@
         ' title="Assign to me: add @' + esc(data.me.username) + ' to this item (no TO DO card yet)">＋ Me</button>';
     }
     var due = item.due ? '<span class="due' + (!done && new Date(item.due) < new Date() ? ' overdue' : '') + '">' + fmtDate(item.due) + '</span>' : '';
-    // "⋯" (shows on the hovered row): tag people, delete
-    if (!item.pending) chips += '<button type="button" class="row-more" data-action="more" data-item="' + esc(item.id) + '" aria-haspopup="menu" title="Tag people, delete">⋯</button>';
+    // "@" (shows on the hovered row): tag or untag people
+    if (!item.pending && !OPT.tagButton) chips += '<button type="button" class="row-tag" data-action="tagmenu" data-item="' + esc(item.id) + '" aria-haspopup="menu" title="Tag people">@</button>';
+    var delBtn = item.pending ? '' : '<button type="button" class="row-del" data-action="askdel" data-item="' + esc(item.id) + '" aria-label="Delete item" title="Delete item">×</button>';
     var title = ui.edit === item.id
       ? '<div class="edit"><textarea class="edit-in" rows="1" data-item="' + esc(item.id) + '" aria-label="Item text">' + esc(ui.editText) + '</textarea>' +
         '<div class="edit-bar"><button type="button" class="my-btn save" data-action="editsave" data-item="' + esc(item.id) + '">Save</button>' +
@@ -444,7 +424,7 @@
     return '<li class="item' + (done ? ' done' : '') + (item.pending ? ' pending' : '') + (ui.edit === item.id ? ' editing' : '') + '" data-key="it-' + esc(item.id) + '">' +
       prioBtn('prio', 'data-item="' + esc(item.id) + '"', level) +
       '<div class="body">' + title +
-      (ui.edit === item.id ? '' : '<div class="chips">' + chips + '</div>') + '</div></li>';
+      (ui.edit === item.id ? '' : '<div class="chips">' + chips + '</div>') + '</div>' + (ui.edit === item.id ? '' : delBtn) + '</li>';
   }
 
   function activeJob(j) { return j.state === 'wait' || j.state === 'run'; }
@@ -820,6 +800,7 @@
       var kb = root.querySelector(keep.cls === 'edit' ? 'textarea.edit-in' : 'textarea.add-in');
       if (kb && document.activeElement !== kb) { kb.focus({ preventScroll: true }); try { kb.setSelectionRange(keep.a, keep.b); } catch (e) {} }
     }
+    if (ui.focus === 'del') { var dy = root.querySelector('.del-yes'); if (dy) dy.focus({ preventScroll: true }); ui.focus = null; }
     if (ui.focus) {
       var box = root.querySelector(ui.focus === 'edit' ? 'textarea.edit-in' : 'textarea.add-in');
       if (box) { box.focus({ preventScroll: false }); box.setSelectionRange(box.value.length, box.value.length); }
@@ -1011,8 +992,12 @@
       untagPerson(ui1, uu);
     } else if (a === 'tagmenu') {
       tagMenu(el, el.getAttribute('data-item'));
-    } else if (a === 'more') {
-      itemMenu(el, el.getAttribute('data-item'));
+    } else if (a === 'askdel') {
+      ui.confirmDel = el.getAttribute('data-item'); ui.focus = 'del'; render();
+    } else if (a === 'confdel') {
+      deleteItem(el.getAttribute('data-item'));
+    } else if (a === 'canceldel') {
+      ui.confirmDel = null; render();
     } else if (a === 'edit') {
       if (window.getSelection && String(window.getSelection())) return;   // selecting text to copy is not a click to edit
       startEdit(el.getAttribute('data-item'));
@@ -1027,8 +1012,6 @@
       submitAdd();
     } else if (a === 'addcancel') {
       ui.adding = null; ui.addText = ''; render();
-    } else if (a === 'undodel') {
-      undoDelete(el.getAttribute('data-item'));
     } else if (a === 'showdone') {
       var sd = el.getAttribute('data-cl'); ui.showDone[sd] = !ui.showDone[sd]; render();
     } else if (a === 'settings') {
@@ -1140,6 +1123,7 @@
     }
   });
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && ui.confirmDel) { ui.confirmDel = null; render(); return; }
     if (e.key === 'Escape' && ui.menu) closeMenu();
   });
   window.addEventListener('blur', function () { if (ui.menu) closeMenu(); });

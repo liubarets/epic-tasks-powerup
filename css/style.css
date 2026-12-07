@@ -625,13 +625,19 @@ button.spbar-gear:hover { background: var(--line); color: var(--text); }
 .dd ul.dd-list { max-height: 300px; overflow-y: auto; }
 
 /* ---- Editing the checklist here ---- */
-/* "⋯" of an item: on the hovered row (always with the keyboard in it, and on touch screens) */
-button.row-more { flex: none; width: 26px; height: 22px; margin: 0; padding: 0; border: 0; border-radius: 11px; background: transparent;
-  color: var(--subtle); font-size: 16px; line-height: 20px; cursor: pointer; }
-button.row-more:hover, button.row-more[aria-expanded="true"] { background: var(--chip-bg); color: var(--text); }
+/* "@" (tag people) at the end of the chips and "×" (delete) on the right of the row: on the hovered row
+   (always with the keyboard in it, and on touch screens) */
+button.row-tag { flex: none; width: 24px; height: 22px; margin: 0; padding: 0; border: 0; border-radius: 11px; background: transparent;
+  color: var(--subtle); font-size: 14px; font-weight: 600; line-height: 22px; cursor: pointer; }
+button.row-tag:hover, button.row-tag[aria-expanded="true"] { background: var(--chip-bg); color: var(--text); }
+.cl ul .item { position: relative; padding-right: 34px; }
+button.row-del { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 6px;
+  background: transparent; color: var(--muted); font-size: 18px; line-height: 22px; cursor: pointer; }
+button.row-del:hover { background: var(--danger-soft, #ffeceb); color: var(--danger, #c9372c); }
 @media (hover: hover) {
-  .item button.row-more { opacity: 0; }
-  .item:hover button.row-more, .item:focus-within button.row-more, .item button.row-more[aria-expanded="true"] { opacity: 1; }
+  .item button.row-tag, .item button.row-del { opacity: 0; }
+  .item:hover button.row-tag, .item:focus-within button.row-tag, .item button.row-tag[aria-expanded="true"],
+  .item:hover button.row-del, .item:focus-within button.row-del { opacity: 1; }
 }
 .item .title[data-action="edit"] { cursor: text; }
 /* The text boxes: edit an item, add an item */
@@ -649,11 +655,15 @@ button.row-more:hover, button.row-more[aria-expanded="true"] { background: var(-
 .add-row .add-btn { font-size: 13px; color: var(--muted); padding: 2px 0; }
 .add-row .add-btn:hover { color: var(--text); }
 .add-row.open { padding-left: 52px; }
-/* An item being added (faded until Trello has it); a deleted one: "Deleted · Undo" in its place */
+/* An item being added (faded until Trello has it); "Delete …? Delete / Cancel" in place of an item */
 .item.pending { opacity: .55; }
-.item.deleted { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 52px !important; color: var(--muted); font-size: 13px; background: var(--row-hover); }
-.item.deleted .del-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.item.deleted button.link { flex: none; font-weight: 600; }
+.cl ul .item.confirm-del { display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 52px; background: var(--danger-soft, #ffeceb); font-size: 13px; }
+.item.confirm-del .del-t { flex: 1; min-width: 0; color: var(--text); }
+.item.confirm-del .del-n { color: var(--muted); }
+.item.confirm-del button.del-yes { flex: none; margin: 0; height: 26px; padding: 0 12px; border: 0; border-radius: 4px; background: var(--danger, #c9372c); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
+.item.confirm-del button.del-yes:hover { filter: brightness(.92); }
+.item.confirm-del button.link { flex: none; }
+html[data-color-mode="dark"] .cl ul .item.confirm-del { background: #42221f; }
 .dd .dd-note { max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
 .dd button.dd-item { gap: 0; }
 .dd .dd-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
