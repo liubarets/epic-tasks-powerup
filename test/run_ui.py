@@ -100,12 +100,12 @@ with sync_playwright() as p:
 
     # 3) "Assign to me" only adds my @username to the item, no TO DO card
     before = len(S()["cards"])
-    page.locator(".item").nth(1).locator("button.chip.ghost").click()
+    page.locator(".item").nth(1).locator("button.chip.ghost[data-action=assign]").click()
     page.wait_for_function("window.__state.checklists[0].checkItems[1].name.endsWith(' @oleh_l')")
     page.wait_for_timeout(300)
     st = S()
     check(len(st["cards"]) == before, "'Assign to me' creates no card")
-    check(page.locator(".item").nth(1).locator(".chip.ghost").count() == 0 and page.locator(".item").nth(1).locator(".chip.add[data-member=mem00000000000000000000me]").count() == 1,
+    check(page.locator(".item").nth(1).locator(".chip.ghost[data-action=assign]").count() == 0 and page.locator(".item").nth(1).locator(".chip.add[data-member=mem00000000000000000000me]").count() == 1,
           "the item now shows my chip '@oleh_l ＋ TO DO' instead of 'Assign to me'")
 
     # 4) sort Retail checklist by priority

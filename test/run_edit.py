@@ -50,7 +50,7 @@ with sync_playwright() as p:
     check(names()[1] == "Tranfser to IT @maria_petrenko" and pg.locator("textarea.edit-in").count() == 0, "Esc leaves the text as it was")
 
     # tag someone else via ⋯ → Tag people; they show as tagged and cannot be untagged by me
-    row = pg.locator(".item").nth(1); row.hover(); row.locator(".row-tag").click()
+    row = pg.locator(".item").nth(1); row.hover(); row.locator(".chip.tag").click()
     pg.locator(".dd-item", has_text="sofia_melnyk").click()
     pg.wait_for_function("window.__state.checklists[0].checkItems[1].name.endsWith('@sofia_melnyk')", timeout=3000)
     check(names()[1] == "Tranfser to IT @maria_petrenko @sofia_melnyk", f"Tag people adds their @username: {names()[1]}")
@@ -58,13 +58,13 @@ with sync_playwright() as p:
     # someone else's tag: ✓ in the list, a click untags; "×" on the chip untags too
     row.hover()
     check(row.locator(".row-more").count() == 0, "no ⋯ on the row: '@' tags, '×' deletes, a click on the text edits")
-    row.locator(".row-tag").click()
+    row.locator(".chip.tag").click()
     so = pg.locator(".dd-item", has_text="sofia_melnyk")
     check("on" in so.get_attribute("class") and "off" not in so.get_attribute("class"), "a tagged person shows ✓ and can be clicked")
     so.click()
     pg.wait_for_function("!window.__state.checklists[0].checkItems[1].name.includes('@sofia_melnyk')", timeout=3000)
     check(names()[1] == "Tranfser to IT @maria_petrenko", f"a click in the list untags someone else: {names()[1]}")
-    row.hover(); row.locator(".row-tag").click(); pg.locator(".dd-item", has_text="sofia_melnyk").click()
+    row.hover(); row.locator(".chip.tag").click(); pg.locator(".dd-item", has_text="sofia_melnyk").click()
     pg.wait_for_function("window.__state.checklists[0].checkItems[1].name.endsWith('@sofia_melnyk')", timeout=3000)
     chipx = row.locator('.chip-x[data-user="sofia_melnyk"]')
     check(chipx.count() == 1 and chipx.evaluate("e => getComputedStyle(e).opacity") == "0", "the chip's × is hidden until the mouse is on the chip")
@@ -74,7 +74,7 @@ with sync_playwright() as p:
     pg.wait_for_function("!window.__state.checklists[0].checkItems[1].name.includes('@sofia_melnyk')", timeout=3000)
     check(names()[1] == "Tranfser to IT @maria_petrenko", f"× on the chip untags: {names()[1]}")
     # untag me in the list
-    row.hover(); row.locator(".row-tag").click()
+    row.hover(); row.locator(".chip.tag").click()
     pg.locator(".dd-item", has_text="Me").first.click()
     pg.wait_for_function("window.__state.checklists[0].checkItems[1].name.indexOf('@maria_petrenko') === -1", timeout=3000)
     check(names()[1] == "Tranfser to IT", f"I can untag myself: {names()[1]}")
@@ -85,19 +85,20 @@ with sync_playwright() as p:
     pg.locator(".item").nth(2).locator(".title").click(); pg.keyboard.press("Escape")   # (no-op, keeps focus sane)
     pg.locator(".item").nth(0).locator(".chip.add").first.click()
     pg.wait_for_function("Object.values(window.__state.cards).some(c => c.name.indexOf('Approve with legal') === 0)", timeout=5000)
-    row0 = pg.locator(".item").nth(0); row0.hover(); row0.locator(".row-tag").click()
+    row0 = pg.locator(".item").nth(0); row0.hover(); row0.locator(".chip.tag").click()
     me = pg.locator(".dd-item", has_text="Me").first
     check("off" in me.get_attribute("class") and "has a card" in me.inner_text(), "with my TO DO card, my tag can't be removed here")
     check(row0.locator(".chip-x").count() == 0, "and my chip (with its card) has no ×")
     pg.keyboard.press("Escape")
 
-    # delete: "×" on the right of the row asks first; Cancel / Esc keep the item; Delete deletes it in Trello
+    # delete: "×" on the right of the row asks first, saying what goes with it; Cancel / Esc keep the item;
+    # Delete deletes it in Trello and takes its tasks along (a TO DO card is archived)
     n0 = len(names()); row0 = pg.locator(".item").nth(0); row0.hover()
     x = row0.locator(".row-del")
     check(x.count() == 1, "the row has × on its right")
     x.click()
     c = pg.locator(".item.confirm-del")
-    check(c.count() == 1 and "Delete “Approve with legal”?" in c.inner_text() and "Its TO DO card stays." in c.inner_text(), f"× asks first, and says the card stays: {c.inner_text() if c.count() else None}")
+    check(c.count() == 1 and "Delete “Approve with legal”?" in c.inner_text() and "Its TO DO card is archived too." in c.inner_text(), f"× asks first, and says the card goes too: {c.inner_text() if c.count() else None}")
     check(pg.evaluate("document.activeElement.classList.contains('del-yes')"), "the Delete button has the focus (Enter deletes)")
     pg.locator("[data-action=canceldel]").click()
     check(pg.locator(".item.confirm-del").count() == 0 and len(names()) == n0, "Cancel keeps the item")
@@ -108,7 +109,28 @@ with sync_playwright() as p:
     check(not any("Approve with legal" in n for n in names()), "Delete deletes it in Trello")
     pg.wait_for_timeout(300)
     check(pg.locator("section.cl").first.locator(".item", has_text="Approve with legal").count() == 0, "and it's gone from the list")
-    check(len([c for c in S()["cards"].values() if c["name"].startswith("Approve with legal")]) == 1, "its TO DO card stays on the board")
+    card = [c for c in S()["cards"].values() if c["name"].startswith("Approve with legal")]
+    check(len(card) == 1 and card[0].get("closed") is True, f"its TO DO card is archived: {[c.get('closed') for c in card]}")
+    # a card in Done stays: "Spring merch - speeches" has v_kim's finished card
+    rs = pg.locator("section.cl").first.locator(".item", has_text="Spring merch - speeches"); rs.hover(); rs.locator(".row-del").click()
+    check("A card in Done stays." in pg.locator(".item.confirm-del").inner_text(), "a card already in Done stays (and the question says so)")
+    pg.locator("[data-action=canceldel]").click()
+    # an item that went into a checklist card: deleted from that card too
+    sec2 = pg.locator("section.cl").nth(1)
+    sec2.locator("button.my-btn").click(); pg.wait_for_selector(".my-menu")
+    pg.locator(".my-menu .my-row", has_text="Me").locator("button.my-act").first.click()
+    pg.wait_for_function("Object.values(window.__state.cards).some(c => (c.checklists || []).length)", timeout=8000)
+    pg.wait_for_timeout(800)
+    kid = [c for c in S()["cards"].values() if c.get("checklists")][0]
+    kidnames = lambda: [i["name"] for cl in [c for c in S()["cards"].values() if c["id"] == kid["id"]][0]["checklists"] for i in cl["checkItems"]]
+    before = kidnames()
+    pg.locator(".my-menu button.my-x").click()
+    rk = sec2.locator(".item", has_text="Check WEB&B2C"); rk.hover(); rk.locator(".row-del").click()
+    check("It leaves a checklist card too." in pg.locator(".item.confirm-del").inner_text(), f"the question says it leaves the checklist card: {pg.locator('.item.confirm-del').inner_text()}")
+    pg.locator(".del-yes").click()
+    pg.wait_for_function("!window.__state.checklists[1].checkItems.some(i => i.name.includes('Check WEB'))", timeout=3000)
+    pg.wait_for_timeout(500)
+    check(any("Check WEB" in n for n in before) and not any("Check WEB" in n for n in kidnames()), f"and the item is deleted from the checklist card: {kidnames()}")
     check(not errs, f"no JS errors: {errs[:3]}")
     b.close()
 srv.shutdown()

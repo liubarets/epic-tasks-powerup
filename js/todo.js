@@ -881,6 +881,22 @@
     return ops;
   }
 
+  // Deleting an item of the epic takes the tasks made from it along: a separate TO DO card is archived (Trello can
+  // bring it back), an item in someone's checklist card is deleted. Cards already in Done stay, as finished work.
+  function deleteItemOps(d, it) {
+    var ops = [], done = d.cfg.doneListIds || [], seen = {}, out = { ops: ops, cards: 0, kidItems: 0, keptDone: 0 };
+    (d.board.members || []).forEach(function (m) {
+      var info = linkInfo(d, it.id, m.id);
+      if (!info || seen[info.card.id + ':' + (info.item ? info.item.id : '')]) return;
+      seen[info.card.id + ':' + (info.item ? info.item.id : '')] = 1;
+      if (info.card.closed) return;
+      if (Core.isCardDone(info.card, done)) { out.keptDone++; return; }
+      if (info.kind === 'card') { ops.push({ method: 'PUT', path: '/cards/' + info.card.id, params: { closed: true } }); out.cards++; }
+      else { ops.push({ method: 'DELETE', path: '/cards/' + info.card.id + '/checkItem/' + info.item.id }); out.kidItems++; }
+    });
+    return out;
+  }
+
   // On every opening of the epic: priorities (see above) and due dates go from the epic into the cards.
   function syncKidItems(t, d) {
     var ops = [];
@@ -1085,6 +1101,7 @@
     kidCardsOf: kidCardsOf,
     checklistPriorityOps: checklistPriorityOps,
     itemPriorityOps: itemPriorityOps,
+    deleteItemOps: deleteItemOps,
     addChecklistCards: addChecklistCards,
     addSeparateCards: addSeparateCards,
   };

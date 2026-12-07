@@ -26,7 +26,7 @@
   //   hoverTools   — "Sort by priority" is an ↕ icon and an empty priority "—" is hidden, until the row is hovered
   //   shortNames   — chips show the person's name ("Olena S."), the @login goes to the tooltip
   //   autoRefresh  — no ⟳ button: the list refreshes itself (when the mouse comes back, the tab shows again, every minute)
-  //   tagButton    — "＋ @" in place of "＋ Me" (the "@" at the end of the row goes: "＋ @" does its job)
+  //   tagButton    — no "＋ Me": "＋ @" (tag anyone, me included) is the only one
   var OPT = { labelsInMenu: true, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: true, tagButton: false };   // 1 and 5 chosen on 07.12
   Object.keys(window.__OPT || {}).forEach(function (k) { OPT[k] = !!window.__OPT[k]; });
   Object.keys(OPT).forEach(function (k) { if (OPT[k]) document.documentElement.classList.add('opt-' + k.toLowerCase()); });
@@ -205,13 +205,12 @@
     render();
     return background('add:' + tmp, runOps([{ method: 'POST', path: '/checklists/' + clId + '/checkItems', params: { name: name, pos: 'bottom' } }]));
   }
-  // Delete: "×" on the right of the row asks first ("Delete …? Delete / Cancel" in its place); then the item goes at once
-  // and is deleted in Trello. Its TO DO cards stay on the board.
-  function cardsOf(item) {
-    return Core.allAssignees(item, data.board.members, data.alive).filter(function (a) { return !a.unknown && Todo.linkInfo(data, item.id, a.id); }).length;
-  }
+  // Delete: "×" on the right of the row asks first ("Delete …? Delete / Cancel" in its place, saying what goes with it);
+  // then the item goes at once and is deleted in Trello, with the tasks made from it (Todo.deleteItemOps).
   function deleteItem(itemId) {
     ui.confirmDel = null;
+    var f = Todo.findItem(data, itemId);
+    var linked = f ? Todo.deleteItemOps(data, f.item).ops : [];
     expect('del:' + itemId, function (d) {
       var gone = true;
       d.checklists.forEach(function (c) {
@@ -222,7 +221,7 @@
       return gone;
     });
     render();
-    background('del:' + itemId, runOps([{ method: 'DELETE', path: '/cards/' + data.card.id + '/checkItem/' + itemId }]));
+    background('del:' + itemId, runOps(linked.concat([{ method: 'DELETE', path: '/cards/' + data.card.id + '/checkItem/' + itemId }])));
   }
   // Tag people: me first, then the board's members. A click tags or untags; someone with a TO DO card for the item
   // stays tagged (shown greyed, with the reason).
@@ -388,9 +387,13 @@
   function itemHtml(item) {
     // "×" was clicked: the row asks before the item is deleted.
     if (ui.confirmDel === item.id) {
-      var nc = cardsOf(item);
+      var dx = Todo.deleteItemOps(data, item), what = [];
+      if (dx.cards) what.push(dx.cards === 1 ? 'its TO DO card is archived' : 'its ' + dx.cards + ' TO DO cards are archived');
+      if (dx.kidItems) what.push(dx.kidItems === 1 ? 'it leaves a checklist card' : 'it leaves ' + dx.kidItems + ' checklist cards');
+      var note = what.length ? what.join(', ') + ' too.' : '';
+      if (dx.keptDone) note += (note ? ' ' : '') + (dx.keptDone === 1 ? 'A card in Done stays.' : dx.keptDone + ' cards in Done stay.');
       return '<li class="item confirm-del" data-key="it-' + esc(item.id) + '"><span class="del-t">Delete “' + esc(Core.cleanTitle(item.name)) + '”?' +
-        (nc ? ' <span class="del-n">' + (nc === 1 ? 'Its TO DO card stays.' : 'Its ' + nc + ' TO DO cards stay.') + '</span>' : '') + '</span>' +
+        (note ? ' <span class="del-n">' + esc(note.charAt(0).toUpperCase() + note.slice(1)) + '</span>' : '') + '</span>' +
         '<button type="button" class="del-yes" data-action="confdel" data-item="' + esc(item.id) + '">Delete</button>' +
         '<button type="button" class="link" data-action="canceldel">Cancel</button></li>';
     }
@@ -403,17 +406,15 @@
     var level = Core.parsePriority(item.name);
 
     var chips = people.map(function (a) { return chipHtml(item, a); }).join('');
-    if (OPT.tagButton && !done && data.me && !item.pending) {
-      chips += '<button class="chip ghost tag" data-action="tagmenu" data-item="' + esc(item.id) + '" aria-haspopup="menu" title="Tag someone (or yourself)">＋ @</button>';
-    } else if (!mine && !done && data.me) {
+    if (!OPT.tagButton && !mine && !done && data.me) {
       var bk = item.id + ':' + data.me.id;
       chips += ui.busy[bk] ? '<span class="chip busy">…</span>' :
         '<button class="chip ghost" data-action="assign" data-item="' + esc(item.id) + '"' +
         ' title="Assign to me: add @' + esc(data.me.username) + ' to this item (no TO DO card yet)">＋ Me</button>';
     }
     var due = item.due ? '<span class="due' + (!done && new Date(item.due) < new Date() ? ' overdue' : '') + '">' + fmtDate(item.due) + '</span>' : '';
-    // "@" (shows on the hovered row): tag or untag people
-    if (!item.pending && !OPT.tagButton) chips += '<button type="button" class="row-tag" data-action="tagmenu" data-item="' + esc(item.id) + '" aria-haspopup="menu" title="Tag people">@</button>';
+    // "＋ @" (a quiet ghost on the hovered row, like "＋ Me"): tag or untag people
+    if (!item.pending) chips += '<button type="button" class="chip ghost tag" data-action="tagmenu" data-item="' + esc(item.id) + '" aria-haspopup="menu" title="Tag people (or untag)">＋ @</button>';
     var delBtn = item.pending ? '' : '<button type="button" class="row-del" data-action="askdel" data-item="' + esc(item.id) + '" aria-label="Delete item" title="Delete item">×</button>';
     var title = ui.edit === item.id
       ? '<div class="edit"><textarea class="edit-in" rows="1" data-item="' + esc(item.id) + '" aria-label="Item text">' + esc(ui.editText) + '</textarea>' +

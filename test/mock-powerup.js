@@ -153,9 +153,11 @@
     }
     if (method === 'DELETE' && (m = path.match(/^\/cards\/([^/]+)\/checkItem\/([^/]+)$/))) {
       var df = findItem(m[2]);
-      if (!df) return json({ message: 'not found' }, 404);
-      df.cl.checkItems = df.cl.checkItems.filter(function (x) { return x.id !== m[2]; });
-      return json({});
+      if (df) { df.cl.checkItems = df.cl.checkItems.filter(function (x) { return x.id !== m[2]; }); return json({}); }
+      var dk = cardById(m[1]);   // an item of a checklist card
+      var hitK = false;
+      (dk && dk.checklists || []).forEach(function (cl) { var n = cl.checkItems.length; cl.checkItems = cl.checkItems.filter(function (x) { return x.id !== m[2]; }); if (cl.checkItems.length !== n) hitK = true; });
+      return hitK ? json({}) : json({ message: 'not found' }, 404);
     }
     if (method === 'GET' && (m = path.match(/^\/cards\/([^/]+)\/actions$/))) {
       if (m[1] === S.card.id) {
@@ -247,6 +249,7 @@
       var card = Object.values(S.cards).filter(function (c) { return c.id === m[1]; })[0] || (S.card.id === m[1] ? S.card : null);
       if (q.name !== undefined) card.name = q.name;
       if (q.desc !== undefined) card.desc = q.desc;
+      if (q.closed !== undefined) card.closed = String(q.closed) === 'true';
       if (q.idLabels !== undefined) card.idLabels = q.idLabels.split(',').filter(Boolean);
       if (q.idList !== undefined && q.idList !== card.idList) { (card.actions = card.actions || []).unshift({ date: now(), data: { listBefore: { id: card.idList }, listAfter: { id: q.idList } } }); card.idList = q.idList; }
       if (S.renderOnRest && renderFn) setTimeout(renderFn, 0);

@@ -301,7 +301,8 @@ button.chip.add:hover .st { color: var(--text); }
 .chip.me.warn { background: var(--warn-bg); color: var(--text); }
 /* "＋ Me" shows on the row under the mouse (it keeps its place, so nothing moves) */
 .chip.ghost, button.chip.ghost { background: transparent; border: 1px dashed var(--line); color: var(--muted); opacity: 0; transition: opacity .12s; }
-.item:hover .chip.ghost, .chip.ghost:focus-visible { opacity: 1; }
+.item:hover .chip.ghost { opacity: .6; }   /* quiet on the hovered row: full only under the mouse */
+.chip.ghost:focus-visible, button.chip.ghost:hover, button.chip.ghost[aria-expanded="true"] { opacity: 1; }
 /* "＋ Me" alone on a wrapped line would leave an empty line under the item: it takes no room until the row is hovered */
 .chip.ghost.lone { display: none; }
 .item:hover .chip.ghost.lone, .item:focus-within .chip.ghost.lone { display: inline-flex; }
@@ -625,18 +626,13 @@ button.spbar-gear:hover { background: var(--line); color: var(--text); }
 .dd ul.dd-list { max-height: 300px; overflow-y: auto; }
 
 /* ---- Editing the checklist here ---- */
-/* "@" (tag people) at the end of the chips and "×" (delete) on the right of the row: on the hovered row
-   (always with the keyboard in it, and on touch screens) */
-button.row-tag { flex: none; width: 24px; height: 22px; margin: 0; padding: 0; border: 0; border-radius: 11px; background: transparent;
-  color: var(--subtle); font-size: 14px; font-weight: 600; line-height: 22px; cursor: pointer; }
-button.row-tag:hover, button.row-tag[aria-expanded="true"] { background: var(--chip-bg); color: var(--text); }
+/* "×" (delete) on the right of the row: on the hovered row (always with the keyboard in it, and on touch screens) */
 .cl ul .item { position: relative; padding-right: 34px; }
 button.row-del { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 6px;
   background: transparent; color: var(--muted); font-size: 18px; line-height: 22px; cursor: pointer; }
 button.row-del:hover { background: var(--danger-soft, #ffeceb); color: var(--danger, #c9372c); }
 @media (hover: hover) {
-  .item button.row-tag, .item button.row-del { opacity: 0; }
-  .item:hover button.row-tag, .item:focus-within button.row-tag, .item button.row-tag[aria-expanded="true"],
+  .item button.row-del { opacity: 0; }
   .item:hover button.row-del, .item:focus-within button.row-del { opacity: 1; }
 }
 .item .title[data-action="edit"] { cursor: text; }
