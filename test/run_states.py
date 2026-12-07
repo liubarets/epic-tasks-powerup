@@ -33,6 +33,14 @@ with sync_playwright() as p:
         btns = pg.evaluate(JS)
         for x in btns:
             loc = pg.locator(f'[data-probe="{x["i"]}"]')
+            # A button inside an item: its row is hovered before the mouse gets to it (and "＋ To do" shows on a
+            # hovered row), so the size to keep is the one on the hovered row.
+            row = pg.locator(f'li.item:has([data-probe="{x["i"]}"]) .title')
+            if row.count():
+                try:
+                    row.first.hover(timeout=1000); pg.wait_for_timeout(30); x = {**x, **pg.evaluate(ONE, x["i"])}
+                except Exception:
+                    pass
             try:
                 loc.hover(timeout=1000)
             except Exception:

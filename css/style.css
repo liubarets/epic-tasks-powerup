@@ -118,8 +118,11 @@ button.link:disabled { color: var(--muted); cursor: default; text-decoration: no
 /* A checklist is a block like Trello's own panels: a 1px #dcdfe4 frame, 8px corners, the header on Trello's
    neutral grey (#f1f2f4), the items on white and set in a little under it. */
 .cl { position: relative; margin: 0 -2px 12px; }
-.cl-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 0; padding: 6px 8px;
+.cl-head { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 0; padding: 6px 8px 9px;
   background: var(--bg-soft); border-radius: 0; }
+/* The progress: a thin line along the header's bottom edge */
+.cl-line { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--line-soft); overflow: hidden; }
+.cl-line > span { display: block; height: 100%; background: var(--green); transition: width .2s; }
 .cl > ul { padding: 4px 0 0; }   /* items start under the checklist's own priority button: no extra indent */
 .cl > ul:empty { display: none; }
 .cl > .my-menu { margin: 2px 0 0; }
@@ -127,26 +130,24 @@ button.link:disabled { color: var(--muted); cursor: default; text-decoration: no
 .cl-head .cl-name { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; margin: 0; font: inherit; font-weight: 650;
   color: var(--text); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
 .cl-head .cl-name:hover { color: var(--blue); }
-.cl-chev { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px; margin-right: 2px;
-  border-radius: 4px; background: var(--line); color: var(--subtle); font-size: 9px; line-height: 1; transition: transform .15s; }
-.cl-head .cl-name:hover .cl-chev { background: var(--blue); color: var(--on-bold); }
+.cl-chev { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 14px; height: 18px; margin-right: 2px;
+  color: var(--muted); font-size: 9px; line-height: 1; transition: transform .15s; }   /* just the arrow, no box */
+.cl-head .cl-name:hover .cl-chev { color: var(--blue); }
 /* A folded checklist: only its header (name, Sort, ＋ Cards, progress) */
 section.cl.folded > ul, section.cl.folded > .my-menu { display: none; }
 section.cl.folded .cl-head { border-radius: 7px; }
 section.cl.folded .cl-chev { transform: rotate(-90deg); }
 /* Folded: one line (the count moves next to the name, the progress line goes) */
-.cl-mini { display: none; font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 6px; }
-section.cl.folded .cl-mini { display: inline; }
-section.cl.folded .cl-prog { display: none; }
-/* The progress line under the name (count + bar), starting where the name starts: 64px select + 6px gap + 8px. */
-.cl-head .cl-prog { flex-basis: 100%; display: flex; align-items: center; gap: 8px; padding: 0 0 2px 46px; box-sizing: border-box; }
-.cl-head .cl-prog .cl-count { min-width: 24px; }
+.cl-mini { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 6px; }   /* "2/6" next to the name */
 .cl-actions { display: inline-flex; gap: 12px; margin-left: auto; }
 .cl-actions { align-items: center; }
 /* "＋ My cards ▾" and its menu (inline, so the section grows instead of clipping a popup) */
-button.my-btn { background: var(--blue); color: var(--on-bold); border: 0; border-radius: 4px; font-size: 12px; line-height: 20px;
-  padding: 2px 8px; margin: 0; font-weight: 600; }
-button.my-btn:hover { background: var(--blue-hover); }
+/* A checklist's "＋ Cards" is an outlined button: only "＋ All cards" in the toolbar is solid blue */
+button.my-btn { background: transparent; color: var(--blue-text); border: 1px solid var(--line); border-radius: 4px; font-size: 12px; line-height: 20px;
+  padding: 1px 8px; margin: 0; font-weight: 500; }
+button.my-btn:hover { background: var(--blue-soft); border-color: var(--blue); }
+.cl-head button.my-btn .my-bprog { background: var(--line); }
+.cl-head button.my-btn .my-bprog > span { background: var(--blue); }
 /* "＋ All cards ▾" in the toolbar: the same menu for every checklist of the epic */
 button.all-btn { background: var(--blue); color: var(--on-bold); border: 0; border-radius: 4px; font-size: 12px; line-height: 20px; padding: 2px 8px; margin: 0; font-weight: 600; }
 button.all-btn:hover { background: var(--blue-hover); }
@@ -168,7 +169,7 @@ button.all-btn .my-bprog > span { display: block; height: 100%; background: var(
 .tt-eg { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 11px; }
 .my-foot { padding: 6px 6px 2px; margin-top: 4px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
 .cl-head button.my-btn.off, .cl-head button.my-btn.off:hover, .cl-head button.my-btn.off:focus, .cl-head button.my-btn[disabled] {
-  background: var(--line) !important; color: var(--muted) !important; box-shadow: none !important; cursor: default; pointer-events: none; }
+  background: transparent !important; border-color: var(--line-soft) !important; color: var(--muted) !important; box-shadow: none !important; cursor: default; pointer-events: none; }
 .cl-head .pbtn.cl-prio { margin: 0 2px 0 0; }
 /* Drop-down list drawn inside the iframe, styled like Trello's popover; always opens down (js/dropdown.js) */
 .dd { position: absolute; z-index: 50; width: 240px; max-width: calc(100vw - 8px); box-sizing: border-box; background: var(--surface); border-radius: 8px;
@@ -256,6 +257,11 @@ button.pbtn .pcv { font-size: 8px; color: var(--muted); margin-left: 1px; }
 .chip .st { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; color: var(--subtle); }
 .chip .st .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
 .chip.add .st { color: var(--subtle); }
+/* "＋ To do" on a person shows on the row under the mouse (or with the keyboard in it); always on touch screens */
+@media (hover: hover) {
+  .item .chip.add .st { display: none; }
+  .item:hover .chip.add .st, .item:focus-within .chip.add .st { display: inline-flex; }
+}
 button.chip:hover { background: var(--hover-strong); border-color: transparent; }
 button.chip:focus { border-color: transparent; }
 button.chip:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
@@ -584,3 +590,6 @@ html.wide .cl > ul { padding-left: 8px; padding-right: 8px; }
 html.wide section.cl { overflow: visible; }
 .item button.pbtn[data-level="0"] { opacity: .45; }
 .item:hover button.pbtn[data-level="0"] { opacity: 1; }
+
+/* NS (next sprint): a quiet grey arrow instead of the blue emoji square */
+button.pbtn .ns { color: var(--muted); font-size: 15px; line-height: 1; }

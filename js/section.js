@@ -509,7 +509,7 @@
     var p = Core.byLevel(level);
     return '<button type="button" class="pbtn' + (action === 'clprio' ? ' cl-prio' : '') + '" data-action="' + action + '" ' + attr +
       ' data-level="' + (level || 0) + '" title="Priority: ' + (p ? p.short + ' · ' + p.title : 'none') + '">' +
-      (p ? p.emoji : '—') + '<span class="pcv">▾</span></button>';
+      (p ? (p.level === 5 ? '<span class="ns">↪&#xFE0E;</span>' : p.emoji) : '—') + '<span class="pcv">▾</span></button>';   // NS: a quiet grey arrow, not the blue emoji square
   }
   function prioMenu(el) {
     var cur = Number(el.getAttribute('data-level')) || 0;
@@ -558,9 +558,9 @@
       '<button class="link" data-action="sort" data-cl="' + esc(cl.id) + '" title="Sort items: P1 → P4, no priority, then NS">↕ Sort by priority</button>' +
       myCardsHtml(cl) +
       '</span>' +
-      // Progress on a line of its own under the name, as in Trello's own checklists.
-      '<div class="cl-prog"><span class="cl-count">' + done + '/' + total + '</span>' +
-      '<span class="bar"><span style="width:' + pct + '%"></span></span></div>' +
+      // The header is one line (the count next to the name); the progress is a thin line along its bottom edge.
+      '<span class="cl-line" role="progressbar" aria-label="Done" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + done + '">' +
+      '<span style="width:' + pct + '%"></span></span>' +
       '</div>' + myMenuHtml(cl) + '<ul>' + rows + '</ul></section>';
   }
 

@@ -44,7 +44,7 @@ with sync_playwright() as p:
     check(page.locator(".item").count() == 10, "renders all 10 checklist items")
     check(page.locator(".chip.unknown").count() == 1, "unknown @former_employee shown as non-member chip")
     check(page.locator(".item input[type=checkbox]").count() == 0, "no per-item checkboxes in the section")
-    body = page.inner_text("body")
+    body = page.evaluate("document.body.textContent")   # "＋ To do" shows on a hovered row
     check("＋ To do" in body and "＋ TODO" not in body, "chip label is '＋ To do'")
     check(page.locator(".chip.done").first.inner_text().endswith("Done") and "✔" not in body, "done chip says 'Done' after a green dot")
     check(not any(ch in body for ch in "абвгдежзиклмнопрстуфхцчшщьюяіїє"), "UI text is English only")
