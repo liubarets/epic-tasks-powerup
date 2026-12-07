@@ -2,7 +2,7 @@
 // A drop-down list styled like Trello's own popover (title, ×, items, ✓ on the current one).
 // It is drawn inside the Power-Up's iframe and always opens DOWN from its button: the iframe grows
 // for the time the list is open (Trello's t.popup places itself and often opens upwards).
-// EpicDropdown.open(button, { title, items: [{ text, checked, onPick }], resize: fn }) / EpicDropdown.close()
+// EpicDropdown.open(button, { title, items: [{ text, checked, onPick, disabled, note, danger, title } | { sep: true }], resize: fn }) / EpicDropdown.close()
 (function (root) {
   'use strict';
   var cur = null;
@@ -33,8 +33,10 @@
     el.innerHTML = '<div class="dd-head"><span class="dd-title">' + esc(o.title) + '</span>' +
       '<button type="button" class="dd-x" aria-label="Close" title="Close">×</button></div>' +
       '<ul class="dd-list">' + (o.items || []).map(function (it, i) {
-        return '<li><button type="button" class="dd-item' + (it.checked ? ' on' : '') + '" role="menuitemradio" aria-checked="' + !!it.checked +
-          '" data-i="' + i + '"><span class="dd-check">' + (it.checked ? '✓' : '') + '</span>' + esc(it.text) + '</button></li>';
+        if (it.sep) return '<li class="dd-sep" role="separator"></li>';
+        return '<li><button type="button" class="dd-item' + (it.checked ? ' on' : '') + (it.disabled ? ' off' : '') + (it.danger ? ' danger' : '') + '" role="menuitemradio" aria-checked="' + !!it.checked +
+          '"' + (it.disabled ? ' aria-disabled="true"' : '') + (it.title ? ' title="' + esc(it.title) + '"' : '') + ' data-i="' + i + '"><span class="dd-check">' + (it.checked ? '✓' : '') + '</span>' + esc(it.text) +
+          (it.note ? '<span class="dd-note">' + esc(it.note) + '</span>' : '') + '</button></li>';
       }).join('') + '</ul>';
     document.body.appendChild(el);
     var r = anchor.getBoundingClientRect();
@@ -62,10 +64,11 @@
       var b = e.target.closest('.dd-item');
       if (!b) return;
       var it = cur && cur.items[Number(b.getAttribute('data-i'))];
+      if (it && it.disabled) return;   // shown for information (e.g. someone else's tag): nothing to do
       close();
       if (it && it.onPick) it.onPick();
     });
-    var first = el.querySelector('.dd-item.on') || el.querySelector('.dd-item');
+    var first = el.querySelector('.dd-item.on:not(.off)') || el.querySelector('.dd-item:not(.off)') || el.querySelector('.dd-item');
     if (first) try { first.focus({ preventScroll: true }); } catch (e) { /* old browsers */ }
     return el;
   }

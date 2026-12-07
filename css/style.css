@@ -616,3 +616,41 @@ html.opt-hovertools .cl-head [data-action="sort"] { font-size: 15px; padding: 0 
 /* ⚙ Settings at the right end of the story points bar */
 button.spbar-gear { margin: 0 0 0 auto; height: 24px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; color: var(--subtle); font-size: 12px; cursor: pointer; flex: none; }
 button.spbar-gear:hover { background: var(--line); color: var(--text); }
+/* Drop-down: separators, notes, items shown for information only, a red "Delete" */
+.dd li.dd-sep { height: 1px; margin: 4px 0; background: var(--line); }
+.dd .dd-note { margin-left: auto; padding-left: 12px; font-size: 12px; color: var(--muted); font-weight: 400; }
+.dd button.dd-item.off { color: var(--muted); cursor: default; }
+.dd button.dd-item.off:hover { background: transparent; }
+.dd button.dd-item.danger { color: var(--danger, #c9372c); }
+.dd ul.dd-list { max-height: 300px; overflow-y: auto; }
+
+/* ---- Editing the checklist here ---- */
+/* "⋯" of an item: on the hovered row (always with the keyboard in it, and on touch screens) */
+button.row-more { flex: none; width: 26px; height: 22px; margin: 0; padding: 0; border: 0; border-radius: 11px; background: transparent;
+  color: var(--subtle); font-size: 16px; line-height: 20px; cursor: pointer; }
+button.row-more:hover, button.row-more[aria-expanded="true"] { background: var(--chip-bg); color: var(--text); }
+@media (hover: hover) {
+  .item button.row-more { opacity: 0; }
+  .item:hover button.row-more, .item:focus-within button.row-more, .item button.row-more[aria-expanded="true"] { opacity: 1; }
+}
+.item .title[data-action="edit"] { cursor: text; }
+/* The text boxes: edit an item, add an item */
+.edit { flex: 1 1 100%; min-width: 0; }
+.edit textarea { display: block; width: 100%; box-sizing: border-box; min-height: 34px; margin: 0; padding: 6px 8px; resize: none; overflow: hidden;
+  border: 1px solid var(--blue); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; line-height: 20px;
+  box-shadow: 0 0 0 1px var(--blue); outline: none; }
+.edit-bar { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.edit-bar button.my-btn.save { background: var(--blue); color: var(--on-bold); border-color: var(--blue); font-weight: 600; }
+.edit-bar button.my-btn.save:hover { background: var(--blue-hover); }
+.edit-hint { margin-left: auto; font-size: 11px; color: var(--muted); }
+.item.editing { background: transparent !important; }
+/* "＋ Add an item" at the end of a checklist */
+.add-row { list-style: none; padding: 4px 8px 6px 52px; }
+.add-row .add-btn { font-size: 13px; color: var(--muted); padding: 2px 0; }
+.add-row .add-btn:hover { color: var(--text); }
+.add-row.open { padding-left: 52px; }
+/* An item being added (faded until Trello has it); a deleted one: "Deleted · Undo" in its place */
+.item.pending { opacity: .55; }
+.item.deleted { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 52px !important; color: var(--muted); font-size: 13px; background: var(--row-hover); }
+.item.deleted .del-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item.deleted button.link { flex: none; font-weight: 600; }

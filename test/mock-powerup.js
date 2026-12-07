@@ -121,7 +121,7 @@
       return gl ? json(clone(gl.checkItems)) : json({ message: 'no checklist' }, 404);
     }
     if (method === 'POST' && (m = path.match(/^\/checklists\/([^/]+)\/checkItems$/))) {
-      var hit = null;
+      var hit = S.checklists.filter(function (cl) { return cl.id === m[1]; })[0] || null;   // the epic's own checklists too
       Object.values(S.cards).forEach(function (c) { (c.checklists || []).forEach(function (cl) { if (cl.id === m[1]) hit = cl; }); });
       if (!hit) return json({ message: 'no checklist' }, 404);
       // Like Trello: a number is the position, 'top' / 'bottom' (or nothing) go before / after the others.
@@ -150,6 +150,12 @@
       if (q.pos === 'bottom') { f.it.pos = ++seq * 100000; f.cl.checkItems.sort(function (a, b) { return a.pos - b.pos; }); }
       else if (q.pos !== undefined && !isNaN(parseFloat(q.pos))) { f.it.pos = parseFloat(q.pos); S.posMoves = (S.posMoves || 0) + 1; f.cl.checkItems.sort(function (a, b) { return a.pos - b.pos; }); }
       return json(clone(f.it));
+    }
+    if (method === 'DELETE' && (m = path.match(/^\/cards\/([^/]+)\/checkItem\/([^/]+)$/))) {
+      var df = findItem(m[2]);
+      if (!df) return json({ message: 'not found' }, 404);
+      df.cl.checkItems = df.cl.checkItems.filter(function (x) { return x.id !== m[2]; });
+      return json({});
     }
     if (method === 'GET' && (m = path.match(/^\/cards\/([^/]+)\/actions$/))) {
       if (m[1] === S.card.id) {

@@ -18,7 +18,8 @@
     window.addEventListener('load', grabFocus);
     setTimeout(grabFocus, 300); setTimeout(grabFocus, 1000);
   }
-  var ui = { mine: false, hideDone: false, busy: {}, error: null, menu: null, jobs: [], inflight: 0, want: {}, showDone: {} };
+  var ui = { mine: false, hideDone: false, busy: {}, error: null, menu: null, jobs: [], inflight: 0, want: {}, showDone: {},
+    edit: null, editText: '', adding: null, addText: '', deleted: {}, focus: null };
   // Look options being tried out (the preview page switches them on; the release decides the defaults):
   //   labelsInMenu — the epic's labels for new cards live in the "＋ Cards" menus, not above the list
   //   foldDone     — done items fold into a "✓ N done" line at the bottom of their checklist; 100% done checklists fold
@@ -142,6 +143,134 @@
     return runOps([{ method: 'PUT', path: '/cards/' + data.card.id + '/checkItem/' + itemId, params: { name: newName } }]);
   }
 
+  // ---- Editing the epic's checklists here: add, edit, delete an item; tag people ----
+  var MENTION = /(^|\s)@([A-Za-z0-9_]{2,})/g;
+  function mentionsOf(name) { var o = [], m; MENTION.lastIndex = 0; while ((m = MENTION.exec(name))) o.push(m[2]); return o; }
+  function putName(itemId, key, newName) {
+    expect(key, function (d) {
+      var g = Todo.findItem(d, itemId);
+      if (!g) return true;
+      var had = g.item.name === newName;
+      g.item.name = newName;
+      return had;
+    });
+    render();
+    return runOps([{ method: 'PUT', path: '/cards/' + data.card.id + '/checkItem/' + itemId, params: { name: newName } }]);
+  }
+  // Tag someone: their @username at the end of the item (as "＋ Me" does for me). No card is made.
+  function tagPerson(itemId, username) {
+    var f = Todo.findItem(data, itemId);
+    if (!f || mentionsOf(f.item.name).indexOf(username) !== -1) return Promise.resolve();
+    return putName(itemId, 'tag:' + itemId + ':' + username, f.item.name.replace(/\s+$/, '') + ' @' + username);
+  }
+  // Untag myself: my @username leaves the item (only mine: other people's tags are theirs to remove).
+  function untagMe(itemId) {
+    var f = Todo.findItem(data, itemId);
+    if (!f || !data.me) return Promise.resolve();
+    var re = new RegExp('(^|\\s)@' + data.me.username + '(?![A-Za-z0-9_])', 'g');
+    return putName(itemId, 'untag:' + itemId, f.item.name.replace(re, '$1').replace(/\s{2,}/g, ' ').trim());
+  }
+  // Edit the text: the priority and the @tags stay as they were (typed @tags are kept too, without doubles).
+  function saveEdit(itemId, text) {
+    var f = Todo.findItem(data, itemId);
+    text = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!f || !text) return Promise.resolve();
+    var level = Core.parsePriority(f.item.name), typed = mentionsOf(text);
+    var keep = mentionsOf(f.item.name).filter(function (u) { return typed.indexOf(u) === -1; });
+    var newName = Core.withPriority(Core.withPriority(text, 0) + (keep.length ? ' @' + keep.join(' @') : ''), level);
+    if (newName === f.item.name) return Promise.resolve();
+    return putName(itemId, 'edit:' + itemId, newName);
+  }
+  // Add an item at the end of a checklist: shown at once (faded) until Trello has it.
+  var tmpSeq = 0;
+  function addItem(clId, text) {
+    var name = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!name) return Promise.resolve();
+    var tmp = 'tmp' + (++tmpSeq);
+    expect('add:' + tmp, function (d) {
+      var c = d.checklists.filter(function (x) { return x.id === clId; })[0];
+      if (!c) return true;
+      if (c.checkItems.some(function (i) { return i.name === name && !/^tmp/.test(i.id); })) {
+        c.checkItems = c.checkItems.filter(function (i) { return i.id !== tmp; });
+        return true;
+      }
+      if (!c.checkItems.some(function (i) { return i.id === tmp; })) c.checkItems.push({ id: tmp, name: name, state: 'incomplete', pos: 1e12, pending: true });
+      return false;
+    });
+    render();
+    return runOps([{ method: 'POST', path: '/checklists/' + clId + '/checkItems', params: { name: name, pos: 'bottom' } }]);
+  }
+  // Delete: the item goes at once and a line "Deleted · Undo" stands in its place for a few seconds; only then is
+  // it deleted in Trello. Its TO DO cards stay on the board.
+  var UNDO_MS = 6000;
+  function deleteItem(itemId) {
+    var f = Todo.findItem(data, itemId);
+    if (!f || ui.deleted[itemId]) return;
+    var people = Core.allAssignees(f.item, data.board.members, data.alive);
+    var cards = people.filter(function (a) { return Todo.linkInfo(data, itemId, a.id); }).length;
+    ui.deleted[itemId] = { name: Core.cleanTitle(f.item.name), cards: cards, timer: setTimeout(function () { commitDelete(itemId); }, UNDO_MS) };
+    render();
+  }
+  function undoDelete(itemId) {
+    var x = ui.deleted[itemId];
+    if (!x) return;
+    clearTimeout(x.timer); delete ui.deleted[itemId]; render();
+  }
+  function commitDelete(itemId) {
+    if (!ui.deleted[itemId]) return;
+    delete ui.deleted[itemId];
+    expect('del:' + itemId, function (d) {
+      var gone = true;
+      d.checklists.forEach(function (c) {
+        var n = c.checkItems.length;
+        c.checkItems = c.checkItems.filter(function (i) { return i.id !== itemId; });
+        if (c.checkItems.length !== n) gone = false;
+      });
+      return gone;
+    });
+    render();
+    background('del:' + itemId, runOps([{ method: 'DELETE', path: '/cards/' + data.card.id + '/checkItem/' + itemId }]));
+  }
+  // The "⋯" of an item: edit, tag people, delete
+  function itemMenu(el, itemId) {
+    var f = Todo.findItem(data, itemId);
+    if (!f) return null;
+    return EpicDropdown.open(el, { title: 'Item', resize: resize, items: [
+      { text: 'Edit text', onPick: function () { startEdit(itemId); } },
+      { text: 'Tag people…', onPick: function () { var b = root.querySelector('[data-action=more][data-item="' + itemId + '"]'); if (b) tagMenu(b, itemId); } },
+      { sep: true },
+      { text: 'Delete item', danger: true, onPick: function () { deleteItem(itemId); } }
+    ] });
+  }
+  // Tag people: me first (I can tag and untag myself), then the board's members (tagging adds them; a tag that is
+  // there is someone else's to remove, so it shows as tagged).
+  function tagMenu(el, itemId) {
+    var f = Todo.findItem(data, itemId);
+    if (!f) return null;
+    var tagged = mentionsOf(f.item.name), me = data.me;
+    var items = [];
+    if (me) {
+      var mine = tagged.indexOf(me.username) !== -1, myCard = !!Todo.linkInfo(data, itemId, me.id);
+      items.push(mine && myCard
+        ? { text: 'Me', checked: true, disabled: true, note: 'has a TO DO card', title: 'You have a TO DO card for this item: archive or delete the card first' }
+        : { text: 'Me', checked: mine, note: mine ? 'click to untag' : '', onPick: function () { background('tag:' + itemId, mine ? untagMe(itemId) : tagPerson(itemId, me.username)); } });
+    }
+    (data.board.members || []).filter(function (m) { return !me || m.id !== me.id; })
+      .sort(function (a, b) { return String(a.fullName || a.username).localeCompare(String(b.fullName || b.username)); })
+      .forEach(function (m) {
+        var on = tagged.indexOf(m.username) !== -1;
+        items.push(on ? { text: m.fullName || m.username, checked: true, disabled: true, note: 'tagged', title: 'Only @' + m.username + ' can untag themselves' }
+          : { text: m.fullName || m.username, note: m.fullName && m.fullName !== m.username ? '@' + m.username : '', onPick: function () { background('tag:' + itemId, tagPerson(itemId, m.username)); } });
+      });
+    return EpicDropdown.open(el, { title: 'Tag people', resize: resize, items: items });
+  }
+  function startEdit(itemId) {
+    var f = Todo.findItem(data, itemId);
+    if (!f) return;
+    ui.adding = null;
+    ui.edit = itemId; ui.editText = Core.withPriority(f.item.name.replace(MENTION, '$1').replace(/\s{2,}/g, ' ').trim(), 0); ui.focus = 'edit';
+    render();
+  }
   function sortChecklist(clId) {
     var cl = data.checklists.filter(function (c) { return c.id === clId; })[0];
     if (!cl) return Promise.resolve();
@@ -268,6 +397,13 @@
   }
 
   function itemHtml(item) {
+    // Deleted here a moment ago: "Deleted · Undo" in its place until it is gone for good.
+    var del = ui.deleted[item.id];
+    if (del) {
+      return '<li class="item deleted" data-key="it-' + esc(item.id) + '"><span class="del-t">Deleted “' + esc(del.name) + '”' +
+        (del.cards ? ' · ' + (del.cards === 1 ? 'its TO DO card stays' : 'its ' + del.cards + ' TO DO cards stay') : '') + '</span>' +
+        '<button type="button" class="link" data-action="undodel" data-item="' + esc(item.id) + '">Undo</button></li>';
+    }
     // Mentioned people + those who took the item via "Assign to me".
     var people = Core.allAssignees(item, data.board.members, data.alive);
     var mine = people.some(function (a) { return data.me && a.id === data.me.id; });
@@ -284,11 +420,18 @@
         ' title="Assign to me: add @' + esc(data.me.username) + ' to this item (no TO DO card yet)">＋ Me</button>';
     }
     var due = item.due ? '<span class="due' + (!done && new Date(item.due) < new Date() ? ' overdue' : '') + '">' + fmtDate(item.due) + '</span>' : '';
+    // "⋯" (shows on the hovered row): edit, tag people, delete
+    if (!item.pending) chips += '<button type="button" class="row-more" data-action="more" data-item="' + esc(item.id) + '" aria-haspopup="menu" title="Edit, tag people, delete">⋯</button>';
+    var title = ui.edit === item.id
+      ? '<div class="edit"><textarea class="edit-in" rows="1" data-item="' + esc(item.id) + '" aria-label="Item text">' + esc(ui.editText) + '</textarea>' +
+        '<div class="edit-bar"><button type="button" class="my-btn save" data-action="editsave" data-item="' + esc(item.id) + '">Save</button>' +
+        '<button type="button" class="link" data-action="editcancel">Cancel</button><span class="edit-hint">Enter to save · Esc to cancel</span></div></div>'
+      : '<div class="title" data-action="edit" data-item="' + esc(item.id) + '" title="Click to edit">' + esc(Core.cleanTitle(item.name)) + due + '</div>';
 
-    return '<li class="item' + (done ? ' done' : '') + '" data-key="it-' + esc(item.id) + '">' +
+    return '<li class="item' + (done ? ' done' : '') + (item.pending ? ' pending' : '') + (ui.edit === item.id ? ' editing' : '') + '" data-key="it-' + esc(item.id) + '">' +
       prioBtn('prio', 'data-item="' + esc(item.id) + '"', level) +
-      '<div class="body"><div class="title">' + esc(Core.cleanTitle(item.name)) + due + '</div>' +
-      '<div class="chips">' + chips + '</div></div></li>';
+      '<div class="body">' + title +
+      (ui.edit === item.id ? '' : '<div class="chips">' + chips + '</div>') + '</div></li>';
   }
 
   function activeJob(j) { return j.state === 'wait' || j.state === 'run'; }
@@ -590,7 +733,18 @@
       // The header is one line (the count next to the name); the progress is a thin line along its bottom edge.
       '<span class="cl-line" role="progressbar" aria-label="Done" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + done + '">' +
       '<span style="width:' + pct + '%"></span></span>' +
-      '</div>' + myMenuHtml(cl) + '<ul>' + rows + '</ul></section>';
+      '</div>' + myMenuHtml(cl) + '<ul>' + rows + (ui.mine ? '' : addRowHtml(cl)) + '</ul></section>';
+  }
+
+  // "＋ Add an item" at the end of a checklist; a click turns it into a text box (Enter adds and keeps it open)
+  function addRowHtml(cl) {
+    if (ui.adding !== cl.id) {
+      return '<li class="add-row" data-key="add-' + esc(cl.id) + '"><button type="button" class="link add-btn" data-action="addopen" data-cl="' + esc(cl.id) + '">＋ Add an item</button></li>';
+    }
+    return '<li class="add-row open" data-key="add-' + esc(cl.id) + '"><div class="edit">' +
+      '<textarea class="add-in" rows="1" data-cl="' + esc(cl.id) + '" placeholder="Add an item… (@name to tag someone)" aria-label="New item">' + esc(ui.addText) + '</textarea>' +
+      '<div class="edit-bar"><button type="button" class="my-btn save" data-action="addsave" data-cl="' + esc(cl.id) + '">Add</button>' +
+      '<button type="button" class="link" data-action="addcancel">Cancel</button><span class="edit-hint">Enter to add · Esc to close</span></div></div></li>';
   }
 
   // The epic's labels: which of them new TO DO cards get (click to switch one off or on).
@@ -635,12 +789,29 @@
     var body = d.checklists.map(checklistHtml).join('');
     html += body || '<div class="muted">No items match the filter.</div>';
     // Only what changed is redrawn (js/morph.js): no flicker, hover and focus stay.
+    // A text box with the cursor in it keeps it through the redraw (an item saved in the background redraws the list).
+    var ae = document.activeElement, keep = ae && ae.matches && ae.matches('textarea.edit-in, textarea.add-in') ? { cls: ae.classList.contains('edit-in') ? 'edit' : 'add', a: ae.selectionStart, b: ae.selectionEnd } : null;
     root.style.minHeight = '';
     if (window.EpicMorph) EpicMorph.morph(root, html); else root.innerHTML = html;
     // An open drop-down stays open while its button is still on the page.
     if (window.EpicDropdown && EpicDropdown.isOpen() && !EpicDropdown.anchorAlive()) EpicDropdown.close();
     loneGhosts();
     fit();
+    // A text box that was just opened (or an item just added) gets the cursor, at the end of its text.
+    root.querySelectorAll('textarea.edit-in, textarea.add-in').forEach(function (bx) {
+      var want = bx.classList.contains('edit-in') ? ui.editText : ui.addText;
+      if (bx.value !== want) bx.value = want;   // a typed-in box keeps its own value: set it to ours
+      grow(bx);
+    });
+    if (keep && !ui.focus) {
+      var kb = root.querySelector(keep.cls === 'edit' ? 'textarea.edit-in' : 'textarea.add-in');
+      if (kb && document.activeElement !== kb) { kb.focus({ preventScroll: true }); try { kb.setSelectionRange(keep.a, keep.b); } catch (e) {} }
+    }
+    if (ui.focus) {
+      var box = root.querySelector(ui.focus === 'edit' ? 'textarea.edit-in' : 'textarea.add-in');
+      if (box) { box.focus({ preventScroll: false }); box.setSelectionRange(box.value.length, box.value.length); }
+      ui.focus = null;
+    }
     roomForMenu();
     stickyTop();
     resize();
@@ -822,6 +993,24 @@
       EpicAuth.authorize(t).then(refresh).catch(handleError);
     } else if (a === 'refresh') {
       refresh();
+    } else if (a === 'more') {
+      itemMenu(el, el.getAttribute('data-item'));
+    } else if (a === 'edit') {
+      if (window.getSelection && String(window.getSelection())) return;   // selecting text to copy is not a click to edit
+      startEdit(el.getAttribute('data-item'));
+    } else if (a === 'editsave') {
+      var es = ui.edit, et = ui.editText; ui.edit = null; render();
+      background('edit:' + es, saveEdit(es, et));
+    } else if (a === 'editcancel') {
+      ui.edit = null; render();
+    } else if (a === 'addopen') {
+      ui.edit = null; ui.adding = el.getAttribute('data-cl'); ui.addText = ''; ui.focus = 'add'; render();
+    } else if (a === 'addsave') {
+      submitAdd();
+    } else if (a === 'addcancel') {
+      ui.adding = null; ui.addText = ''; render();
+    } else if (a === 'undodel') {
+      undoDelete(el.getAttribute('data-item'));
     } else if (a === 'showdone') {
       var sd = el.getAttribute('data-cl'); ui.showDone[sd] = !ui.showDone[sd]; render();
     } else if (a === 'settings') {
@@ -908,6 +1097,29 @@
   document.addEventListener('click', function (e) {
     // A click that redrew the menu (its button is gone from the page now) was inside it.
     if (ui.menu && e.target.isConnected && !e.target.closest('.my-menu, .my-btn, .all-btn')) closeMenu();
+  });
+  // The text boxes (edit an item, add an item): their text lives in ui, so a redraw keeps it.
+  function submitAdd() {
+    var cl = ui.adding, txt = ui.addText;
+    if (!cl || !txt.trim()) return;
+    ui.addText = ''; ui.focus = 'add';
+    background('add:' + cl + ':' + txt, addItem(cl, txt));
+  }
+  function grow(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
+  root.addEventListener('input', function (e) {
+    if (e.target.classList.contains('edit-in')) { ui.editText = e.target.value; grow(e.target); }
+    if (e.target.classList.contains('add-in')) { ui.addText = e.target.value; grow(e.target); }
+  });
+  root.addEventListener('keydown', function (e) {
+    var ed = e.target.classList.contains('edit-in'), ad = e.target.classList.contains('add-in');
+    if (!ed && !ad) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (ed) ui.edit = null; else { ui.adding = null; ui.addText = ''; } render(); return; }
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (ad) { submitAdd(); return; }
+      var es = ui.edit, et = ui.editText; ui.edit = null; render();
+      background('edit:' + es, saveEdit(es, et));
+    }
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && ui.menu) closeMenu();
