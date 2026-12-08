@@ -2,7 +2,8 @@
 // A drop-down list styled like Trello's own popover (title, ×, items, ✓ on the current one).
 // It is drawn inside the Power-Up's iframe and always opens DOWN from its button: the iframe grows
 // for the time the list is open (Trello's t.popup places itself and often opens upwards).
-// EpicDropdown.open(button, { title, items: [{ text, checked, onPick, disabled, note, danger, title } | { sep: true }], resize: fn }) / EpicDropdown.close()
+// EpicDropdown.open(button, { title, items: [{ text, checked, onPick, disabled, note, danger, title } | { sep: true }], filter: 'placeholder', resize: fn }) / EpicDropdown.close()
+// filter: a search box above the items (typing narrows them by text and note; Enter picks the first one shown).
 (function (root) {
   'use strict';
   var cur = null;
@@ -32,6 +33,7 @@
     el.setAttribute('role', 'menu');
     el.innerHTML = '<div class="dd-head"><span class="dd-title">' + esc(o.title) + '</span>' +
       '<button type="button" class="dd-x" aria-label="Close" title="Close">×</button></div>' +
+      (o.filter ? '<div class="dd-filter"><input type="text" class="dd-q" placeholder="' + esc(o.filter) + '" aria-label="' + esc(o.filter) + '" autocomplete="off"></div>' : '') +
       '<ul class="dd-list">' + (o.items || []).map(function (it, i) {
         if (it.sep) return '<li class="dd-sep" role="separator"></li>';
         return '<li><button type="button" class="dd-item' + (it.checked ? ' on' : '') + (it.disabled ? ' off' : '') + (it.danger ? ' danger' : '') + '" role="menuitemradio" aria-checked="' + !!it.checked +
@@ -68,6 +70,24 @@
       close();
       if (it && it.onPick) it.onPick();
     });
+    var q = el.querySelector('.dd-q');
+    if (q) {
+      q.addEventListener('input', function () {
+        var t = q.value.trim().toLowerCase();
+        [].forEach.call(el.querySelectorAll('.dd-list > li'), function (li) {
+          var b = li.querySelector('.dd-item');
+          li.hidden = !!t && (!b || b.textContent.toLowerCase().indexOf(t) === -1);
+        });
+      });
+      q.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        var b = [].filter.call(el.querySelectorAll('.dd-list > li:not([hidden]) .dd-item'), function (x) { return !x.classList.contains('off'); })[0];
+        if (b) b.click();
+      });
+      try { q.focus({ preventScroll: true }); } catch (e) { /* old browsers */ }
+      return el;
+    }
     var first = el.querySelector('.dd-item.on:not(.off)') || el.querySelector('.dd-item:not(.off)') || el.querySelector('.dd-item');
     if (first) try { first.focus({ preventScroll: true }); } catch (e) { /* old browsers */ }
     return el;

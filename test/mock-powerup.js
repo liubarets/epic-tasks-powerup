@@ -219,6 +219,12 @@
       return json(clone(cp));
     }
     // window.__putDelay = ms: changes (PUT) reach Trello that much later, like a slow connection.
+    // window.__slowAdd = ms: a new checklist item reaches Trello that much later.
+    if (method === 'POST' && /\/checkItems$/.test(path) && window.__slowAdd && !(init && init.__noDelay)) {
+      return new Promise(function (res) { setTimeout(res, window.__slowAdd); }).then(function () {
+        return window.fetch(url, Object.assign({}, init, { __noDelay: true }));
+      });
+    }
     if (method === 'PUT' && window.__putDelay && !(init && init.__noDelay)) {
       return new Promise(function (res) { setTimeout(res, window.__putDelay); }).then(function () {
         return window.fetch(url, Object.assign({}, init, { __noDelay: true }));

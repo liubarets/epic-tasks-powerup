@@ -19,7 +19,7 @@
     setTimeout(grabFocus, 300); setTimeout(grabFocus, 1000);
   }
   var ui = { mine: false, hideDone: false, busy: {}, error: null, menu: null, jobs: [], inflight: 0, want: {}, showDone: {},
-    edit: null, editText: '', adding: null, addText: '', confirmDel: null, focus: null };
+    edit: null, editText: '', adding: null, addText: '', confirmDel: null, focus: null, adds: [] };
   // Look options being tried out (the preview page switches them on; the release decides the defaults):
   //   labelsInMenu — the epic's labels for new cards live in the "＋ Cards" menus, not above the list
   //   foldDone     — done items fold into a "✓ N done" line at the bottom of their checklist; 100% done checklists fold
@@ -145,7 +145,7 @@
   }
 
   // ---- Editing the epic's checklists here: add, edit, delete an item; tag people ----
-  var MENTION = /(^|\s)@([A-Za-z0-9_]{2,})/g;
+  var MENTION = /(^|[\s(,;])@([A-Za-z0-9_]{2,})/g;   // the same rule as Core's MENTION_RE
   function mentionsOf(name) { var o = [], m; MENTION.lastIndex = 0; while ((m = MENTION.exec(name))) o.push(m[2]); return o; }
   function putName(itemId, key, newName) {
     // One pending name per item: a newer change replaces the older one (each holds the whole new name).
@@ -172,8 +172,8 @@
   function untagPerson(itemId, username) {
     var f = Todo.findItem(data, itemId);
     if (!f) return Promise.resolve();
-    var re = new RegExp('(^|\\s)@' + username + '(?![A-Za-z0-9_])', 'g');
-    return putName(itemId, 'untag:' + itemId + ':' + username, f.item.name.replace(re, '$1').replace(/\s{2,}/g, ' ').trim());
+    var re = new RegExp('(^|[\\s(,;])@' + username + '(?![A-Za-z0-9_])', 'g');
+    return putName(itemId, 'untag:' + itemId + ':' + username, f.item.name.replace(re, '$1').replace(/\(\s*[,;]?\s*\)/g, '').replace(/\s{2,}/g, ' ').trim());   // "(@name)" leaves no empty "()"
   }
   // Edit the text: the priority and the @tags stay as they were (typed @tags are kept too, without doubles).
   function saveEdit(itemId, text) {
@@ -186,24 +186,38 @@
     if (newName === f.item.name) return Promise.resolve();
     return putName(itemId, 'edit:' + itemId, newName);
   }
-  // Add an item at the end of a checklist: shown at once (faded) until Trello has it.
+  // Add an item at the end of a checklist: shown at once (faded, nothing on it clickable) until Trello has it. It is
+  // drawn from ui.adds, not put into data, so no action (＋ To do, ＋ Cards, sorting, editing) can reach an item that
+  // has no Trello id yet. It is done when the checklist has a new item (an id not there before) with that name.
   var tmpSeq = 0;
   function addItem(clId, text) {
     var name = String(text || '').replace(/\s+/g, ' ').trim();
     if (!name) return Promise.resolve();
-    var tmp = 'tmp' + (++tmpSeq);
-    expect('add:' + tmp, function (d) {
-      var c = d.checklists.filter(function (x) { return x.id === clId; })[0];
-      if (!c) return true;
-      if (c.checkItems.some(function (i) { return i.name === name && !/^tmp/.test(i.id); })) {
-        c.checkItems = c.checkItems.filter(function (i) { return i.id !== tmp; });
-        return true;
-      }
-      if (!c.checkItems.some(function (i) { return i.id === tmp; })) c.checkItems.push({ id: tmp, name: name, state: 'incomplete', pos: 1e12, pending: true });
-      return false;
-    });
+    var c = data.checklists.filter(function (x) { return x.id === clId; })[0];
+    if (!c) return Promise.resolve();
+    var add = { tmp: 'tmp' + (++tmpSeq), cl: clId, name: name, at: Date.now(), known: c.checkItems.map(function (i) { return i.id; }) };
+    ui.adds.push(add);
     render();
-    return background('add:' + tmp, runOps([{ method: 'POST', path: '/checklists/' + clId + '/checkItems', params: { name: name, pos: 'bottom' } }]));
+    return background('add:' + add.tmp, runOps([{ method: 'POST', path: '/checklists/' + clId + '/checkItems', params: { name: name, pos: 'bottom' } }])
+      .catch(function (e) { add.failed = true; throw e; }));
+  }
+  function addsDone() {
+    ui.adds = ui.adds.filter(function (a) {
+      if (a.failed || Date.now() - a.at > 60000) return false;
+      var c = data && data.checklists.filter(function (x) { return x.id === a.cl; })[0];
+      if (!c) return false;
+      var got = c.checkItems.filter(function (i) { return i.name === a.name && a.known.indexOf(i.id) === -1; })[0];
+      if (got) a.known.push(got.id);
+      return !got;
+    });
+  }
+  function addingHtml(cl) {
+    return ui.adds.filter(function (a) { return a.cl === cl.id; }).map(function (a) {
+      var p = Core.byLevel(Core.parsePriority(a.name));
+      return '<li class="item pending" data-key="it-' + esc(a.tmp) + '" aria-busy="true"><span class="pbtn ph">' + (p ? p.emoji : '—') + '</span>' +
+        '<div class="body"><div class="title">' + esc(Core.cleanTitle(a.name)) + '</div><div class="chips">' +
+        mentionsOf(a.name).map(function (u) { return '<span class="chip">@' + esc(u) + '</span>'; }).join('') + '</div></div></li>';
+    }).join('');
   }
   // Delete: "×" on the right of the row asks first ("Delete …? Delete / Cancel" in its place, saying what goes with it);
   // then the item goes at once and is deleted in Trello, with the tasks made from it (Todo.deleteItemOps).
@@ -242,7 +256,7 @@
     // Tags of people who aren't on the board (any more): listed too, so they can be removed
     tagged.filter(function (u) { return !(data.board.members || []).some(function (m) { return m.username === u; }); })
       .forEach(function (u) { items.push({ text: '@' + u, checked: true, note: 'not on the board · click to untag', onPick: function () { untagPerson(itemId, u); } }); });
-    return EpicDropdown.open(el, { title: 'Tag people', resize: resize, items: items });
+    return EpicDropdown.open(el, { title: 'Tag people', resize: resize, items: items, filter: items.length > 8 ? 'Search people' : '' });
   }
   function startEdit(itemId) {
     var f = Todo.findItem(data, itemId);
@@ -442,6 +456,10 @@
         'Creating… <span class="my-bprog"><span style="width:' + (run ? pct(run) : 0) + '%"></span></span></button>';
     }
     var n = Todo.pendingInChecklist(data, cl).length;
+    // Nothing to make: still openable when the epic has labels, as they live in this menu ("＋ To do" on an NS item
+    // still makes a card with them).
+    var hasLabs = OPT.labelsInMenu && ((data.card && data.card.labels) || []).length;
+    if (!n && hasLabs) return '<button class="my-btn quiet" data-action="mymenu" data-cl="' + esc(cl.id) + '" aria-expanded="' + (ui.menu === cl.id) + '" title="Every open item already has a card · labels for new cards">＋ Cards ▾</button>';
     if (!n) return '<button class="my-btn off" disabled title="Every open item already has a card">＋ Cards</button>';
     return '<button class="my-btn" data-action="mymenu" data-cl="' + esc(cl.id) + '" aria-expanded="' + (ui.menu === cl.id) + '"' +
       ' title="Create TO DO cards for the open items of this checklist">＋ Cards (' + n + ') ▾</button>';
@@ -727,7 +745,7 @@
       // The header is one line (the count next to the name); the progress is a thin line along its bottom edge.
       '<span class="cl-line" role="progressbar" aria-label="Done" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + done + '">' +
       '<span style="width:' + pct + '%"></span></span>' +
-      '</div>' + myMenuHtml(cl) + '<ul>' + rows + (ui.mine ? '' : addRowHtml(cl)) + '</ul></section>';
+      '</div>' + myMenuHtml(cl) + '<ul>' + rows + addingHtml(cl) + (ui.mine ? '' : addRowHtml(cl)) + '</ul></section>';
   }
 
   // "＋ Add an item" at the end of a checklist; a click turns it into a text box (Enter adds and keeps it open)
@@ -759,6 +777,7 @@
 
   function render() {
     if (!data) return;
+    addsDone();
     var d = data;
     var openP1 = 0;
     d.checklists.forEach(function (cl) {

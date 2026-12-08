@@ -39,6 +39,22 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape")
     check(pg.locator("textarea.add-in").count() == 0, "Esc closes the box")
 
+    # while it is being saved, nothing on the new row is clickable (it has no Trello id yet)
+    pg.evaluate("window.__putDelay = 0; window.__slowAdd = 2500")
+    pg.locator("section.cl").first.locator(".add-btn").click()
+    pg.keyboard.type("Tranfser to IT @maria_petrenko"); pg.keyboard.press("Enter"); pg.keyboard.press("Escape")
+    pend = pg.locator(".item.pending")
+    check(pend.count() == 1, "the new item shows at once, even with the same name as another item")
+    check(pend.locator("button").count() == 0 and pend.locator("[data-action]").count() == 0, "nothing on it is clickable while it is saved")
+    pg.wait_for_function("window.__state.checklists[0].checkItems.filter(i => i.name === 'Tranfser to IT @maria_petrenko').length === 2", timeout=6000)
+    pg.wait_for_timeout(600)
+    check(pg.locator(".item.pending").count() == 0 and pg.locator("section.cl").first.locator(".item", has_text="Tranfser to IT").count() == 2, "then it is a normal item (two items with the same name, both shown)")
+    pg.evaluate("window.__slowAdd = 0")
+    # remove the extra one again, so the steps below see the list as before
+    extra = pg.evaluate("window.__state.checklists[0].checkItems.filter(i => i.name === 'Tranfser to IT @maria_petrenko').pop().id")
+    pg.evaluate(f"window.__state.checklists[0].checkItems = window.__state.checklists[0].checkItems.filter(i => i.id !== '{extra}')")
+    pg.evaluate("EpicSection.refresh()"); pg.wait_for_timeout(800)
+
     # edit: a click on the text; priority and @tags stay
     pg.locator(".item").nth(3).locator(".title").click()
     box = pg.locator("textarea.edit-in")
@@ -131,6 +147,47 @@ with sync_playwright() as p:
     pg.wait_for_function("!window.__state.checklists[1].checkItems.some(i => i.name.includes('Check WEB'))", timeout=3000)
     pg.wait_for_timeout(500)
     check(any("Check WEB" in n for n in before) and not any("Check WEB" in n for n in kidnames()), f"and the item is deleted from the checklist card: {kidnames()}")
+    # a long list of people has a search box: typing narrows it, Enter tags the first one shown
+    big = b.new_page(viewport={"width": 473, "height": 1400})
+    big.route("https://p.trellocdn.com/power-up.min.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
+    big.route("https://p.trellocdn.com/power-up.min.css", lambda r: r.fulfill(body="", content_type="text/css"))
+    big.route("https://ds-cdn.prod-east.frontend.public.atl-paas.net/**", lambda r: r.fulfill(body=b"", content_type="font/woff2"))
+    big.add_init_script("window.__mockPatch = " + ME[:-1] + """const mid = n => 'mem' + String(n).padStart(21, '0');
+      S.members = [S.me, { id: mid(3), username: 'tarasbondar', fullName: 'Taras Bondar' }];
+      for (let i = 0; i < 20; i++) S.members.push({ id: mid(100 + i), username: 'person_' + i, fullName: 'Person ' + i });
+      S.members.push({ id: mid(200), username: 'zoryana_k', fullName: 'Zoryana Kit' });
+      S.checklists[0].checkItems[1].name = 'Tranfser to IT (@maria_petrenko)'; }""")
+    big.goto(f"{BASE}/section.html"); big.wait_for_selector(".item"); big.wait_for_timeout(500)
+    r1 = big.locator(".item").nth(1); r1.hover(); r1.locator(".chip.tag").click()
+    check(big.evaluate("document.activeElement.classList.contains('dd-q')"), "a long Tag people list opens with a search box (cursor in it)")
+    me_row = big.locator(".dd-item", has_text="Me").first
+    check("on" in me_row.get_attribute("class"), "a tag written as (@name) counts as a tag (✓ Me)")
+    big.keyboard.type("zory")
+    shown = big.locator(".dd-list > li:not([hidden]) .dd-item").all_inner_texts()
+    check(len(shown) == 1 and "Zoryana Kit" in shown[0], f"typing narrows the list: {shown}")
+    big.keyboard.press("Enter")
+    big.wait_for_function("window.__state.checklists[0].checkItems[1].name.endsWith('@zoryana_k')", timeout=3000)
+    check(True, "Enter tags the person shown")
+    r1.hover(); r1.locator('.chip-x[data-user="maria_petrenko"]').click(force=True)
+    big.wait_for_function("!window.__state.checklists[0].checkItems[1].name.includes('@maria_petrenko')", timeout=3000)
+    nm = big.evaluate("window.__state.checklists[0].checkItems[1].name")
+    check(nm == "Tranfser to IT @zoryana_k", f"× removes a (@name) tag too, with its brackets: {nm}")
+    big.close()
+
+    # every item has a card: "＋ Cards" still opens (the labels live there)
+    lone = b.new_page(viewport={"width": 473, "height": 1400})
+    lone.route("https://p.trellocdn.com/power-up.min.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
+    lone.route("https://p.trellocdn.com/power-up.min.css", lambda r: r.fulfill(body="", content_type="text/css"))
+    lone.route("https://ds-cdn.prod-east.frontend.public.atl-paas.net/**", lambda r: r.fulfill(body=b"", content_type="font/woff2"))
+    lone.add_init_script("window.__mockPatch = " + ME[:-1] + """S.card.labels = [{ id: 'lab_d', name: 'DESIGN', color: 'lime' }];
+      S.checklists = [S.checklists[0]]; S.checklists[0].checkItems = S.checklists[0].checkItems.slice(0, 1); }""")
+    lone.goto(f"{BASE}/section.html"); lone.wait_for_selector(".item"); lone.wait_for_timeout(400)
+    lone.locator(".item").first.locator(".chip.add").first.click(); lone.wait_for_timeout(2500)
+    btn = lone.locator("section.cl .my-btn")
+    check(btn.get_attribute("disabled") is None and "quiet" in btn.get_attribute("class"), "with nothing left to make, ＋ Cards stays openable (quiet)")
+    btn.click(); lone.wait_for_selector(".my-menu")
+    check(lone.locator(".my-menu .my-empty").count() == 1 and lone.locator(".my-menu .lab-chip").count() == 1, "its menu says every item has a card and still has the labels")
+    lone.close()
     check(not errs, f"no JS errors: {errs[:3]}")
     b.close()
 srv.shutdown()
