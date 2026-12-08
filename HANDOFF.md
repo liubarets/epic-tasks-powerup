@@ -1,6 +1,6 @@
 # HANDOFF — Teamload (Trello Power-Up)
 
-Передача роботи наступній сесії Claude. Стан на 07.12.2026. Власник — Олег (Oleg Liubarets). Спілкування з ним — **українською**.
+Передача роботи наступній сесії Claude. Стан на 08.12.2026. Власник — Олег (Oleg Liubarets). Спілкування з ним — **українською**.
 
 ---
 
@@ -118,6 +118,8 @@ Pages деплоїть з `main`, корінь репозиторію, без з
 - **Картки-чеклісти:** панель SP рахує «Unestimated» по картках (поле порожнє), вікно Estimate — по пунктах. Видалений руками з картки пункт повертається при наступному відкритті епіка, поки людина позначена в ньому.
 
 ---
+
+**08.12 — виправлення після перевірки:** нова задача малюється з `ui.adds` (`addItem`/`addsDone`/`addingHtml`), а не через `expect` у `data`: поки Trello її не зберіг, на рядку нічого не клікається (раніше «+ To do» на ній створював картку з посиланням на `tmp*`); готово, коли в чеклісті з'явився новий id з тією назвою (тож однакові назви не зникають). `MENTION` у section.js = правило Core (`(@name)` теж тег), `untagPerson` прибирає порожні дужки. `EpicDropdown.open(..., { filter })` — пошук у списку (Tag people при >8 людей). «×» на чипі 18px + `::before` до 24px. «+ Cards» без нерозданих пунктів, але з мітками епіка — відкривається (`.my-btn.quiet`). Мок: `window.__slowAdd`, DELETE пунктів карток-чеклістів.
 
 **07.12 — спрощення TASKS і редагування на місці (гілка `ui-mix`, злита в `main`):** шапка чекліста в один рядок (`.cl-mini` біля назви, `.cl-line` — прогрес 3px по низу), стрілка без квадрата; «＋ Cards» контурна; «＋ To do» лише на рядку під мишкою (`@media (hover: hover)`, на тачі завжди); NS — сіра ↪ (`.ns`). Без ⟳ (`OPT.autoRefresh`: mouseenter після 15 с, visibilitychange, раз на хвилину; у тестах `EpicSection.refresh()`), без ⚙ (у панелі story points `.spbar-gear` → settings.html), мітки в меню «＋ Cards» (`OPT.labelsInMenu`, `.my-labs`). Редагування: «＋ Add an item» (`addRowHtml`, POST checkItems pos=bottom, тимчасовий пункт `tmp*` до відповіді), клік по тексту (`startEdit`/`saveEdit`, пріоритет і @теги зберігаються), «×» праворуч (`.row-del` → `ui.confirmDel` → `deleteItem`: `Todo.deleteItemOps` архівує окремі картки й видаляє пункти карток-чеклістів, Done не чіпає). Теги: «＋ @» → `tagMenu` (тегнути/зняти будь-кого), «×» на чипі (`.chipw .chip-x`), людину з карткою не зняти. Зміни назви — один `pending` на пункт (`name:<id>`), ключ `background` = ключ `expect`. Опції, вимкнені в коді: foldDone, hoverTools, shortNames, tagButton (`window.__OPT` для прев'ю). Прев'ю: https://claude.ai/artifact/83VJDcmL3Fjvd9ruhSPAgg (збірка `/tmp/bundle.py`, не в репо). Тести: новий `test/run_edit.py`.
 
