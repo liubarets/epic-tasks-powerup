@@ -19,7 +19,8 @@
     setTimeout(grabFocus, 300); setTimeout(grabFocus, 1000);
   }
   var ui = { mine: false, hideDone: false, busy: {}, error: null, menu: null, jobs: [], inflight: 0, want: {}, showDone: {},
-    edit: null, editText: '', adding: null, addText: '', confirmDel: null, focus: null, adds: [] };
+    edit: null, editText: '', adding: null, addText: '', confirmDel: null, focus: null, adds: [],
+    addParent: null, stepify: null, groupOpen: {}, editGroup: null };
   // Look options being tried out (the preview page switches them on; the release decides the defaults):
   //   labelsInMenu — the epic's labels for new cards live in the "＋ Cards" menus, not above the list
   //   foldDone     — done items fold into a "✓ N done" line at the bottom of their checklist; 100% done checklists fold
@@ -27,9 +28,16 @@
   //   shortNames   — chips show the person's name ("Olena S."), the @login goes to the tooltip
   //   autoRefresh  — no ⟳ button: the list refreshes itself (when the mouse comes back, the tab shows again, every minute)
   //   tagButton    — no "＋ Me": "＋ @" (tag anyone, me included) is the only one
-  var OPT = { labelsInMenu: true, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: true, tagButton: false };   // 1 and 5 chosen on 07.12
-  Object.keys(window.__OPT || {}).forEach(function (k) { OPT[k] = !!window.__OPT[k]; });
-  Object.keys(OPT).forEach(function (k) { if (OPT[k]) document.documentElement.classList.add('opt-' + k.toLowerCase()); });
+  //   rowMode      — how a row's buttons show on hover, without moving anything: 'reserve' (they keep their place,
+  //                  invisible until hover), 'bar' (＋ Me / ＋ @ / × float on the row's right; a click on a person opens
+  //                  "Create TO DO card / Remove tag"), 'plus' (a quiet "＋" on a person without a card; the rest floats)
+  //   steps        — items written "Task: - step" show as one task with its steps under it: 'off', 'tree' (Excel-like
+  //                  outline: [−] in the margin, steps indented on a guide line), 'accordion' (the task is one row with
+  //                  "1/3 ▸"; steps open under it), 'band' (the task is a small header band, steps numbered under it)
+  var OPT = { labelsInMenu: true, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: true, tagButton: false, rowMode: 'now', steps: 'off' };   // 1 and 5 chosen on 07.12
+  Object.keys(window.__OPT || {}).forEach(function (k) { OPT[k] = typeof OPT[k] === 'string' ? String(window.__OPT[k]) : !!window.__OPT[k]; });
+  Object.keys(OPT).forEach(function (k) { if (OPT[k] === true) document.documentElement.classList.add('opt-' + k.toLowerCase()); });
+  document.documentElement.classList.add('rm-' + OPT.rowMode, 'st-' + OPT.steps);
   var data = null;
 
   // ---- Changes made here, shown at once and kept on screen until Trello has them ----
@@ -147,6 +155,24 @@
   // ---- Editing the epic's checklists here: add, edit, delete an item; tag people ----
   var MENTION = /(^|[\s(,;])@([A-Za-z0-9_]{2,})/g;   // the same rule as Core's MENTION_RE
   function mentionsOf(name) { var o = [], m; MENTION.lastIndex = 0; while ((m = MENTION.exec(name))) o.push(m[2]); return o; }
+  // "Task: - step" → { parent: 'Task', step: 'step' } (the priority emoji and @tags belong to the step)
+  var STEP = /^(.+?):\s+-\s+(.+)$/;
+  function splitStep(name) {
+    if (OPT.steps === 'off') return null;
+    var m = STEP.exec(Core.withPriority(String(name || ''), 0));
+    return m ? { parent: m[1].trim(), step: m[2] } : null;
+  }
+  // Rename a task: every one of its steps gets the new "Task: - " in front
+  function renameGroup(clId, oldParent, newParent) {
+    newParent = String(newParent || '').replace(/\s+/g, ' ').replace(/:\s*$/, '').trim();
+    var c = data.checklists.filter(function (x) { return x.id === clId; })[0];
+    if (!c || !newParent || newParent === oldParent) return;
+    c.checkItems.forEach(function (i) {
+      var sp = splitStep(i.name);
+      if (!sp || sp.parent !== oldParent) return;
+      putName(i.id, '', Core.withPriority(newParent + ': - ' + sp.step, Core.parsePriority(i.name)));
+    });
+  }
   function putName(itemId, key, newName) {
     // One pending name per item: a newer change replaces the older one (each holds the whole new name).
     key = 'name:' + itemId;
@@ -182,6 +208,8 @@
     if (!f || !text) return Promise.resolve();
     var level = Core.parsePriority(f.item.name), typed = mentionsOf(text);
     var keep = mentionsOf(f.item.name).filter(function (u) { return typed.indexOf(u) === -1; });
+    var sp = splitStep(f.item.name);
+    if (sp && !STEP.test(Core.withPriority(text, 0))) text = sp.parent + ': - ' + Core.withPriority(text, 0);   // a step keeps its task
     var newName = Core.withPriority(Core.withPriority(text, 0) + (keep.length ? ' @' + keep.join(' @') : ''), level);
     if (newName === f.item.name) return Promise.resolve();
     return putName(itemId, 'edit:' + itemId, newName);
@@ -190,15 +218,16 @@
   // drawn from ui.adds, not put into data, so no action (＋ To do, ＋ Cards, sorting, editing) can reach an item that
   // has no Trello id yet. It is done when the checklist has a new item (an id not there before) with that name.
   var tmpSeq = 0;
-  function addItem(clId, text) {
+  function addItem(clId, text, pos) {
     var name = String(text || '').replace(/\s+/g, ' ').trim();
     if (!name) return Promise.resolve();
     var c = data.checklists.filter(function (x) { return x.id === clId; })[0];
     if (!c) return Promise.resolve();
-    var add = { tmp: 'tmp' + (++tmpSeq), cl: clId, name: name, at: Date.now(), known: c.checkItems.map(function (i) { return i.id; }) };
+    var sp0 = splitStep(name);
+    var add = { tmp: 'tmp' + (++tmpSeq), cl: clId, name: name, at: Date.now(), known: c.checkItems.map(function (i) { return i.id; }), parent: sp0 ? sp0.parent : null };
     ui.adds.push(add);
     render();
-    return background('add:' + add.tmp, runOps([{ method: 'POST', path: '/checklists/' + clId + '/checkItems', params: { name: name, pos: 'bottom' } }])
+    return background('add:' + add.tmp, runOps([{ method: 'POST', path: '/checklists/' + clId + '/checkItems', params: { name: name, pos: pos || 'bottom' } }])
       .catch(function (e) { add.failed = true; throw e; }));
   }
   function addsDone() {
@@ -211,11 +240,11 @@
       return !got;
     });
   }
-  function addingHtml(cl) {
-    return ui.adds.filter(function (a) { return a.cl === cl.id; }).map(function (a) {
-      var p = Core.byLevel(Core.parsePriority(a.name));
-      return '<li class="item pending" data-key="it-' + esc(a.tmp) + '" aria-busy="true"><span class="pbtn ph">' + (p ? p.emoji : '—') + '</span>' +
-        '<div class="body"><div class="title">' + esc(Core.cleanTitle(a.name)) + '</div><div class="chips">' +
+  function addingHtml(cl, parent) {
+    return ui.adds.filter(function (a) { return a.cl === cl.id && (parent ? a.parent === parent : !a.parent); }).map(function (a) {
+      var p = Core.byLevel(Core.parsePriority(a.name)), sp = parent ? splitStep(a.name) : null;
+      return '<li class="item pending' + (sp ? ' step' : '') + '" data-key="it-' + esc(a.tmp) + '" aria-busy="true"><span class="pbtn ph">' + (p ? p.emoji : '—') + '</span>' +
+        '<div class="body"><div class="title">' + esc(Core.cleanTitle(sp ? sp.step : a.name)) + '</div><div class="chips">' +
         mentionsOf(a.name).map(function (u) { return '<span class="chip">@' + esc(u) + '</span>'; }).join('') + '</div></div></li>';
     }).join('');
   }
@@ -263,7 +292,99 @@
     if (!f) return;
     ui.adding = null;
     ui.edit = itemId; ui.editText = Core.withPriority(f.item.name.replace(MENTION, '$1').replace(/\s{2,}/g, ' ').trim(), 0); ui.focus = 'edit';
+    var sp = splitStep(ui.editText);
+    if (sp) ui.editText = sp.step;
     render();
+  }
+  // ---- Drag an item to another place (in its checklist or into another one), as in Trello's own checklists ----
+  function moveItem(itemId, toClId, beforeId) {
+    var f = Todo.findItem(data, itemId), to = data.checklists.filter(function (c) { return c.id === toClId; })[0];
+    if (!f || !to || itemId === beforeId) return;
+    var rest = to.checkItems.filter(function (i) { return i.id !== itemId; });
+    var k = beforeId ? rest.map(function (i) { return i.id; }).indexOf(beforeId) : rest.length;
+    if (k === -1) k = rest.length;
+    var prev = rest[k - 1], next = rest[k];
+    var pos = next ? (prev ? (prev.pos + next.pos) / 2 : next.pos / 2) : (prev ? prev.pos + 1024 : 1024);
+    expect('move:' + itemId, function (d) {
+      var g = Todo.findItem(d, itemId), t2 = d.checklists.filter(function (c) { return c.id === toClId; })[0];
+      if (!g || !t2) return true;
+      var there = g.checklist.id === toClId && Math.abs(g.item.pos - pos) < 0.001;
+      g.checklist.checkItems = g.checklist.checkItems.filter(function (i) { return i !== g.item; });
+      g.item.pos = pos;
+      var r2 = t2.checkItems.filter(function (i) { return i.id !== itemId; });
+      var at = beforeId ? r2.map(function (i) { return i.id; }).indexOf(beforeId) : r2.length;
+      r2.splice(at === -1 ? r2.length : at, 0, g.item);
+      t2.checkItems = r2;
+      return there;
+    });
+    render();
+    var params = { pos: pos };
+    if (f.checklist.id !== toClId) params.idChecklist = toClId;
+    background('move:' + itemId, runOps([{ method: 'PUT', path: '/cards/' + data.card.id + '/checkItem/' + itemId, params: params }]));
+  }
+  var drag = null, swallowClick = false;
+  root.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0 || ui.edit || ui.editGroup) return;
+    var li = e.target.closest('li.item');
+    if (!li || li.classList.contains('pending') || li.classList.contains('confirm-del') || e.target.closest('button, textarea, a, input')) return;
+    var id = (li.getAttribute('data-key') || '').replace(/^it-/, '');
+    if (!id || !Todo.findItem(data, id)) return;
+    drag = { id: id, li: li, x: e.clientX, y: e.clientY, on: false };
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    if (!drag.on) {
+      if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 6) return;
+      drag.on = true;
+      var r = drag.li.getBoundingClientRect();
+      drag.dy = drag.y - r.top;
+      drag.ghost = drag.li.cloneNode(true);
+      drag.ghost.className += ' drag-ghost';
+      drag.ghost.style.width = r.width + 'px';
+      document.body.appendChild(drag.ghost);
+      drag.li.classList.add('drag-src');
+      drag.line = document.createElement('div'); drag.line.className = 'drop-line'; root.appendChild(drag.line);
+      document.documentElement.classList.add('dragging');
+      if (window.getSelection) try { window.getSelection().removeAllRanges(); } catch (x) {}
+    }
+    e.preventDefault();
+    drag.ghost.style.transform = 'translate(' + (e.clientX - drag.x + drag.li.getBoundingClientRect().left) + 'px,' + (e.clientY - drag.dy) + 'px)';
+    // where it would land: before the first row whose middle is below the pointer, in the checklist under the pointer
+    var secs = [].slice.call(root.querySelectorAll('section.cl'));
+    var sec = secs.filter(function (s2) { var b = s2.getBoundingClientRect(); return e.clientY >= b.top && e.clientY <= b.bottom; })[0] ||
+      secs.reduce(function (best, s2) { var b = s2.getBoundingClientRect(), dd = Math.min(Math.abs(e.clientY - b.top), Math.abs(e.clientY - b.bottom)); return !best || dd < best.d ? { s: s2, d: dd } : best; }, null).s;
+    if (!sec || sec.classList.contains('folded')) { drag.target = null; drag.line.style.display = 'none'; return; }
+    var rows = [].slice.call(sec.querySelectorAll('ul > li.item:not(.pending):not(.drag-src)'));
+    var before = rows.filter(function (r2) { var b = r2.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; })[0];
+    var rr = root.getBoundingClientRect(), y;
+    if (before) y = before.getBoundingClientRect().top;
+    else { var last = rows[rows.length - 1]; y = last ? last.getBoundingClientRect().bottom : sec.querySelector('.cl-head').getBoundingClientRect().bottom + 4; }
+    drag.target = { cl: sec.getAttribute('data-cl'), before: before ? before.getAttribute('data-key').replace(/^it-/, '') : null };
+    drag.line.style.display = 'block';
+    drag.line.style.top = (y - rr.top - 1) + 'px';
+    // the wide window scrolls itself: near its top or bottom edge, scroll
+    if (WIDE) { if (e.clientY < 60) window.scrollBy(0, -12); else if (e.clientY > window.innerHeight - 40) window.scrollBy(0, 12); }
+  }, { passive: false });
+  function endDrag(drop) {
+    if (!drag) return;
+    var d0 = drag; drag = null;
+    if (!d0.on) return;
+    swallowClick = true; setTimeout(function () { swallowClick = false; }, 0);
+    d0.ghost.remove(); d0.line.remove(); d0.li.classList.remove('drag-src');
+    document.documentElement.classList.remove('dragging');
+    if (drop && d0.target) moveItem(d0.id, d0.target.cl, d0.target.before);
+  }
+  document.addEventListener('pointerup', function () { endDrag(true); });
+  document.addEventListener('pointercancel', function () { endDrag(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && drag) endDrag(false); });
+  root.addEventListener('click', function (e) { if (swallowClick) { e.stopPropagation(); e.preventDefault(); } }, true);
+  function makeTodo(tItem, tMember) {
+    var key = tItem + ':' + tMember;
+    if (ui.busy[key]) return;
+    ui.busy[key] = 1; render();
+    var freeKey = function () { delete ui.busy[key]; };
+    background('todo:' + key, Todo.addToTodo(t, data, tItem, tMember)
+      .then(freeKey, function (err) { freeKey(); throw err; }));
   }
   function sortChecklist(clId) {
     var cl = data.checklists.filter(function (c) { return c.id === clId; })[0];
@@ -306,7 +427,7 @@
     // TO DO card for it (the card would lose its item), nor for a chip that is there only because of a card.
     var tagged = mentionsOf(item.name).indexOf(a.username) !== -1;
     var hasCard = !a.unknown && !!Todo.linkInfo(data, item.id, a.id);
-    if (!tagged || hasCard || item.pending || ui.busy[item.id + ':' + a.id]) return chip.replace(/^<(span|button) /, '<$1 data-key="' + key + '" ');
+    if (!tagged || hasCard || item.pending || ui.busy[item.id + ':' + a.id] || OPT.rowMode === 'bar') return chip.replace(/^<(span|button) /, '<$1 data-key="' + key + '" ');
     return '<span class="chipw" data-key="' + key + '">' + chip +
       '<button type="button" class="chip-x" data-action="untag" data-item="' + esc(item.id) + '" data-user="' + esc(a.username) + '" aria-label="Remove @' + esc(a.username) + '" title="Remove @' + esc(a.username) + ' from this item">×</button></span>';
   }
@@ -350,6 +471,10 @@
         ' <span class="st"><i class="dot"></i>' + (kid ? '☰ ' : '') + label + (left ? ' ⚠' : '') + '</span></button>';
     }
     if (item.state === 'complete') return '<span class="' + cls + '">' + who + '</span>';
+    if (OPT.rowMode === 'bar') return '<button class="' + cls + ' add solo" data-action="chipmenu" data-item="' + esc(item.id) + '" data-member="' + esc(a.id) +
+      '" data-user="' + esc(a.username) + '" aria-haspopup="menu" title="@' + esc(a.username) + ': create a TO DO card, or remove the tag">' + who + '</button>';
+    if (OPT.rowMode === 'plus') return '<button class="' + cls + ' add plus" data-action="todo" data-item="' + esc(item.id) + '" data-member="' + esc(a.id) +
+      '" title="Create a TO DO card for @' + esc(a.username) + '">' + who + ' <span class="st">＋</span></button>';
     return '<button class="' + cls + ' add" data-action="todo" data-item="' + esc(item.id) + '" data-member="' + esc(a.id) +
       '" title="Create a TO DO card for @' + esc(a.username) + '">' + who + ' <span class="st">＋ To do</span></button>';
   }
@@ -398,7 +523,8 @@
     background('st:' + bkey, Todo.setStatus(t, data, itemId, memberId, st).then(free, function (err) { free(); delete ui.want[bkey]; throw err; }));
   }
 
-  function itemHtml(item) {
+  function itemHtml(item, step) {
+    if (typeof step !== 'string') step = null;
     // "×" was clicked: the row asks before the item is deleted.
     if (ui.confirmDel === item.id) {
       var dx = Todo.deleteItemOps(data, item), what = [];
@@ -420,6 +546,7 @@
     var level = Core.parsePriority(item.name);
 
     var chips = people.map(function (a) { return chipHtml(item, a); }).join('');
+    var floatActs = OPT.rowMode === 'bar' || OPT.rowMode === 'plus', chipsAll = chips;
     if (!OPT.tagButton && !mine && !done && data.me) {
       var bk = item.id + ':' + data.me.id;
       chips += ui.busy[bk] ? '<span class="chip busy">…</span>' :
@@ -428,15 +555,22 @@
     }
     var due = item.due ? '<span class="due' + (!done && new Date(item.due) < new Date() ? ' overdue' : '') + '">' + fmtDate(item.due) + '</span>' : '';
     // "＋ @" (a quiet ghost on the hovered row, like "＋ Me"): tag or untag people
+    if (OPT.steps !== 'off' && !step && !done && !item.pending)
+      chips += '<button type="button" class="chip ghost stepb" data-action="stepify" data-item="' + esc(item.id) + '" title="Split into steps: this item becomes a task with steps under it">＋ Step</button>';
     if (!item.pending) chips += '<button type="button" class="chip ghost tag" data-action="tagmenu" data-item="' + esc(item.id) + '" aria-haspopup="menu" title="Tag people (or untag)">＋ @</button>';
     var delBtn = item.pending ? '' : '<button type="button" class="row-del" data-action="askdel" data-item="' + esc(item.id) + '" aria-label="Delete item" title="Delete item">×</button>';
+    // 'bar' / 'plus': "＋ Me", "＋ @" and "×" float on the row's right (over it, like Trello's own hover buttons)
+    if (floatActs && !item.pending) {
+      delBtn = '<div class="row-acts">' + chips.slice(chipsAll.length) + delBtn + '</div>';
+      chips = chipsAll;
+    }
     var title = ui.edit === item.id
       ? '<div class="edit"><textarea class="edit-in" rows="1" data-item="' + esc(item.id) + '" aria-label="Item text">' + esc(ui.editText) + '</textarea>' +
         '<div class="edit-bar"><button type="button" class="my-btn save" data-action="editsave" data-item="' + esc(item.id) + '">Save</button>' +
         '<button type="button" class="link" data-action="editcancel">Cancel</button><span class="edit-hint">Enter to save · Esc to cancel</span></div></div>'
-      : '<div class="title" data-action="edit" data-item="' + esc(item.id) + '" title="Click to edit">' + esc(Core.cleanTitle(item.name)) + due + '</div>';
+      : '<div class="title" data-action="edit" data-item="' + esc(item.id) + '" title="Click to edit">' + esc(Core.cleanTitle(step || item.name)) + due + '</div>';
 
-    return '<li class="item' + (done ? ' done' : '') + (item.pending ? ' pending' : '') + (ui.edit === item.id ? ' editing' : '') + '" data-key="it-' + esc(item.id) + '">' +
+    return '<li class="item' + (step ? ' step' : '') + (done ? ' done' : '') + (item.pending ? ' pending' : '') + (ui.edit === item.id ? ' editing' : '') + '" data-key="it-' + esc(item.id) + '">' +
       prioBtn('prio', 'data-item="' + esc(item.id) + '"', level) +
       '<div class="body">' + title +
       (ui.edit === item.id ? '' : '<div class="chips">' + chips + '</div>') + '</div>' + (ui.edit === item.id ? '' : delBtn) + '</li>';
@@ -731,7 +865,7 @@
       rows = openIt.map(itemHtml).join('') + (doneIt.length && !ui.mine ?
         '<li class="done-row" data-key="dr-' + esc(cl.id) + '"><button type="button" class="link done-tg" data-action="showdone" data-cl="' + esc(cl.id) + '" aria-expanded="' + showD + '">' +
         '✓ ' + doneIt.length + ' done <span class="dchev">' + (showD ? '▾' : '▸') + '</span></button></li>' + (showD ? doneIt.map(itemHtml).join('') : '') : '');
-    } else rows = cl.checkItems.map(itemHtml).join('');
+    } else rows = rowsHtml(cl, cl.checkItems);
     if (!rows && (ui.mine || ui.hideDone)) return '';
     var pct = total ? Math.round(done / total * 100) : 0;
     return '<section class="cl" data-cl="' + esc(cl.id) + '"><div class="cl-head">' +
@@ -748,9 +882,57 @@
       '</div>' + myMenuHtml(cl) + '<ul>' + rows + addingHtml(cl) + (ui.mine ? '' : addRowHtml(cl)) + '</ul></section>';
   }
 
+  // ---- Tasks with steps ("Task: - step" items drawn as one task, its steps under it) ----
+  function rowsHtml(cl, items) {
+    if (OPT.steps === 'off') return items.map(function (i) { return itemHtml(i); }).join('');
+    var seen = {}, out = '';
+    items.forEach(function (it) {
+      var sp = splitStep(it.name);
+      if (!sp) { out += itemHtml(it) + (ui.stepify === it.id ? addStepRowHtml(cl, Core.cleanTitle(it.name), true) : ''); return; }
+      if (seen[sp.parent]) return;
+      seen[sp.parent] = 1;
+      out += groupHtml(cl, sp.parent, items.filter(function (i) { var s2 = splitStep(i.name); return s2 && s2.parent === sp.parent; }));
+    });
+    return out;
+  }
+  function groupHtml(cl, parent, steps) {
+    var key = cl.id + '|' + parent, look = OPT.steps;
+    var n = steps.length, done = steps.filter(function (i) { return i.state === 'complete'; }).length, all = done === n;
+    var open = ui.groupOpen[key] != null ? ui.groupOpen[key] : look !== 'accordion';
+    var rowsIn = steps.map(function (i) { return itemHtml(i, splitStep(i.name).step); }).join('');
+    if (!rowsIn && (ui.mine || ui.hideDone)) return '';
+    // people on the open steps, for the folded task (accordion)
+    var who = [];
+    steps.forEach(function (i) { if (i.state !== 'complete') Core.allAssignees(i, data.board.members, data.alive).forEach(function (a) { if (who.indexOf(a.username) === -1) who.push(a.username); }); });
+    var title = ui.editGroup === key
+      ? '<div class="edit"><textarea class="edit-in" rows="1" aria-label="Task name">' + esc(ui.editText) + '</textarea>' +
+        '<div class="edit-bar"><button type="button" class="my-btn save" data-action="editsave">Save</button><button type="button" class="link" data-action="editcancel">Cancel</button>' +
+        '<span class="edit-hint">Renames the task in all its steps</span></div></div>'
+      : '<span class="grp-t" data-action="grpedit" data-g="' + esc(key) + '" title="Click to rename the task (all its steps)">' + esc(parent) + '</span>';
+    var head = '<li class="grp' + (all ? ' done' : '') + (open ? ' open' : '') + '" data-key="g-' + esc(key) + '">' +
+      '<button type="button" class="grp-tg" data-action="grptoggle" data-g="' + esc(key) + '" aria-expanded="' + open + '" title="' + (open ? 'Fold the steps' : 'Show the steps') + '">' +
+      (look === 'tree' ? (open ? '−' : '+') : (open ? '▾' : '▸')) + '</button>' +
+      '<span class="grp-ic">' + (all ? '✓' : '') + '</span>' + title +
+      (ui.editGroup === key ? '' : '<span class="grp-prog' + (all ? ' all' : '') + '">' + done + '/' + n + '</span>' +
+        (!open && who.length ? '<span class="grp-who">' + who.map(function (u) { return '@' + esc(u); }).join(' ') + '</span>' : '')) + '</li>';
+    if (!open) return head;
+    return head + rowsIn + addingHtml(cl, parent) + (ui.mine ? '' : addStepRowHtml(cl, parent, false));
+  }
+  // "＋ Add a step" under a task (or, for "＋ Step" on a plain item, the box for its first step)
+  function addStepRowHtml(cl, parent, first) {
+    if (ui.adding === cl.id && ui.addParent === parent) {
+      return '<li class="add-row step open" data-key="as-' + esc(cl.id + '|' + parent) + '"><div class="edit">' +
+        '<textarea class="add-in" rows="1" placeholder="' + (first ? 'First step… (the item becomes a task with steps)' : 'Add a step… (@name to tag someone)') + '" aria-label="New step">' + esc(ui.addText) + '</textarea>' +
+        '<div class="edit-bar"><button type="button" class="my-btn save" data-action="addsave">Add</button>' +
+        '<button type="button" class="link" data-action="addcancel">Cancel</button><span class="edit-hint">Enter to add · Esc to close</span></div></div></li>';
+    }
+    if (first) return '';
+    return '<li class="add-row step" data-key="as-' + esc(cl.id + '|' + parent) + '"><button type="button" class="link add-btn" data-action="stepadd" data-cl="' + esc(cl.id) + '" data-g="' + esc(parent) + '">＋ Add a step</button></li>';
+  }
+
   // "＋ Add an item" at the end of a checklist; a click turns it into a text box (Enter adds and keeps it open)
   function addRowHtml(cl) {
-    if (ui.adding !== cl.id) {
+    if (ui.adding !== cl.id || ui.addParent) {
       return '<li class="add-row" data-key="add-' + esc(cl.id) + '"><button type="button" class="link add-btn" data-action="addopen" data-cl="' + esc(cl.id) + '">＋ Add an item</button></li>';
     }
     return '<li class="add-row open" data-key="add-' + esc(cl.id) + '"><div class="edit">' +
@@ -855,6 +1037,7 @@
   // "＋ Me" that wrapped onto a line of its own would leave an empty line under the item (it's invisible until hover):
   // mark it, and CSS takes it out of the layout until the row is hovered.
   function loneGhosts() {
+    if (OPT.rowMode !== 'now') return;
     var gs = [].slice.call(root.querySelectorAll('.chip.ghost'));
     gs.forEach(function (g) { g.classList.remove('lone'); });
     gs.forEach(function (g) {
@@ -1025,16 +1208,26 @@
       if (window.getSelection && String(window.getSelection())) return;   // selecting text to copy is not a click to edit
       startEdit(el.getAttribute('data-item'));
     } else if (a === 'editsave') {
-      var es = ui.edit, et = ui.editText; ui.edit = null; render();
-      saveEdit(es, et);
+      finishEdit();
     } else if (a === 'editcancel') {
-      ui.edit = null; render();
+      ui.edit = null; ui.editGroup = null; render();
     } else if (a === 'addopen') {
-      ui.edit = null; ui.adding = el.getAttribute('data-cl'); ui.addText = ''; ui.focus = 'add'; render();
+      ui.edit = null; ui.adding = el.getAttribute('data-cl'); ui.addParent = null; ui.stepify = null; ui.addText = ''; ui.focus = 'add'; render();
     } else if (a === 'addsave') {
       submitAdd();
     } else if (a === 'addcancel') {
-      ui.adding = null; ui.addText = ''; render();
+      closeAdd(); render();
+    } else if (a === 'grptoggle') {
+      var gk = el.getAttribute('data-g'); ui.groupOpen[gk] = el.getAttribute('aria-expanded') !== 'true'; render();
+    } else if (a === 'grpedit') {
+      var gk2 = el.getAttribute('data-g');
+      ui.edit = null; ui.adding = null; ui.editGroup = gk2; ui.editText = gk2.slice(gk2.indexOf('|') + 1); ui.focus = 'edit'; render();
+    } else if (a === 'stepadd') {
+      ui.edit = null; ui.adding = el.getAttribute('data-cl'); ui.addParent = el.getAttribute('data-g'); ui.stepify = null; ui.addText = ''; ui.focus = 'add'; render();
+    } else if (a === 'stepify') {
+      var sf = Todo.findItem(data, el.getAttribute('data-item'));
+      if (!sf) return;
+      ui.edit = null; ui.adding = sf.checklist.id; ui.addParent = Core.cleanTitle(sf.item.name); ui.stepify = sf.item.id; ui.addText = ''; ui.focus = 'add'; render();
     } else if (a === 'showdone') {
       var sd = el.getAttribute('data-cl'); ui.showDone[sd] = !ui.showDone[sd]; render();
     } else if (a === 'settings') {
@@ -1043,13 +1236,13 @@
       t.showCard(el.getAttribute('data-card'));
     } else if (a === 'todo') {
       // Read before render(): a redraw may reuse this button for something else.
-      var tItem = el.getAttribute('data-item'), tMember = el.getAttribute('data-member');
-      var key = tItem + ':' + tMember;
-      if (ui.busy[key]) return;
-      ui.busy[key] = 1; render();
-      var freeKey = function () { delete ui.busy[key]; };
-      background('todo:' + key, Todo.addToTodo(t, data, tItem, tMember)
-        .then(freeKey, function (err) { freeKey(); throw err; }));
+      makeTodo(el.getAttribute('data-item'), el.getAttribute('data-member'));
+    } else if (a === 'chipmenu') {
+      var cI = el.getAttribute('data-item'), cM = el.getAttribute('data-member'), cU = el.getAttribute('data-user');
+      var cF = Todo.findItem(data, cI), cTagged = cF && mentionsOf(cF.item.name).indexOf(cU) !== -1;
+      EpicDropdown.open(el, { title: '@' + cU, resize: resize, items: [
+        { text: 'Create TO DO card', onPick: function () { makeTodo(cI, cM); } }
+      ].concat(cTagged ? [{ sep: true }, { text: 'Remove tag', danger: true, onPick: function () { untagPerson(cI, cU); } }] : []) });
     } else if (a === 'status') {
       var si = el.getAttribute('data-item'), sm = el.getAttribute('data-member');
       if (ui.menu) {
@@ -1125,11 +1318,35 @@
     if (ui.menu && e.target.isConnected && !e.target.closest('.my-menu, .my-btn, .all-btn')) closeMenu();
   });
   // The text boxes (edit an item, add an item): their text lives in ui, so a redraw keeps it.
+  function closeAdd() { ui.adding = null; ui.addParent = null; ui.stepify = null; ui.addText = ''; }
+  function finishEdit() {
+    if (ui.editGroup) { var g = ui.editGroup, gt = ui.editText; ui.editGroup = null; render(); renameGroup(g.slice(0, g.indexOf('|')), g.slice(g.indexOf('|') + 1), gt); return; }
+    var es = ui.edit, et = ui.editText; ui.edit = null; render();
+    saveEdit(es, et);
+  }
   function submitAdd() {
-    var cl = ui.adding, txt = ui.addText;
-    if (!cl || !txt.trim()) return;
+    var cl = ui.adding, txt = ui.addText.replace(/\s+/g, ' ').trim();
+    if (!cl || !txt) return;
     ui.addText = ''; ui.focus = 'add';
-    addItem(cl, txt);
+    if (!ui.addParent) { addItem(cl, txt); return; }
+    var parent = ui.addParent, lvl = Core.parsePriority(txt), stepTxt = Core.withPriority(txt, 0);
+    if (ui.stepify) {
+      // "＋ Step" on a plain item: the item itself becomes the first step (keeps its people, priority and cards)
+      var f = Todo.findItem(data, ui.stepify);
+      ui.stepify = null;
+      if (!f) return;
+      var keep = mentionsOf(f.item.name).filter(function (u) { return mentionsOf(stepTxt).indexOf(u) === -1; });
+      putName(f.item.id, '', Core.withPriority(parent + ': - ' + stepTxt + (keep.length ? ' @' + keep.join(' @') : ''), lvl || Core.parsePriority(f.item.name)));
+      render();
+      return;
+    }
+    // a new step goes right after the task's last step (also in Trello's own list)
+    var c = data.checklists.filter(function (x) { return x.id === cl; })[0];
+    var its = (c ? c.checkItems : []).slice().sort(function (x, y) { return x.pos - y.pos; });
+    var lastI = -1;
+    its.forEach(function (i, k) { var sp = splitStep(i.name); if (sp && sp.parent === parent) lastI = k; });
+    var pos = lastI === -1 ? 'bottom' : its[lastI + 1] ? (its[lastI].pos + its[lastI + 1].pos) / 2 : its[lastI].pos + 1024;
+    addItem(cl, Core.withPriority(parent + ': - ' + stepTxt, lvl), pos);
   }
   function grow(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
   root.addEventListener('input', function (e) {
@@ -1139,12 +1356,11 @@
   root.addEventListener('keydown', function (e) {
     var ed = e.target.classList.contains('edit-in'), ad = e.target.classList.contains('add-in');
     if (!ed && !ad) return;
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (ed) ui.edit = null; else { ui.adding = null; ui.addText = ''; } render(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (ed) { ui.edit = null; ui.editGroup = null; } else closeAdd(); render(); return; }
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       if (ad) { submitAdd(); return; }
-      var es = ui.edit, et = ui.editText; ui.edit = null; render();
-      saveEdit(es, et);
+      finishEdit();
     }
   });
   document.addEventListener('keydown', function (e) {

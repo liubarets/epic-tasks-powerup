@@ -35,6 +35,7 @@
   --line-soft: #ebecf0;
   --chip-bg: rgba(5,21,36,.06);   /* Trello's mention pill: see-through, so it stays visible on a hovered row */
   --row-hover: rgba(5,21,36,.06);
+  --row-hover-solid: #f0f1f2;   /* the same on white, solid (under the floating row buttons) */
   --hover: rgba(9,30,66,.06);
   --hover-strong: rgba(9,30,66,.14);
   --focus: #388bff;
@@ -57,6 +58,7 @@ html[data-color-mode="dark"] {
   --line-soft: rgba(166,197,226,.10);
   --chip-bg: rgba(161,189,217,.10);
   --row-hover: rgba(161,189,217,.08);
+  --row-hover-solid: #2c3237;
   --bg-soft: rgba(161,189,217,.08);
   --bg-subtle: rgba(161,189,217,.08);
   --surface: #22272b;
@@ -683,3 +685,74 @@ button.chip-x:hover { background: var(--danger, #c9372c); }
 button.chip-x { width: 18px; height: 18px; line-height: 18px; top: -7px; right: -7px; }
 button.chip-x::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; }
 .cl-head button.my-btn.quiet { color: var(--muted); }
+
+/* ---- Row modes (OPT.rowMode): buttons show on hover without moving anything ---- */
+/* reserve: hidden buttons keep their place */
+@media (hover: hover) {
+  html.rm-reserve .item .chip.add .st { display: inline-flex !important; visibility: hidden; }
+  html.rm-reserve .item:hover .chip.add .st, html.rm-reserve .item:focus-within .chip.add .st { visibility: visible; }
+}
+/* bar / plus: "＋ Me", "＋ @", "×" float on the row's right */
+html.rm-bar .cl ul .item, html.rm-plus .cl ul .item { padding-right: 8px; }
+.row-acts { position: absolute; top: 4px; right: 4px; display: flex; align-items: center; gap: 4px; padding: 2px 2px 2px 18px;
+  border-radius: 10px; background: linear-gradient(to right, transparent, var(--row-hover-solid) 16px); }
+.row-acts .chip.ghost { opacity: 1 !important; border-style: solid; border-color: var(--line); background: var(--surface); }
+.row-acts .chip.ghost:hover { border-color: var(--blue); color: var(--blue-text); }
+.row-acts button.row-del { position: static; }
+@media (hover: hover) {
+  .item .row-acts { opacity: 0; pointer-events: none; }
+  .item:hover .row-acts, .item:focus-within .row-acts { opacity: 1; pointer-events: auto; }
+}
+/* bar: a person without a card is a plain pill; a click opens its menu */
+.chip.add.solo { padding-right: 9px; }
+.chip.add.solo:hover { box-shadow: inset 0 0 0 1px var(--blue); }
+/* plus: a quiet "＋" always there; blue under the mouse */
+html.rm-plus .item .chip.add.plus .st { display: inline-flex !important; color: var(--muted); font-weight: 600; padding: 0 2px 0 0; }
+html.rm-plus .chip.add.plus:hover .st { color: var(--blue-text); }
+
+/* ---- Tasks with steps (OPT.steps) ---- */
+.cl ul .grp { list-style: none; position: relative; display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 8px; border-radius: 12px; }
+.grp .grp-tg { flex: none; width: 20px; height: 20px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 11px; line-height: 20px; cursor: pointer; border-radius: 4px; }
+.grp .grp-tg:hover { background: var(--chip-bg); color: var(--text); }
+.grp .grp-ic { flex: none; width: 14px; color: var(--green); font-weight: 700; }
+.grp .grp-t { font-weight: 600; cursor: text; min-width: 0; }
+.grp.done .grp-t { text-decoration: line-through; color: var(--muted); }
+.grp .grp-prog { flex: none; font-size: 12px; color: var(--muted); padding: 0 6px; border-radius: 9px; background: var(--chip-bg); line-height: 18px; }
+.grp .grp-prog.all { background: #dcfff1; color: #216e4e; }
+html[data-color-mode="dark"] .grp .grp-prog.all { background: #143e2e; color: #9fe3c2; }
+.grp .grp-who { font-size: 12px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grp .edit { flex: 1; }
+.cl ul .add-row.step { padding-left: 76px; }
+
+/* tree: Excel-like outline — [−] box in the margin, steps indented on a guide line */
+html.st-tree .grp .grp-tg { width: 16px; height: 16px; line-height: 14px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); font-size: 13px; font-weight: 600; color: var(--subtle); margin-left: 10px; margin-right: 14px; }
+html.st-tree .grp .grp-ic { display: none; }
+html.st-tree .cl ul .item.step, html.st-tree .cl ul .add-row.step { margin-left: 26px; position: relative; }
+html.st-tree .cl ul .item.step::before, html.st-tree .cl ul .add-row.step::before { content: ''; position: absolute; left: -8px; top: 0; bottom: 0; border-left: 1px solid var(--line); }
+html.st-tree .cl ul .add-row.step::before { bottom: 50%; }
+html.st-tree .cl ul .add-row.step { padding-left: 50px; }
+
+/* accordion: the task is one row with "1/3 ▸"; steps open under it, in a light box */
+html.st-accordion .grp .grp-tg { order: 9; margin-left: auto; }
+html.st-accordion .grp .grp-ic { width: 36px; text-align: center; }
+html.st-accordion .grp .grp-t { font-weight: 400; }
+html.st-accordion .grp.open { background: var(--row-hover); border-radius: 12px 12px 0 0; }
+html.st-accordion .cl ul .item.step, html.st-accordion .cl ul .add-row.step { margin-left: 0; background: var(--row-hover); border-radius: 0; padding-left: 36px; }
+html.st-accordion .cl ul .add-row.step { border-radius: 0 0 12px 12px; padding-left: 80px; margin-bottom: 4px; }
+
+/* band: the task is a small header band; steps numbered under it */
+html.st-band .grp { background: var(--bg-soft); border-radius: 6px; margin-top: 4px; counter-reset: step; }
+html.st-band .grp .grp-tg { margin-left: 8px; }
+html.st-band .grp .grp-ic { display: none; }
+html.st-band .cl ul .item.step { counter-increment: step; }
+html.st-band .cl ul .item.step .title::before { content: counter(step) ". "; color: var(--muted); }
+
+/* ---- Dragging an item ---- */
+.cl ul .item:not(.pending):not(.confirm-del) { cursor: grab; }
+.cl ul .item .title[data-action="edit"] { cursor: text; }
+html.dragging, html.dragging * { cursor: grabbing !important; user-select: none; }
+.item.drag-src { opacity: .35; }
+.drag-ghost { position: fixed !important; left: 0; top: 0; z-index: 100; pointer-events: none; list-style: none; background: var(--surface);
+  border-radius: 12px; box-shadow: 0 8px 16px rgba(9,30,66,.25), 0 0 1px rgba(9,30,66,.31); transform-origin: 0 0; opacity: .97; rotate: 1.5deg; }
+.drop-line { position: absolute; left: 8px; right: 8px; height: 2px; border-radius: 2px; background: var(--blue); z-index: 40; pointer-events: none; display: none; }
+.drop-line::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
