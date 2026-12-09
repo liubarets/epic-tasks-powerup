@@ -350,6 +350,7 @@
     popup: function (o) { S.popups.push(o.url || o.title); window.__lastPopup = o; return Promise.resolve(); },
     boardBar: function (o) { S.bars = (S.bars || []).concat([o.url]); window.__lastBar = o; return Promise.resolve(); },
     modal: function (o) { S.modals = (S.modals || []).concat([o.url]); window.__lastModal = o; return Promise.resolve(); },
+    hideCard: function () { S.cardHidden = (S.cardHidden || 0) + 1; return Promise.resolve(); },
     closeModal: function () { S.modalClosed = (S.modalClosed || 0) + 1; return Promise.resolve(); },
     closeBoardBar: function () { S.barClosed = (S.barClosed || 0) + 1; return Promise.resolve(); },
     alert: function (o) { S.alerts.push(o.message); return Promise.resolve(); },

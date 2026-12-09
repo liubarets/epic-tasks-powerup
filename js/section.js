@@ -1091,7 +1091,9 @@
       // Trello's usual window width, as tall as the browser window allows: the page inside scrolls (not Trello's
       // window around it), so the checklists' headers can stay at the top. outerHeight is the browser window's (also
       // inside this frame) but includes the browser's toolbars; the wide window measures that once and remembers it.
-      t.modal({ url: './section.html?wide=1', title: data.card.name, fullscreen: false, height: wideHeight(), accentColor: '#f1f2f4' });
+      // Closing the wide window (its ×) closes the epic too: back to the board in one click.
+      t.modal({ url: './section.html?wide=1', title: data.card.name, fullscreen: false, height: wideHeight(), accentColor: '#f1f2f4',
+        callback: function () { try { t.hideCard(); } catch (e) { /* not in this Trello */ } } });
       // The window covers ⤢ while the mouse is still on it, so the card never hears the mouse leave and keeps ⤢ dark
       // (:hover): switch the hover look off until the mouse moves over the card again.
       root.classList.add('nohover');
