@@ -863,6 +863,9 @@
     });
   }
   window.addEventListener('resize', function () { if (root.firstChild) loneGhosts(); });
+  // The wide window going away (its ×, Esc, a click beside it) closes the epic too. The opener's modal callback does
+  // the same; this is the backup for a Trello that doesn't call it (callbacks of modals opened from a card's section).
+  if (WIDE) window.addEventListener('pagehide', function () { try { t.hideCard(); } catch (e) { /* not in this Trello */ } });
 
   // ---- The wide window's height ----
   // Trello puts its window 48 px from the top of the page, with a 32 px title bar; we leave GAP px under it.
