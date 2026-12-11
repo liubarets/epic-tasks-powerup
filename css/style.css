@@ -869,3 +869,44 @@ html.rm-plus.pm-tint .item .chip.add.plus .st { display: inline-flex !important;
   background: linear-gradient(to right, transparent, var(--me-bg) 9px); opacity: 0; transition: opacity .12s; pointer-events: none; }
 html.rm-plus.pm-tint .item .chip.add.plus:hover { background: var(--me-bg); color: var(--me-text); box-shadow: inset 0 0 0 1px var(--blue); }
 html.rm-plus.pm-tint .item .chip.add.plus:hover .st { opacity: 1; }
+/* ---- Trello-styled "+ To do" on a person without a card (plusMode roll / wipe / solid / subtle) ---- */
+.chip.add.plus .tl { display: none; }
+html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus { position: relative; overflow: hidden;
+  transition: background-color .16s cubic-bezier(.2,0,0,1), color .16s, box-shadow .16s; }
+html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus .st { display: none !important; }
+html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus .tl {
+  display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; gap: 5px; border-radius: inherit;
+  font-size: 13px; font-weight: 500; letter-spacing: .1px; white-space: nowrap; pointer-events: none; }
+html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus .tl svg { flex: none; }
+html.rm-plus .item .chip.add.plus.tl-narrow .tl-t { display: none; }
+html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus .whop { transition: opacity .16s, transform .16s cubic-bezier(.2,0,0,1); }
+html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+/* roll: the name rolls up and out, "+ To do" rolls in from below, on Trello's soft selected blue */
+html.rm-plus.pm-roll .item .chip.add.plus .tl { color: var(--blue-text); opacity: 0; transform: translateY(100%);
+  transition: opacity .16s, transform .16s cubic-bezier(.2,0,0,1); }
+html.rm-plus.pm-roll .item .chip.add.plus:hover { background: var(--me-bg); }
+html.rm-plus.pm-roll .item .chip.add.plus:hover .whop { opacity: 0; transform: translateY(-100%); }
+html.rm-plus.pm-roll .item .chip.add.plus:hover .tl { opacity: 1; transform: none; }
+/* wipe: soft blue sweeps in from the left and brings the label with it */
+html.rm-plus.pm-wipe .item .chip.add.plus .tl { color: var(--blue-text); background: var(--me-bg); clip-path: inset(0 100% 0 0 round 11px);
+  transition: clip-path .22s cubic-bezier(.2,0,0,1); }
+html.rm-plus.pm-wipe .item .chip.add.plus:hover .tl { clip-path: inset(0 0 0 0 round 11px); }
+/* solid: Trello's primary blue button */
+html.rm-plus.pm-solid .item .chip.add.plus .tl { color: #fff; opacity: 0; transform: scale(.92); transition: opacity .14s, transform .16s cubic-bezier(.2,0,0,1); }
+html.rm-plus.pm-solid .item .chip.add.plus:hover { background: var(--blue, #0c66e4); box-shadow: 0 1px 1px #091e4240; }
+html.rm-plus.pm-solid .item .chip.add.plus:hover .whop { opacity: 0; }
+html.rm-plus.pm-solid .item .chip.add.plus:hover .tl { opacity: 1; transform: none; }
+html.rm-plus.pm-solid .item .chip.add.plus:active { background: #0055cc; }
+/* subtle: Trello's grey "Add a card" button */
+html.rm-plus.pm-subtle .item .chip.add.plus .tl { color: var(--text); opacity: 0; transition: opacity .14s; }
+html.rm-plus.pm-subtle .item .chip.add.plus:hover { background: #091e4224; }
+html.rm-plus.pm-subtle .item .chip.add.plus:hover .whop { opacity: 0; }
+html.rm-plus.pm-subtle .item .chip.add.plus:hover .tl { opacity: 1; }
+html[data-color-mode="dark"].rm-plus.pm-subtle .item .chip.add.plus:hover { background: #a1bdd93d; }
+@media (prefers-reduced-motion: reduce) {
+  html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus .tl,
+  html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus .whop { transition: none; }
+}
+html.rm-plus .item .chip.add.plus .whop { display: inline-block; }
+html[data-color-mode="dark"].rm-plus.pm-solid .item .chip.add.plus:hover { background: #579dff; }
+html[data-color-mode="dark"].rm-plus.pm-solid .item .chip.add.plus .tl { color: #1d2125; }

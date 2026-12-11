@@ -44,7 +44,10 @@
   //                  under the mouse and without changing the pill's width: 'at' ("@" turns into "＋"), 'atblue' (the same,
   //                  and the pill turns blue), 'corner' (a blue "＋" badge on the top-right corner), 'todo' (the pill reads
   //                  "＋ To do" instead of the name), 'bubble' (a small "＋ To do" bubble above the pill), 'tint' (the pill
-  //                  gets a blue outline and the "＋" fades in at its end)
+  //                  gets a blue outline and the "＋" fades in at its end); and four Trello-styled takes on 'todo' — the
+  //                  pill turns into a "+ To do" button: 'roll' (the name rolls up, the label rolls in, soft blue),
+  //                  'wipe' (soft blue sweeps in from the left), 'solid' (Trello's blue button), 'subtle' (Trello's grey
+  //                  button). Pills too short for the words show only the "+" (class tl-narrow, set after drawing).
   //   steps        — items written "Task: - step" show as one task with its steps under it: 'off', 'tree' (Excel-like
   //                  outline: [−] in the margin, steps indented on a guide line), 'accordion' (the task is one row with
   //                  "1/3 ▸"; steps open under it), 'band' (the task is a small header band, steps numbered under it)
@@ -54,7 +57,7 @@
   document.documentElement.classList.add('rm-' + OPT.rowMode, 'st-' + OPT.steps, 'bp-' + OPT.barPlace, 'ps-' + OPT.plateStyle, 'pm-' + OPT.plusMode);
   // Looks the person is trying out (Settings → "Try new looks"): their own choice, member / private "tryout".
   // The preview and tests set window.__OPT, which wins.
-  var TRY = { rowMode: ['now', 'reserve', 'bar', 'plus'], steps: ['off', 'tree', 'accordion', 'band'], barPlace: ['over', 'col', 'more', 'float'], plateStyle: ['outline', 'pill', 'ghost', 'dark', 'round'], plusMode: ['quiet', 'slide', 'at', 'atblue', 'corner', 'todo', 'bubble', 'tint'] };
+  var TRY = { rowMode: ['now', 'reserve', 'bar', 'plus'], steps: ['off', 'tree', 'accordion', 'band'], barPlace: ['over', 'col', 'more', 'float'], plateStyle: ['outline', 'pill', 'ghost', 'dark', 'round'], plusMode: ['quiet', 'slide', 'at', 'atblue', 'corner', 'todo', 'bubble', 'tint', 'roll', 'wipe', 'solid', 'subtle'] };
   var TRY_BASE = { rowMode: OPT.rowMode, steps: OPT.steps, barPlace: OPT.barPlace, plateStyle: OPT.plateStyle, plusMode: OPT.plusMode };
   function applyTry(v) {
     var changed = false;
@@ -75,6 +78,7 @@
   try {
     new BroadcastChannel('teamload-try').onmessage = function (e) { if (applyTry(e.data) && data) render(); };
   } catch (e) { /* no BroadcastChannel: the next load picks the choice up */ }
+  var ICON_PLUS = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
   var ICON_ME = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.5 13.5c.6-2.4 2.4-3.6 4.5-3.6s3.9 1.2 4.5 3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.5 4.5v5M10 7h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
   var data = null;
 
@@ -515,7 +519,8 @@
       // The "@" in its own span: some plusMode looks put the "＋" in its place.
       var whoP = OPT.shortNames ? who : '<span class="whop"><span class="at">@</span>' + esc(a.username) + '</span>';
       return '<button class="' + cls + ' add plus" data-action="todo" data-item="' + esc(item.id) + '" data-member="' + esc(a.id) +
-        '" title="Create a TO DO card for @' + esc(a.username) + '">' + whoP + ' <span class="st">＋</span></button>';
+        '" title="Create a TO DO card for @' + esc(a.username) + '">' + whoP + ' <span class="st">＋</span>' +
+        '<span class="tl" aria-hidden="true">' + ICON_PLUS + '<span class="tl-t">To do</span></span></button>';
     }
     return '<button class="' + cls + ' add" data-action="todo" data-item="' + esc(item.id) + '" data-member="' + esc(a.id) +
       '" title="Create a TO DO card for @' + esc(a.username) + '">' + who + ' <span class="st">＋ To do</span></button>';
@@ -1045,6 +1050,7 @@
     if (window.EpicDropdown && EpicDropdown.isOpen() && !EpicDropdown.anchorAlive()) EpicDropdown.close();
     loneGhosts();
     placeActs();
+    narrowPills();
     fit();
     // A text box that was just opened (or an item just added) gets the cursor, at the end of its text.
     root.querySelectorAll('textarea.edit-in, textarea.add-in').forEach(function (bx) {
@@ -1097,6 +1103,14 @@
     gs.forEach(function (g) {
       var prev = g.previousElementSibling || g.closest('.body').querySelector('.title');
       if (prev && g.getBoundingClientRect().top > prev.getBoundingClientRect().top + 6) g.classList.add('lone');
+    });
+  }
+  // Pills too short for "+ To do" show only the "+" (the Trello-styled plusMode looks).
+  function narrowPills() {
+    if (OPT.rowMode !== 'plus') return;
+    [].slice.call(root.querySelectorAll('.chip.add.plus')).forEach(function (c) {
+      var tl = c.querySelector('.tl-t');
+      c.classList.toggle('tl-narrow', !!tl && c.clientWidth < 74);
     });
   }
   // 'float': the icon plate goes on the highest line of the row whose right end has no person under it (the
