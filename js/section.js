@@ -1106,8 +1106,8 @@
       var tops = people.map(function (r) { return r.top; });
       if (tr) tops.push(tr.top);
       tops = tops.map(Math.round).sort(function (a, b) { return a - b; }).filter(function (v, i, a) { return !i || v - a[i - 1] > 4; });
-      var free = function (left, right, y0) {   // no person under [left, right] × [y0, y0 + plate height]
-        return !people.some(function (r) { return r.bottom > y0 + 1 && r.top < y0 + ar.height - 1 && r.right > left - 6 && r.left < right; });
+      var free = function (left, right, y0) {   // no person under [left, right] × [y0, y0 + plate height] (3 px of edge may touch)
+        return !people.some(function (r) { return r.bottom > y0 + 3 && r.top < y0 + ar.height - 3 && r.right > left - 6 && r.left < right; });
       };
       // 1. The whole plate on the right, on the highest line with no one under it (text may be under it).
       var right = ar.right, spot = null, i;

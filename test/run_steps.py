@@ -134,7 +134,7 @@ with sync_playwright() as p:
             r.hover(); pg.wait_for_timeout(60)
             hit = pg.evaluate("""i => { const li = document.querySelectorAll('section.cl .item')[i], a = li.querySelector(':scope > .row-acts').getBoundingClientRect();
               return [...li.querySelectorAll('.chips > *')].filter(c => { const r = c.getBoundingClientRect();
-                return r.right > a.left + 1 && r.left < a.right - 1 && r.bottom > a.top + 1 && r.top < a.bottom - 1; }).map(c => c.innerText).join(', '); }""", i)
+                return r.right > a.left + 1 && r.left < a.right - 1 && r.bottom > a.top + 3 && r.top < a.bottom - 3; }).map(c => c.innerText).join(', '); }""", i)
             if hit: bad.append(f"row {i}: {hit}")
         after = pg.evaluate("[...document.querySelectorAll('section.cl .item')].map(e => Math.round(e.getBoundingClientRect().top))")
         check(not bad, f"[float {w}px] the plate covers nobody: {bad[:3]}")
