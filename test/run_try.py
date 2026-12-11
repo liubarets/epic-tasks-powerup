@@ -25,7 +25,7 @@ with sync_playwright() as p:
     sec = ctx.new_page(); errs = []; sec.on("pageerror", lambda e: errs.append(str(e))); prep(sec)
     sec.goto(f"{BASE}/section.html"); sec.wait_for_selector(".item"); sec.wait_for_timeout(600)
     cls = lambda: sec.evaluate("document.documentElement.className")
-    check("rm-now" in cls() and "st-off" in cls(), f"by default: as now ({cls()})")
+    check("rm-plus" in cls() and "bp-float" in cls() and "pm-roll" in cls() and "st-off" in cls(), f"by default: the plate that avoids people, + To do on a person, no steps ({cls()})")
     check(sec.locator(".grp").count() == 0, "no task groups by default")
     st = ctx.new_page(); st.on("pageerror", lambda e: errs.append(str(e))); prep(st)
     st.goto(f"{BASE}/settings.html"); st.wait_for_selector("#try-rows"); st.wait_for_timeout(400)

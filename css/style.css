@@ -871,8 +871,9 @@ html.rm-plus.pm-tint .item .chip.add.plus:hover { background: var(--me-bg); colo
 html.rm-plus.pm-tint .item .chip.add.plus:hover .st { opacity: 1; }
 /* ---- Trello-styled "+ To do" on a person without a card (plusMode roll / wipe / solid / subtle) ---- */
 .chip.add.plus .tl { display: none; }
-html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus { position: relative; overflow: hidden;
-  transition: background-color .16s cubic-bezier(.2,0,0,1), color .16s, box-shadow .16s; }
+html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus { position: relative; overflow: hidden; transition: none; }
+/* the colour comes in smoothly and goes at once: a pill the mouse has left is never caught half-coloured */
+html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus:hover { transition: background-color .16s cubic-bezier(.2,0,0,1), box-shadow .16s; }
 html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus .st { display: none !important; }
 html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus .tl {
   display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; gap: 5px; border-radius: inherit;

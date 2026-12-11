@@ -45,21 +45,21 @@
     <p class="try-note">Only you see them, on every epic. Applied right away, no Save needed.</p>
     <label for="try-rows"><b>Buttons on a hovered row</b></label>
     <select id="try-rows">
-      <option value="now">As now: the row grows, rows below move</option>
+      <option value="now">Old: the row grows, rows below move</option>
       <option value="reserve">A · Space kept for them, nothing moves</option>
       <option value="bar">B · Floating bar, like Trello</option>
-      <option value="plus">C · Quiet «＋» on a person + floating bar</option>
+      <option value="plus" selected>C · «＋ To do» on a person + floating bar (default)</option>
     </select>
     <label for="try-place"><b>Where those buttons go</b> — for B and C</label>
     <select id="try-place">
       <option value="over">Over the row's right end</option>
-      <option value="float">A plate over the row that never covers people</option>
+      <option value="float" selected>A plate over the row that never covers people (default)</option>
       <option value="col">A column of their own on the right</option>
       <option value="more">One «⋯» button with a menu</option>
     </select>
     <label for="try-steps"><b>Tasks with steps</b> — items written «Task: - step»</label>
     <select id="try-steps">
-      <option value="off">Off: every item is its own row</option>
+      <option value="off" selected>Off: every item is its own row (default)</option>
       <option value="tree">1 · Tree, like Excel grouping</option>
       <option value="accordion">2 · Accordion: steps open under the task</option>
       <option value="band">3 · Band: task as a header, numbered steps</option>

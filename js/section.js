@@ -51,7 +51,7 @@
   //   steps        — items written "Task: - step" show as one task with its steps under it: 'off', 'tree' (Excel-like
   //                  outline: [−] in the margin, steps indented on a guide line), 'accordion' (the task is one row with
   //                  "1/3 ▸"; steps open under it), 'band' (the task is a small header band, steps numbered under it)
-  var OPT = { labelsInMenu: true, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: true, tagButton: false, rowMode: 'now', steps: 'off', barPlace: 'over', plateStyle: 'outline', plusMode: 'quiet' };   // 1 and 5 chosen on 07.12
+  var OPT = { labelsInMenu: true, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: true, tagButton: false, rowMode: 'plus', steps: 'off', barPlace: 'float', plateStyle: 'pill', plusMode: 'roll' };   // 1 and 5 chosen on 07.12
   Object.keys(window.__OPT || {}).forEach(function (k) { OPT[k] = typeof OPT[k] === 'string' ? String(window.__OPT[k]) : !!window.__OPT[k]; });
   Object.keys(OPT).forEach(function (k) { if (OPT[k] === true) document.documentElement.classList.add('opt-' + k.toLowerCase()); });
   document.documentElement.classList.add('rm-' + OPT.rowMode, 'st-' + OPT.steps, 'bp-' + OPT.barPlace, 'ps-' + OPT.plateStyle, 'pm-' + OPT.plusMode);

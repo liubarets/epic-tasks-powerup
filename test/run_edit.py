@@ -73,7 +73,7 @@ with sync_playwright() as p:
     check(len([c for c in S()["cards"].values() if "Tranfser" in c["name"]]) == 0, "tagging makes no card")
     # someone else's tag: ✓ in the list, a click untags; "×" on the chip untags too
     row.hover()
-    check(row.locator(".row-more").count() == 0, "no ⋯ on the row: '@' tags, '×' deletes, a click on the text edits")
+    check(row.locator(".row-more:visible").count() == 0, "no ⋯ on the row: '@' tags, '×' deletes, a click on the text edits")
     row.locator(".chip.tag").click()
     so = pg.locator(".dd-item", has_text="sofia_melnyk")
     check("on" in so.get_attribute("class") and "off" not in so.get_attribute("class"), "a tagged person shows ✓ and can be clicked")
