@@ -34,11 +34,13 @@
   //   barPlace     — where the 'bar' / 'plus' buttons go, so they don't cover the row's people: 'over' (over the
   //                  row's right end), 'col' (a column of their own on the right, small icons; text wraps before it),
   //                  'more' (one "⋯" where "×" is: Assign to me / Split into steps / Tag people / Delete)
-  //                  'float' (a small icon plate over the row that never covers its people: it sits on the
-  //                  highest line whose right end is free of them — over the text is fine; a row with no such
-  //                  line gets a strip under it for the plate)
+  //                  'float' (a small icon plate over the row that never covers its people: in the middle of the
+  //                  row or on the highest line whose right end is free of them — over the text is fine; when no line
+  //                  is free, the person in its way starts a new line, measured when drawn, never on hover)
   //   plateStyle   — how the 'float' plate looks: 'outline' (white outlined buttons), 'pill' (one white pill with a
-  //                  shadow), 'ghost' (bare icons on the row's grey), 'dark' (a dark toolbar), 'round' (separate round buttons)
+  //                  shadow), 'ghost' (bare icons on the row's grey), 'dark' (a dark toolbar), 'round' (separate round buttons),
+  //                  'native' (like Trello's own checklist item: round light-grey buttons with thin icons, no plate, centred
+  //                  on the row's height when nobody is there)
   //   plusMode     — the 'plus' "＋" on a person without a card: 'quiet' (always there, grey), 'slide' (hidden; slides
   //                  in over the end of the name when the mouse is on the person — the pill keeps its width), and, all
   //                  under the mouse and without changing the pill's width: 'at' ("@" turns into "＋"), 'atblue' (the same,
@@ -51,7 +53,7 @@
   //   steps        — items written "Task: - step" show as one task with its steps under it: 'off', 'tree' (Excel-like
   //                  outline: [−] in the margin, steps indented on a guide line), 'accordion' (the task is one row with
   //                  "1/3 ▸"; steps open under it), 'band' (the task is a small header band, steps numbered under it)
-  var OPT = { labelsInMenu: true, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: true, tagButton: false, rowMode: 'plus', steps: 'off', barPlace: 'float', plateStyle: 'pill', plusMode: 'roll' };   // 1 and 5 chosen on 07.12
+  var OPT = { labelsInMenu: true, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: true, tagButton: false, rowMode: 'plus', steps: 'off', barPlace: 'float', plateStyle: 'native', plusMode: 'roll' };   // 1 and 5 chosen on 07.12
   Object.keys(window.__OPT || {}).forEach(function (k) { OPT[k] = typeof OPT[k] === 'string' ? String(window.__OPT[k]) : !!window.__OPT[k]; });
   Object.keys(OPT).forEach(function (k) { if (OPT[k] === true) document.documentElement.classList.add('opt-' + k.toLowerCase()); });
   document.documentElement.classList.add('rm-' + OPT.rowMode, 'st-' + OPT.steps, 'bp-' + OPT.barPlace, 'ps-' + OPT.plateStyle, 'pm-' + OPT.plusMode);
@@ -556,7 +558,10 @@
       if (dx.kidItems) what.push(dx.kidItems === 1 ? 'it leaves a checklist card' : 'it leaves ' + dx.kidItems + ' checklist cards');
       var note = what.length ? what.join(', ') + ' too.' : '';
       if (dx.keptDone) note += (note ? ' ' : '') + (dx.keptDone === 1 ? 'A card in Done stays.' : dx.keptDone + ' cards in Done stay.');
-      return '<li class="item confirm-del" data-key="it-' + esc(item.id) + '"><span class="del-t">Delete “' + esc(Core.cleanTitle(item.name)) + '”?' +
+      // The question takes the item's own place and height (measured when "×" was clicked): nothing below moves.
+      var dh = ui.delH && ui.delH.id === item.id ? ui.delH.h : 0;
+      var dStyle = dh ? ' style="height:' + dh + 'px;--del-lines:' + Math.max(1, Math.floor((dh - 12) / 18)) + '"' : '';
+      return '<li class="item confirm-del' + (dh ? ' fixed-h' : '') + '" data-key="it-' + esc(item.id) + '"' + dStyle + '><span class="del-t">Delete “' + esc(Core.cleanTitle(item.name)) + '”?' +
         (note ? ' <span class="del-n">' + esc(note.charAt(0).toUpperCase() + note.slice(1)) + '</span>' : '') + '</span>' +
         '<button type="button" class="del-yes" data-action="confdel" data-item="' + esc(item.id) + '">Delete</button>' +
         '<button type="button" class="link" data-action="canceldel">Cancel</button></li>';
@@ -1082,6 +1087,11 @@
       if (prev && g.getBoundingClientRect().top > prev.getBoundingClientRect().top + 6) g.classList.add('lone');
     });
   }
+  // The height of an item's row, kept for its "Delete …?" question so the list doesn't jump.
+  function measureDel(itemId) {
+    var li = root.querySelector('li.item[data-key="it-' + itemId + '"]');
+    ui.delH = li ? { id: itemId, h: Math.round(li.getBoundingClientRect().height) } : null;
+  }
   // Pills too short for "+ To do" show only the "+" (the Trello-styled plusMode looks).
   function narrowPills() {
     if (OPT.rowMode !== 'plus') return;
@@ -1097,38 +1107,56 @@
   function placeActs() {
     if (OPT.barPlace !== 'float' || (OPT.rowMode !== 'bar' && OPT.rowMode !== 'plus')) return;
     [].slice.call(root.querySelectorAll('.cl ul .item')).forEach(function (li) {
-      var acts = li.querySelector(':scope > .row-acts');
-      li.classList.remove('acts-below', 'acts-compact');
-      li.style.removeProperty('--acts-right');
-      if (!acts) return;
-      var lr = li.getBoundingClientRect(), ar = acts.getBoundingClientRect();
-      var people = [].slice.call(li.querySelectorAll('.chips > *')).map(function (el) { return el.getBoundingClientRect(); });
-      var title = li.querySelector('.title'), tr = title ? title.getBoundingClientRect() : null;
-      var tops = people.map(function (r) { return r.top; });
-      if (tr) tops.push(tr.top);
-      tops = tops.map(Math.round).sort(function (a, b) { return a - b; }).filter(function (v, i, a) { return !i || v - a[i - 1] > 4; });
-      var free = function (left, right, y0) {   // no person under [left, right] × [y0, y0 + plate height] (3 px of edge may touch)
-        return !people.some(function (r) { return r.bottom > y0 + 3 && r.top < y0 + ar.height - 3 && r.right > left - 6 && r.left < right; });
-      };
-      // 1. The whole plate on the right, on the highest line with no one under it (text may be under it).
-      var right = ar.right, spot = null, i;
-      for (i = 0; i < tops.length && spot === null; i++) if (free(right - ar.width, right, tops[i] - 2)) spot = tops[i] - 2;
-      // 2. Over the end of the item's text (a long text has room; people stay clear).
-      if (spot === null && tr && tr.width >= ar.width && free(tr.right - ar.width, tr.right, tr.top - 2)) {
-        spot = tr.top - 2; li.style.setProperty('--acts-right', Math.round(lr.right - tr.right) + 'px');
-      }
-      // 3. Only "⋯" (its menu has the same actions), wherever 28 px on the right are free.
-      if (spot === null) {
-        for (i = 0; i < tops.length && spot === null; i++) if (free(right - 30, right, tops[i] - 2)) spot = tops[i] - 2;
-        if (spot !== null) li.classList.add('acts-compact');
-      }
-      // 4. Nothing free at all: a strip under the people.
-      if (spot === null) {
-        li.classList.add('acts-below');
-        spot = Math.max.apply(null, people.map(function (r) { return r.bottom; }).concat([lr.top])) + 2;
-      }
-      li.style.setProperty('--acts-top', Math.max(2, Math.round(spot - lr.top)) + 'px');
+      [].slice.call(li.querySelectorAll('.acts-br')).forEach(function (br) { br.parentNode.removeChild(br); });
+      placeOne(li, true);
     });
+  }
+  function placeOne(li, mayBreak) {
+    var acts = li.querySelector(':scope > .row-acts');
+    li.classList.remove('acts-below', 'acts-compact');
+    if (!acts) return;
+    var lr = li.getBoundingClientRect(), ar = acts.getBoundingClientRect();
+    var els = [].slice.call(li.querySelectorAll('.chips > *:not(.acts-br)'));
+    var people = els.map(function (el) { return el.getBoundingClientRect(); });
+    var title = li.querySelector('.title'), tr = title ? title.getBoundingClientRect() : null;
+    var tops = people.map(function (r) { return r.top; });
+    if (tr) tops.push(tr.top);
+    tops = tops.map(Math.round).sort(function (a, b) { return a - b; }).filter(function (v, i, a) { return !i || v - a[i - 1] > 4; });
+    var free = function (left, right, y0) {   // no person under [left, right] × [y0, y0 + plate height] (3 px of edge may touch)
+      return !people.some(function (r) { return r.bottom > y0 + 3 && r.top < y0 + ar.height - 3 && r.right > left - 6 && r.left < right; });
+    };
+    var right = ar.right, spot = null, i;
+    // 0. Like Trello's own checklist items: in the middle of the row's height, if no one is there.
+    var mid = lr.top + (lr.height - ar.height) / 2;
+    if (free(right - ar.width, right, mid)) spot = mid;
+    // 1. The whole plate on the right, on the highest line with no one under it (text may be under it).
+    for (i = 0; i < tops.length && spot === null; i++) if (free(right - ar.width, right, tops[i] - 2)) spot = tops[i] - 2;
+    // 2. No line is free on the right: the first person in the plate's way goes to a new line (when drawn, not on
+    //    hover, so nothing moves under the mouse), and the plate takes the end of the line they left.
+    if (spot === null && mayBreak) {
+      var hit = null;
+      els.forEach(function (el, k) {
+        var r = people[k];
+        if (r.right > right - ar.width - 6 && (!hit || r.top < hit.r.top - 4 || (Math.abs(r.top - hit.r.top) <= 4 && r.left < hit.r.left))) hit = { el: el, r: r };
+      });
+      if (hit) {
+        var br = document.createElement('span');
+        br.className = 'acts-br'; br.setAttribute('aria-hidden', 'true');
+        hit.el.parentNode.insertBefore(br, hit.el);
+        return placeOne(li, false);
+      }
+    }
+    // 3. Only "⋯" (its menu has the same actions), wherever 28 px on the right are free.
+    if (spot === null) {
+      for (i = 0; i < tops.length && spot === null; i++) if (free(right - 30, right, tops[i] - 2)) spot = tops[i] - 2;
+      if (spot !== null) li.classList.add('acts-compact');
+    }
+    // 4. Nothing free at all: a strip under the people.
+    if (spot === null) {
+      li.classList.add('acts-below');
+      spot = Math.max.apply(null, people.map(function (r) { return r.bottom; }).concat([lr.top])) + 2;
+    }
+    li.style.setProperty('--acts-top', Math.max(2, Math.round(spot - lr.top)) + 'px');
   }
   window.addEventListener('resize', function () { if (root.firstChild) { loneGhosts(); placeActs(); } });
   // Widths change after the first drawing too (the font arriving, the frame being sized): place the plates again.
@@ -1297,12 +1325,12 @@
         ui.edit = null; ui.adding = sf2.checklist.id; ui.addParent = Core.cleanTitle(sf2.item.name); ui.stepify = sf2.item.id; ui.addText = ''; ui.focus = 'add'; render();
       } });
       mItems.push({ text: 'Tag people…', onPick: function () { setTimeout(function () { tagMenu(root.querySelector('[data-action=rowmore][data-item="' + mI + '"]') || mEl, mI); }, 0); } });
-      mItems.push({ sep: true }, { text: 'Delete…', danger: true, onPick: function () { ui.confirmDel = mI; ui.focus = 'del'; render(); } });
+      mItems.push({ sep: true }, { text: 'Delete…', danger: true, onPick: function () { measureDel(mI); ui.confirmDel = mI; ui.focus = 'del'; render(); } });
       EpicDropdown.open(el, { title: 'Item', resize: resize, items: mItems });
     } else if (a === 'tagmenu') {
       tagMenu(el, el.getAttribute('data-item'));
     } else if (a === 'askdel') {
-      ui.confirmDel = el.getAttribute('data-item'); ui.focus = 'del'; render();
+      measureDel(el.getAttribute('data-item')); ui.confirmDel = el.getAttribute('data-item'); ui.focus = 'del'; render();
     } else if (a === 'confdel') {
       deleteItem(el.getAttribute('data-item'));
     } else if (a === 'canceldel') {

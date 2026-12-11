@@ -206,7 +206,8 @@
 
   // A copy of an epic — copied on its own or with the whole sprint column, which is how a new sprint starts —
   // is tidied once, the first time it is opened (then it is claimed, so never again):
-  //   done items are not carried over (deleted from the copy; a checklist left with nothing in it stays, empty);
+  //   done items are not carried over (ticked in the original — Trello's copy unticks them all — or in the copy;
+  //   deleted from the copy; a checklist left with nothing in it stays, empty);
   //   an item whose people all finished their cards in the original counts as done, even if it wasn't ticked;
   //   an item some of whose people finished: those people's @tags come off, the others stay, the item stays;
   //   someone who had a card for an item without being @tagged in it (and didn't finish) gets the @tag written in;
@@ -266,7 +267,7 @@
             var c = res[0][shared.links[Core.linkKey(p.orig.id, a.id)]];
             if (c && Core.isCardDone(c, doneLists) && (c.idMembers || []).indexOf(a.id) !== -1) return true;
             var e = Core.kidEntry(shared.groups, p.origCl.id, a.id, p.orig.id), k = e && res[1][e.shortLink];
-            if (!k) return false;
+            if (!k || !Core.isLinkAlive(k, a.id, doneLists)) return false;   // an archived (cancelled) checklist card doesn't count
             if (Core.isCardDone(k, doneLists)) return true;
             var ki = Core.findKidItem(k.checklists, e.suffix);
             return !!ki && ki.state === 'complete';
@@ -274,7 +275,9 @@
           // Someone with a card for the item but no @tag in its text (the tag was erased by hand): the copy has no
           // card links, so unless they finished, their @tag is written in, or they'd vanish from the item.
           var add = p.people.filter(function (a) { return a.taken && done.indexOf(a) === -1; }).map(function (a) { return a.username; });
-          if (done.length || add.length) out[p.copy.id] = { done: done.map(function (a) { return a.username; }), add: add, all: done.length === p.people.length };
+          // Trello's copy unticks every item: whether it was done comes from the original.
+          out[p.copy.id] = { done: done.map(function (a) { return a.username; }), add: add,
+            all: !!p.people.length && done.length === p.people.length, ticked: p.orig.state === 'complete' };
         });
         return out;
       });
@@ -285,28 +288,32 @@
     return doneInOriginal(t, d).then(function (fin) {
       var jobs = [];
       d.checklists = d.checklists.filter(function (cl) {
-        var gone = function (it) { return it.state === 'complete' || (fin[it.id] && fin[it.id].all); };
+        var gone = function (it) { return it.state === 'complete' || (fin[it.id] && (fin[it.id].all || fin[it.id].ticked)); };
         var keep = cl.checkItems.filter(function (it) { return !gone(it); });
         cl.checkItems.forEach(function (it) {
-          if (gone(it)) jobs.push(api(t, 'DELETE', '/cards/' + d.card.id + '/checkItem/' + it.id).catch(function () {}));
+          if (gone(it)) jobs.push(['DELETE', '/cards/' + d.card.id + '/checkItem/' + it.id]);
         });
         cl.checkItems = keep;
         keep.forEach(function (it) {
           var name = it.name;
-          if (fin[it.id]) name = stripTags(name, fin[it.id].done);
+          if (fin[it.id] && fin[it.id].done.length) name = stripTags(name, fin[it.id].done);
           if (fin[it.id] && fin[it.id].add.length) name = name.replace(/\s+$/, '') + ' @' + fin[it.id].add.join(' @');
           if (Core.parsePriority(name) === ns) name = Core.stripPriority(name);
           if (name === it.name) return;
           it.name = name;
-          jobs.push(api(t, 'PUT', '/cards/' + d.card.id + '/checkItem/' + it.id, { name: name }).catch(function () {}));
+          jobs.push(['PUT', '/cards/' + d.card.id + '/checkItem/' + it.id, { name: name }]);
         });
         if (Core.parsePriority(cl.name) === ns) {
           cl.name = Core.stripPriority(cl.name);
-          jobs.push(api(t, 'PUT', '/checklists/' + cl.id, { name: cl.name }).catch(function () {}));
+          jobs.push(['PUT', '/checklists/' + cl.id, { name: cl.name }]);
         }
         return true;
       });
-      return Promise.all(jobs);
+      // One request at a time: Trello loses or garbles changes to items of one card sent all at once
+      // (seen live: a rename lost, a name left with "@:<member id>" in it).
+      return jobs.reduce(function (p, j) {
+        return p.then(function () { return api(t, j[0], j[1], j[2]).catch(function () {}); });
+      }, Promise.resolve());
     });
   }
 
