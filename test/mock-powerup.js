@@ -147,6 +147,10 @@
       if (!f) return json({ message: 'not found' }, 404);
       if (q.name !== undefined) f.it.name = q.name;
       if (q.state) { f.it.state = q.state; logTick(f.it); }
+      if (q.idChecklist && q.idChecklist !== f.cl.id) {   // moved to another checklist of the card
+        var to = S.checklists.filter(function (c) { return c.id === q.idChecklist; })[0];
+        if (to) { f.cl.checkItems = f.cl.checkItems.filter(function (x) { return x !== f.it; }); to.checkItems.push(f.it); f = { it: f.it, cl: to }; }
+      }
       if (q.pos === 'bottom') { f.it.pos = ++seq * 100000; f.cl.checkItems.sort(function (a, b) { return a.pos - b.pos; }); }
       else if (q.pos !== undefined && !isNaN(parseFloat(q.pos))) { f.it.pos = parseFloat(q.pos); S.posMoves = (S.posMoves || 0) + 1; f.cl.checkItems.sort(function (a, b) { return a.pos - b.pos; }); }
       return json(clone(f.it));
@@ -350,6 +354,7 @@
     popup: function (o) { S.popups.push(o.url || o.title); window.__lastPopup = o; return Promise.resolve(); },
     boardBar: function (o) { S.bars = (S.bars || []).concat([o.url]); window.__lastBar = o; return Promise.resolve(); },
     modal: function (o) { S.modals = (S.modals || []).concat([o.url]); window.__lastModal = o; return Promise.resolve(); },
+    hideCard: function () { S.cardHidden = (S.cardHidden || 0) + 1; return Promise.resolve(); },
     closeModal: function () { S.modalClosed = (S.modalClosed || 0) + 1; return Promise.resolve(); },
     closeBoardBar: function () { S.barClosed = (S.barClosed || 0) + 1; return Promise.resolve(); },
     alert: function (o) { S.alerts.push(o.message); return Promise.resolve(); },
