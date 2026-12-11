@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teamload · оновлення 11 грудня 2026</title>
+<style>
+  :root { --ink:#172b4d; --muted:#5e6c84; --line:#dfe1e6; --bg:#f4f5f7; --blue:#0c66e4; --red:#e2483d; --green:#1f9d61; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  a { color: var(--blue); }
+  header { background:#fff; border-bottom:1px solid var(--line); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header .wrap { padding-top: 36px; padding-bottom: 28px; }
+  .kicker { font-size:13px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  h1 { font-size: 34px; line-height:1.2; margin: 6px 0 10px; }
+  h2 { font-size: 24px; line-height:1.25; margin: 0 0 8px; }
+  h3 { font-size: 18px; margin: 0 0 6px; }
+  p { margin: 0 0 12px; }
+  .lead { font-size: 18px; color: var(--muted); max-width: 760px; }
+  .toc { display:flex; flex-wrap:wrap; gap:8px; margin-top: 18px; padding:0; list-style:none; }
+  .toc a { display:inline-block; padding:6px 12px; border-radius: 999px; background: var(--bg); color: var(--ink); text-decoration:none; font-size:14px; border:1px solid var(--line); }
+  .toc a:hover { background:#e9ebee; }
+  section { margin: 32px 0; }
+  .card { background:#fff; border:1px solid var(--line); border-radius: 12px; padding: 24px; }
+  .num { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; background:var(--blue); color:#fff; font-weight:700; font-size:14px; margin-right:8px; vertical-align: 3px; }
+  .why { color: var(--muted); }
+  .shot { display:block; width:100%; height:auto; border-radius:8px; border:1px solid var(--line); margin-top: 14px; }
+  .try { background:#e9f2ff; border-radius:8px; padding:10px 14px; margin-top: 12px; font-size: 15px; }
+  .try b { color: var(--blue); }
+  /* sandbox */
+  .sandbox { display:grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 18px; }
+  .pane { background:#fff; border:1px solid var(--line); border-radius: 12px; overflow:hidden; display:flex; flex-direction:column; }
+  .pane-head { display:flex; align-items:center; gap:10px; padding: 10px 14px; border-bottom:1px solid var(--line); }
+  .tag { color:#fff; font-weight:700; font-size:14px; padding: 3px 12px; border-radius: 999px; }
+  .tag.old { background: var(--red); } .tag.new { background: var(--green); } .tag.grey { background:#626f86; }
+  .pane-head span.sub { color: var(--muted); font-size: 14px; flex:1; }
+  .reset { border:1px solid var(--line); background:#fff; border-radius:6px; padding:4px 10px; font: inherit; font-size:13px; cursor:pointer; color: var(--ink); }
+  .reset:hover { background: var(--bg); }
+  iframe { border:0; width:100%; height: 860px; display:block; background:#fff; }
+  .steps { margin: 0; padding-left: 0; list-style: none; counter-reset: s; }
+  .steps li { counter-increment: s; position: relative; padding-left: 38px; margin: 10px 0; }
+  .steps li::before { content: counter(s); position:absolute; left:0; top:0; width:26px; height:26px; border-radius:50%; background: var(--blue); color:#fff; font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center; }
+  .note { font-size: 14px; color: var(--muted); }
+  .small-list { margin: 8px 0 0; padding-left: 20px; }
+  .small-list li { margin: 4px 0; }
+  footer { padding: 30px 0 60px; color: var(--muted); font-size: 14px; }
+  @media (max-width: 900px) { .sandbox { grid-template-columns: 1fr; } h1 { font-size: 28px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="kicker">Teamload · плагін для Trello · <a href="../">усі оновлення</a></div>
+    <h1>Оновлення 11 грудня 2026</h1>
+    <p class="lead">Teamload — це блок усередині картки-епіка в Trello: він показує задачі з чек-лістів, хто за них відповідає і в якому статусі їхні картки в колонці TO DO. У цьому оновленні список став спокійнішим (нічого не стрибає під мишкою), картки колегам ставляться точніше, задачі можна перетягувати, а копія епіка в новий спрінт чиститься сама.</p>
+    <ul class="toc">
+      <li><a href="#sandbox">Поклацати самому</a></li>
+      <li><a href="#c1">Список не стрибає</a></li>
+      <li><a href="#c2">«+ To do» на ніку</a></li>
+      <li><a href="#c3">Видалення</a></li>
+      <li><a href="#c4">Перетягування</a></li>
+      <li><a href="#c5">Копія в новий спрінт</a></li>
+      <li><a href="#c6">Картки не губляться</a></li>
+      <li><a href="#c7">Дрібниці</a></li>
+    </ul>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="sandbox">
+    <h2>Поклацати самому: було і стало поруч</h2>
+    <p class="why">Нижче — дві живі копії плагіна з вигаданим епіком «Маркетинг · грудень». Ліворуч стара версія, праворуч нова. Це пісочниця: нічого не зберігається і нікуди не відправляється, справжній Trello не чіпається. Кнопка «Почати заново» повертає все як було.</p>
+    <div class="card">
+      <h3>Що спробувати (в обох вікнах по черзі)</h3>
+      <ol class="steps">
+        <li>Наведи мишку на задачу «Відео для головної сторінки». Подивись на рядок «Тексти для розсилки» під нею: ліворуч він з'їжджає вниз, праворуч стоїть на місці.</li>
+        <li>Не прибираючи мишку із задачі, наведи її на нік <b>@tarasbondar</b> і натисни «+ To do». Ліворуч кнопки «+ To do» стоять біля всіх ніків одразу, праворуч — лише під мишкою. Після кліку біля ніку з'являється статус картки.</li>
+        <li>Натисни круглий «×» праворуч у задачі (або «×» ліворуч у старій версії). Порівняй, чи стрибає список, поки плагін питає «Delete …?». Натисни «Cancel».</li>
+        <li>Тільки праворуч: затисни будь-яку задачу мишкою і перетягни вище чи нижче. Синя лінія показує, куди вона стане.</li>
+      </ol>
+    </div>
+    <div class="sandbox">
+      <div class="pane">
+        <div class="pane-head"><span class="tag old">Було</span><span class="sub">версія до 11.12</span><button class="reset" data-f="f-old">Почати заново</button></div>
+        <iframe id="f-old" src="demo/old.html" title="Стара версія плагіна" loading="lazy"></iframe>
+      </div>
+      <div class="pane">
+        <div class="pane-head"><span class="tag new">Стало</span><span class="sub">версія 11.12</span><button class="reset" data-f="f-new">Почати заново</button></div>
+        <iframe id="f-new" src="demo/new.html" title="Нова версія плагіна" loading="lazy"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <section id="c1" class="card">
+    <h2><span class="num">1</span>Список не стрибає, коли наводиш мишку на задачу</h2>
+    <p>Раніше під мишкою в задачі з'являвся ще один рядок кнопок («+ Me», «+ @»), задача ставала вищою, і все, що нижче, з'їжджало. Через це легко було клікнути не туди.</p>
+    <p>Тепер кнопки — круглі й сірі, як у самому Trello, — з'являються <b>поверх</b> задачі, у вільному місці праворуч. Якщо праворуч місця немає, кнопки не накривають людей: нік, що заважає, акуратно переходить на новий рядок.</p>
+    <ul class="small-list">
+      <li><b>👤+</b> — поставити задачу на себе;</li>
+      <li><b>@</b> — відмітити колегу;</li>
+      <li><b>×</b> — видалити задачу.</li>
+    </ul>
+    <img class="shot" src="img/01.png" alt="Було: під мишкою з'являється зайвий рядок кнопок, задача нижче з'їжджає. Стало: кнопки поверх задачі, нічого не зсувається" loading="lazy">
+    <div class="try"><b>Спробуй у пісочниці:</b> крок 1.</div>
+  </section>
+
+  <section id="c2" class="card">
+    <h2><span class="num">2</span>Картка для колеги — наведи мишку на його нік</h2>
+    <p>Нік — це людина, відмічена в задачі через @. Щоб створити для неї картку в колонці TO DO, раніше біля <b>кожного</b> ніку одразу висіла кнопка «+ To do»: рядок розпирало, і можна було поставити картку не тій людині.</p>
+    <p>Тепер нік сам стає кнопкою «+ To do», коли на нього наводиш мишку. Свій нік підсвічується синім, нік колеги — сірим. Після кліку біля ніку з'являється статус картки (To do, In progress, Done…).</p>
+    <img class="shot" src="img/02.png" alt="Було: «+ To do» біля всіх ніків. Стало: нік під мишкою стає кнопкою «+ To do», після кліку біля ніку статус" loading="lazy">
+    <div class="try"><b>Спробуй у пісочниці:</b> крок 2.</div>
+  </section>
+
+  <section id="c3" class="card">
+    <h2><span class="num">3</span>Список не стрибає, коли видаляєш задачу</h2>
+    <p>Після натискання «×» плагін перепитує: «Delete …?». Раніше це питання було нижчим за саму задачу, тож усе під ним підскакувало вгору, а після «Cancel» падало назад. Тепер питання займає рівно місце задачі.</p>
+    <img class="shot" src="img/03.png" alt="Було: питання про видалення нижче за задачу, список підскакує. Стало: питання займає рівно місце задачі" loading="lazy">
+    <div class="try"><b>Спробуй у пісочниці:</b> крок 3.</div>
+  </section>
+
+  <section id="c4" class="card">
+    <h2><span class="num">4</span>Задачі можна перетягувати мишкою</h2>
+    <p>Порядок задач у чек-лісті раніше змінювався лише в самому Trello. Тепер можна взяти задачу мишкою прямо в плагіні й перетягнути вище або нижче. Поки тягнеш, синя лінія показує, куди саме вона стане. Передумав — натисни Esc.</p>
+    <img class="shot" src="img/04.png" alt="Задачу «Передати макети в IT» затиснули мишкою, синя лінія показує нове місце, після відпускання задача на новому місці" loading="lazy">
+    <div class="try"><b>Спробуй у пісочниці:</b> крок 4 (тільки у вікні «Стало»).</div>
+  </section>
+
+  <section id="c5" class="card">
+    <h2><span class="num">5</span>Копія епіка в новий спрінт чиститься сама</h2>
+    <p>На новий спрінт ми копіюємо епік або всю колонку Sprint кнопкою Trello «Copy». Раніше копія була точною копією: виконане, чужі статуси й позначки переносились, і все це треба було прибирати руками. Тепер плагін сам наводить лад у копії:</p>
+    <ul class="small-list">
+      <li><b>Виконані задачі</b> в копію не переносяться.</li>
+      <li><b>Задача на кількох людей:</b> хто вже закінчив (Done), того в копії немає. Задача лишається для тих, хто ще працює. Якщо закінчили всі — задача не переноситься.</li>
+      <li><b>Статус NS (значок ↪️)</b> у копії скидається — задача в новому спрінті стартує без статусу.</li>
+      <li><b>Повністю виконаний чек-ліст</b> лишається в копії, але порожній — щоб було куди додати нове.</li>
+      <li>Якщо картка в TO DO була на людині, а в задачі її ніку не було, — плагін дописує нік у задачу.</li>
+    </ul>
+    <img class="shot" src="img/05.png" alt="Зліва оригінал епіка у спрінті 50, справа копія у спрінті 51; однакові цифри позначають ту саму задачу" loading="lazy">
+    <p class="note" style="margin-top:12px">Нижче — ті самі два епіки наживо: можна прокрутити й порівняти самому.</p>
+    <div class="sandbox">
+      <div class="pane">
+        <div class="pane-head"><span class="tag grey">Оригінал</span><span class="sub">спрінт 50</span></div>
+        <iframe src="demo/orig.html" title="Оригінал епіка" loading="lazy" style="height:760px"></iframe>
+      </div>
+      <div class="pane">
+        <div class="pane-head"><span class="tag new">Копія</span><span class="sub">спрінт 51, вже почищена</span></div>
+        <iframe src="demo/copy.html" title="Копія епіка" loading="lazy" style="height:760px"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <section id="c6" class="card">
+    <h2><span class="num">6</span>Створені картки більше не «губляться»</h2>
+    <p>Плагін пам'ятає, яка картка в колонці TO DO належить якій задачі. Якщо хтось працював у вкладці, відкритій давно (наприклад, зранку), його дія могла затерти цю пам'ять свіжішими даними колег. Тоді картки пропадали з епіка: замість статусу знову з'являлось «+ To do», хоча картка існувала. Саме через це після створення нового спрінту частина задач «не потрапляла» в TO DO.</p>
+    <p>Тепер плагін перед кожним збереженням бере свіжі дані з Trello, а зв'язки, які вже загубились, знаходить і повертає сам.</p>
+    <img class="shot" src="img/06.png" alt="Було: після дії колеги в старій вкладці біля @tarasbondar зник статус. Стало: статус на місці" loading="lazy">
+    <p class="note">Цю зміну в пісочниці не відтворити — для неї потрібні дві вкладки різних людей.</p>
+  </section>
+
+  <section id="c7" class="card">
+    <h2><span class="num">7</span>Дрібниці</h2>
+    <ul class="small-list">
+      <li>Хрестик у широкому вікні епіка закриває епік.</li>
+      <li>«+ To do» плавно виїжджає на нік, а не вистрибує окремою кнопкою.</li>
+    </ul>
+  </section>
+
+</main>
+<footer class="wrap">Teamload · Power-Up для Trello. Дані в прикладах вигадані.</footer>
+<script>
+  document.querySelectorAll('.reset').forEach(function (b) {
+    b.addEventListener('click', function () { var f = document.getElementById(b.getAttribute('data-f')); f.src = f.src; });
+  });
+</script>
+</body>
+</html>
