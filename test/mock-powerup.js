@@ -202,6 +202,18 @@
           return o;
         }));
     }
+    // The epic's Power-Up data as Trello has it (REST): always the current one, unlike t.get in a stale tab.
+    if (method === 'GET' && (m = path.match(/^\/cards\/([^/]+)\/pluginData$/))) {
+      var pk = m[1] === S.card.id ? 'card' : m[1], pv = S.plugin[pk];
+      return json(pv ? [{ idPlugin: 'teamload', scope: 'card', access: 'shared', value: JSON.stringify(pv) }] : []);
+    }
+    // Trello search: cards whose name has the quoted words.
+    if (method === 'GET' && path === '/search') {
+      S.searches = (S.searches || 0) + 1;
+      var sq = String(q.query || '').replace(/"/g, '').toLowerCase();
+      return json({ cards: Object.values(S.cards).filter(function (c) { return !c.closed && String(c.name).toLowerCase().indexOf(sq) !== -1; })
+        .map(function (c) { return { id: c.id, name: c.name, desc: c.desc || '', idMembers: c.idMembers || [], idList: c.idList, closed: !!c.closed, shortLink: c.shortLink }; }) });
+    }
     if (method === 'GET' && (m = path.match(/^\/cards\/([^/]+)$/))) {
       var gc = cardById(m[1]);
       return gc ? json({ id: gc.id, name: gc.name, idMembers: gc.idMembers || [], closed: !!gc.closed, idList: gc.idList }) : json({ message: 'not found' }, 404);
@@ -330,7 +342,10 @@
     member: function () { return pick(S.me || ME); },
     lists: function () { checkFields('list', arguments); return pick((S.lists || lists).filter(function (l) { return !l.closed; }).map(function (l) { return { id: l.id, name: l.name }; })); },
     // "card" is the card in context: the epic's data lives under S.plugin.card (as before), any other card's under its id
-    get: function (scope, vis, k, def) { scope = scopeOf(scope); var v = (S.plugin[scope] || {})[k]; return Promise.resolve(v === undefined ? def : clone(v)); },
+    // window.__staleShared = { links: … }: t.get answers from that old copy (a tab left open for days).
+    get: function (scope, vis, k, def) { scope = scopeOf(scope);
+      var st = window.__staleShared, v = st && scope === 'card' && k in st ? st[k] : (S.plugin[scope] || {})[k];
+      return Promise.resolve(v === undefined ? def : clone(v)); },
     set: function (scope, vis, k, v) {
       scope = scopeOf(scope);
       var store = function () { S.plugin[scope] = S.plugin[scope] || {}; S.plugin[scope][k] = clone(v); };
