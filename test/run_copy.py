@@ -30,7 +30,14 @@ SETUP = """S => {
   const L = {};
   L[key(orig[0].checkItems[4].id, mid(2))] = 'OL1'; L[key(orig[0].checkItems[4].id, mid(3))] = 'TA1'; L[key(orig[0].checkItems[0].id, mid(1))] = 'MA1';
   L[key(orig[0].checkItems[5].id, mid(4))] = 'SO1';
-  S.plugin[oid] = { epic: oid, links: L };
+  // Sofia's checklist card for Spring merch was archived (cancelled) with her "Video for big entry" item ticked: it doesn't count
+  S.cards.SOK = { id: 'card' + 'SOK'.padStart(20, '0'), shortLink: 'SOK', name: 'Spring merch', idList: 'L_prog', idMembers: [mid(4)], closed: true, pos: 1,
+    checklists: [{ id: 'kcl1', name: 'Spring merch', pos: 1, checkItems: [{ id: 'kit00000000000000000big1', name: 'Video big', state: 'complete', pos: 1 }] }] };
+  const G = {}; G[String(orig[0].id).slice(-10) + ':' + mid(4).slice(-8)] = { s: 'SOK', i: { [String(orig[0].checkItems[4].id).slice(-10)]: 'big1'.padStart(8, '0').slice(-8) } };
+  G[String(orig[0].id).slice(-10) + ':' + mid(4).slice(-8)].i[String(orig[0].checkItems[4].id).slice(-10)] = 'kit00000000000000000big1'.slice(-8);
+  S.plugin[oid] = { epic: oid, links: L, groups: G };
+  // Trello's copy unticks every item of the copy
+  S.checklists.forEach(cl => cl.checkItems.forEach(it => { it.state = 'incomplete'; }));
   S.plugin.card.epic = oid;   // Teamload data copied from the original
 }"""
 def page(b, copy):
