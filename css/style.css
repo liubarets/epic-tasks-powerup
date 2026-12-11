@@ -923,3 +923,4 @@ html.bp-float.ps-native .row-acts .chip.ghost svg { width: 15px; height: 15px; }
 html[data-color-mode="dark"].bp-float.ps-native .row-acts .chip.ghost, html[data-color-mode="dark"].bp-float.ps-native .row-acts .row-del,
 html[data-color-mode="dark"].bp-float.ps-native .row-acts .row-more.in-acts { background: #a1bdd914; color: #9fadbc; }
 html[data-color-mode="dark"].bp-float.ps-native .row-acts .chip.ghost:hover { background: #a1bdd93d; color: #dee4ea; }
+.chips > .acts-br { flex-basis: 100%; width: 0; height: 0; margin: 0; padding: 0; }

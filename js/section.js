@@ -34,9 +34,9 @@
   //   barPlace     — where the 'bar' / 'plus' buttons go, so they don't cover the row's people: 'over' (over the
   //                  row's right end), 'col' (a column of their own on the right, small icons; text wraps before it),
   //                  'more' (one "⋯" where "×" is: Assign to me / Split into steps / Tag people / Delete)
-  //                  'float' (a small icon plate over the row that never covers its people: it sits on the
-  //                  highest line whose right end is free of them — over the text is fine; a row with no such
-  //                  line gets a strip under it for the plate)
+  //                  'float' (a small icon plate over the row that never covers its people: in the middle of the
+  //                  row or on the highest line whose right end is free of them — over the text is fine; when no line
+  //                  is free, the person in its way starts a new line, measured when drawn, never on hover)
   //   plateStyle   — how the 'float' plate looks: 'outline' (white outlined buttons), 'pill' (one white pill with a
   //                  shadow), 'ghost' (bare icons on the row's grey), 'dark' (a dark toolbar), 'round' (separate round buttons),
   //                  'native' (like Trello's own checklist item: round light-grey buttons with thin icons, no plate, centred
@@ -1099,41 +1099,56 @@
   function placeActs() {
     if (OPT.barPlace !== 'float' || (OPT.rowMode !== 'bar' && OPT.rowMode !== 'plus')) return;
     [].slice.call(root.querySelectorAll('.cl ul .item')).forEach(function (li) {
-      var acts = li.querySelector(':scope > .row-acts');
-      li.classList.remove('acts-below', 'acts-compact');
-      li.style.removeProperty('--acts-right');
-      if (!acts) return;
-      var lr = li.getBoundingClientRect(), ar = acts.getBoundingClientRect();
-      var people = [].slice.call(li.querySelectorAll('.chips > *')).map(function (el) { return el.getBoundingClientRect(); });
-      var title = li.querySelector('.title'), tr = title ? title.getBoundingClientRect() : null;
-      var tops = people.map(function (r) { return r.top; });
-      if (tr) tops.push(tr.top);
-      tops = tops.map(Math.round).sort(function (a, b) { return a - b; }).filter(function (v, i, a) { return !i || v - a[i - 1] > 4; });
-      var free = function (left, right, y0) {   // no person under [left, right] × [y0, y0 + plate height] (3 px of edge may touch)
-        return !people.some(function (r) { return r.bottom > y0 + 3 && r.top < y0 + ar.height - 3 && r.right > left - 6 && r.left < right; });
-      };
-      var right = ar.right, spot = null, i;
-      // 0. Like Trello's own checklist items: in the middle of the row's height, if no one is there.
-      var mid = lr.top + (lr.height - ar.height) / 2;
-      if (free(right - ar.width, right, mid)) spot = mid;
-      // 1. The whole plate on the right, on the highest line with no one under it (text may be under it).
-      for (i = 0; i < tops.length && spot === null; i++) if (free(right - ar.width, right, tops[i] - 2)) spot = tops[i] - 2;
-      // 2. Over the end of the item's text (a long text has room; people stay clear).
-      if (spot === null && tr && tr.width >= ar.width && free(tr.right - ar.width, tr.right, tr.top - 2)) {
-        spot = tr.top - 2; li.style.setProperty('--acts-right', Math.round(lr.right - tr.right) + 'px');
-      }
-      // 3. Only "⋯" (its menu has the same actions), wherever 28 px on the right are free.
-      if (spot === null) {
-        for (i = 0; i < tops.length && spot === null; i++) if (free(right - 30, right, tops[i] - 2)) spot = tops[i] - 2;
-        if (spot !== null) li.classList.add('acts-compact');
-      }
-      // 4. Nothing free at all: a strip under the people.
-      if (spot === null) {
-        li.classList.add('acts-below');
-        spot = Math.max.apply(null, people.map(function (r) { return r.bottom; }).concat([lr.top])) + 2;
-      }
-      li.style.setProperty('--acts-top', Math.max(2, Math.round(spot - lr.top)) + 'px');
+      [].slice.call(li.querySelectorAll('.acts-br')).forEach(function (br) { br.parentNode.removeChild(br); });
+      placeOne(li, true);
     });
+  }
+  function placeOne(li, mayBreak) {
+    var acts = li.querySelector(':scope > .row-acts');
+    li.classList.remove('acts-below', 'acts-compact');
+    if (!acts) return;
+    var lr = li.getBoundingClientRect(), ar = acts.getBoundingClientRect();
+    var els = [].slice.call(li.querySelectorAll('.chips > *:not(.acts-br)'));
+    var people = els.map(function (el) { return el.getBoundingClientRect(); });
+    var title = li.querySelector('.title'), tr = title ? title.getBoundingClientRect() : null;
+    var tops = people.map(function (r) { return r.top; });
+    if (tr) tops.push(tr.top);
+    tops = tops.map(Math.round).sort(function (a, b) { return a - b; }).filter(function (v, i, a) { return !i || v - a[i - 1] > 4; });
+    var free = function (left, right, y0) {   // no person under [left, right] × [y0, y0 + plate height] (3 px of edge may touch)
+      return !people.some(function (r) { return r.bottom > y0 + 3 && r.top < y0 + ar.height - 3 && r.right > left - 6 && r.left < right; });
+    };
+    var right = ar.right, spot = null, i;
+    // 0. Like Trello's own checklist items: in the middle of the row's height, if no one is there.
+    var mid = lr.top + (lr.height - ar.height) / 2;
+    if (free(right - ar.width, right, mid)) spot = mid;
+    // 1. The whole plate on the right, on the highest line with no one under it (text may be under it).
+    for (i = 0; i < tops.length && spot === null; i++) if (free(right - ar.width, right, tops[i] - 2)) spot = tops[i] - 2;
+    // 2. No line is free on the right: the first person in the plate's way goes to a new line (when drawn, not on
+    //    hover, so nothing moves under the mouse), and the plate takes the end of the line they left.
+    if (spot === null && mayBreak) {
+      var hit = null;
+      els.forEach(function (el, k) {
+        var r = people[k];
+        if (r.right > right - ar.width - 6 && (!hit || r.top < hit.r.top - 4 || (Math.abs(r.top - hit.r.top) <= 4 && r.left < hit.r.left))) hit = { el: el, r: r };
+      });
+      if (hit) {
+        var br = document.createElement('span');
+        br.className = 'acts-br'; br.setAttribute('aria-hidden', 'true');
+        hit.el.parentNode.insertBefore(br, hit.el);
+        return placeOne(li, false);
+      }
+    }
+    // 3. Only "⋯" (its menu has the same actions), wherever 28 px on the right are free.
+    if (spot === null) {
+      for (i = 0; i < tops.length && spot === null; i++) if (free(right - 30, right, tops[i] - 2)) spot = tops[i] - 2;
+      if (spot !== null) li.classList.add('acts-compact');
+    }
+    // 4. Nothing free at all: a strip under the people.
+    if (spot === null) {
+      li.classList.add('acts-below');
+      spot = Math.max.apply(null, people.map(function (r) { return r.bottom; }).concat([lr.top])) + 2;
+    }
+    li.style.setProperty('--acts-top', Math.max(2, Math.round(spot - lr.top)) + 'px');
   }
   window.addEventListener('resize', function () { if (root.firstChild) { loneGhosts(); placeActs(); } });
   // Widths change after the first drawing too (the font arriving, the frame being sized): place the plates again.
