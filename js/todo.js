@@ -291,7 +291,7 @@
         var gone = function (it) { return it.state === 'complete' || (fin[it.id] && (fin[it.id].all || fin[it.id].ticked)); };
         var keep = cl.checkItems.filter(function (it) { return !gone(it); });
         cl.checkItems.forEach(function (it) {
-          if (gone(it)) jobs.push(api(t, 'DELETE', '/cards/' + d.card.id + '/checkItem/' + it.id).catch(function () {}));
+          if (gone(it)) jobs.push(['DELETE', '/cards/' + d.card.id + '/checkItem/' + it.id]);
         });
         cl.checkItems = keep;
         keep.forEach(function (it) {
@@ -301,15 +301,19 @@
           if (Core.parsePriority(name) === ns) name = Core.stripPriority(name);
           if (name === it.name) return;
           it.name = name;
-          jobs.push(api(t, 'PUT', '/cards/' + d.card.id + '/checkItem/' + it.id, { name: name }).catch(function () {}));
+          jobs.push(['PUT', '/cards/' + d.card.id + '/checkItem/' + it.id, { name: name }]);
         });
         if (Core.parsePriority(cl.name) === ns) {
           cl.name = Core.stripPriority(cl.name);
-          jobs.push(api(t, 'PUT', '/checklists/' + cl.id, { name: cl.name }).catch(function () {}));
+          jobs.push(['PUT', '/checklists/' + cl.id, { name: cl.name }]);
         }
         return true;
       });
-      return Promise.all(jobs);
+      // One request at a time: Trello loses or garbles changes to items of one card sent all at once
+      // (seen live: a rename lost, a name left with "@:<member id>" in it).
+      return jobs.reduce(function (p, j) {
+        return p.then(function () { return api(t, j[0], j[1], j[2]).catch(function () {}); });
+      }, Promise.resolve());
     });
   }
 
