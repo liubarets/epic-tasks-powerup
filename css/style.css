@@ -906,3 +906,8 @@ html[data-color-mode="dark"].rm-plus.pm-subtle .item .chip.add.plus:hover { back
 html.rm-plus .item .chip.add.plus .whop { display: inline-block; }
 html[data-color-mode="dark"].rm-plus.pm-solid .item .chip.add.plus:hover { background: #579dff; }
 html[data-color-mode="dark"].rm-plus.pm-solid .item .chip.add.plus .tl { color: #1d2125; }
+/* roll: the "+ To do" keeps the pill's own colour — grey on someone else's (grey) pill, blue on yours (blue) */
+html.rm-plus.pm-roll .item .chip.add.plus:not(.me):hover { background: #091e4224; }
+html.rm-plus.pm-roll .item .chip.add.plus:not(.me) .tl { color: var(--text); }
+html.rm-plus.pm-roll .item .chip.add.plus.me:hover { background: var(--me-hover); }
+html[data-color-mode="dark"].rm-plus.pm-roll .item .chip.add.plus:not(.me):hover { background: #a1bdd93d; }
