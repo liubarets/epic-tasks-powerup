@@ -1130,6 +1130,12 @@
     });
   }
   window.addEventListener('resize', function () { if (root.firstChild) { loneGhosts(); placeActs(); } });
+  // Widths change after the first drawing too (the font arriving, the frame being sized): place the plates again.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (root.firstChild) placeActs(); });
+  if (window.ResizeObserver) {
+    var lastW = 0;
+    new ResizeObserver(function () { var w = root.clientWidth; if (w !== lastW) { lastW = w; if (root.firstChild) placeActs(); } }).observe(root);
+  }
   // The wide window going away (its ×, Esc, a click beside it) closes the epic too. The opener's modal callback does
   // the same; this is the backup for a Trello that doesn't call it (callbacks of modals opened from a card's section).
   if (WIDE) window.addEventListener('pagehide', function () { try { t.hideCard(); } catch (e) { /* not in this Trello */ } });
