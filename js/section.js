@@ -55,29 +55,6 @@
   Object.keys(window.__OPT || {}).forEach(function (k) { OPT[k] = typeof OPT[k] === 'string' ? String(window.__OPT[k]) : !!window.__OPT[k]; });
   Object.keys(OPT).forEach(function (k) { if (OPT[k] === true) document.documentElement.classList.add('opt-' + k.toLowerCase()); });
   document.documentElement.classList.add('rm-' + OPT.rowMode, 'st-' + OPT.steps, 'bp-' + OPT.barPlace, 'ps-' + OPT.plateStyle, 'pm-' + OPT.plusMode);
-  // Looks the person is trying out (Settings → "Try new looks"): their own choice, member / private "tryout".
-  // The preview and tests set window.__OPT, which wins.
-  var TRY = { rowMode: ['now', 'reserve', 'bar', 'plus'], steps: ['off', 'tree', 'accordion', 'band'], barPlace: ['over', 'col', 'more', 'float'], plateStyle: ['outline', 'pill', 'ghost', 'dark', 'round'], plusMode: ['quiet', 'slide', 'at', 'atblue', 'corner', 'todo', 'bubble', 'tint', 'roll', 'wipe', 'solid', 'subtle'] };
-  var TRY_BASE = { rowMode: OPT.rowMode, steps: OPT.steps, barPlace: OPT.barPlace, plateStyle: OPT.plateStyle, plusMode: OPT.plusMode };
-  function applyTry(v) {
-    var changed = false;
-    Object.keys(TRY).forEach(function (k) {
-      if (window.__OPT && k in window.__OPT) return;
-      var want = v && TRY[k].indexOf(v[k]) !== -1 ? v[k] : TRY_BASE[k];
-      if (OPT[k] !== want) { OPT[k] = want; changed = true; }
-    });
-    if (!changed) return false;
-    var cl = document.documentElement.classList;
-    Array.prototype.slice.call(cl).forEach(function (c) { if (/^(rm|st|bp|ps|pm)-/.test(c)) cl.remove(c); });
-    cl.add('rm-' + OPT.rowMode, 'st-' + OPT.steps, 'bp-' + OPT.barPlace, 'ps-' + OPT.plateStyle, 'pm-' + OPT.plusMode);
-    return true;
-  }
-  function readTry() {
-    return Promise.resolve(t.get('member', 'private', 'tryout', null)).then(applyTry, function () { return false; });
-  }
-  try {
-    new BroadcastChannel('teamload-try').onmessage = function (e) { if (applyTry(e.data) && data) render(); };
-  } catch (e) { /* no BroadcastChannel: the next load picks the choice up */ }
   var ICON_PLUS = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
   var ICON_ME = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.5 13.5c.6-2.4 2.4-3.6 4.5-3.6s3.9 1.2 4.5 3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.5 4.5v5M10 7h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
   var data = null;
@@ -1264,8 +1241,7 @@
   function doRefresh() {
     return EpicAuth.isAuthorized(t).then(function (ok) {
       if (!ok) { data = null; renderAuth(); return; }
-      return Promise.all([Todo.load(t), readTry()]).then(function (r) {
-        var d = r[0];
+      return Todo.load(t).then(function (d) {
         applyPending(d);
         data = d;
         // Shown at once; then the epic and the cards are kept in step (new items into people's checklist cards,

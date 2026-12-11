@@ -757,11 +757,6 @@ html.dragging, html.dragging * { cursor: grabbing !important; user-select: none;
 .drop-line { position: absolute; left: 8px; right: 8px; height: 2px; border-radius: 2px; background: var(--blue); z-index: 40; pointer-events: none; display: none; }
 .drop-line::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
 
-/* Settings → "Try new looks": the person's own choice, applied at once */
-.try { padding-bottom: 6px; }
-.try-note { color: var(--muted); margin: 2px 0 10px; font-size: 12px; }
-.try select { width: 100%; margin: 2px 0 10px; }
-.try-msg { display: block; min-height: 16px; color: #1f845a; font-size: 12px; }
 
 /* ---- Where the floating buttons go (OPT.barPlace), so they don't cover the row's people ---- */
 /* col: a column of their own on the right, small icon buttons; the text and people wrap before it */
