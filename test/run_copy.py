@@ -25,9 +25,11 @@ SETUP = """S => {
   orig.forEach((cl, ci) => { cl.id = 'ocl' + ci; cl.checkItems.forEach((it, ii) => { it.id = 'oi' + String(ci * 100 + ii).padStart(22, '0'); }); });
   S.cards.ORIG = { id: oid, shortLink: 'ORIG', name: 'Epic', idList: 'L_epics', idMembers: [], closed: false, checklists: orig };
   const add = (sl, name, list, m) => { S.cards[sl] = { id: 'card' + sl.padStart(20, '0'), shortLink: sl, name, idList: list, idMembers: [mid(m)], closed: false, pos: 1 }; };
+  add('SO1', 'Speeches — sofia', 'L_prog', 4);   // Sofia took "Spring merch - speeches" but isn't @tagged in it
   add('OL1', 'Video big — olena', 'L_done', 2); add('TA1', 'Video big — taras', 'L_prog', 3); add('MA1', 'Approve — maria', 'L_done', 1);
   const L = {};
   L[key(orig[0].checkItems[4].id, mid(2))] = 'OL1'; L[key(orig[0].checkItems[4].id, mid(3))] = 'TA1'; L[key(orig[0].checkItems[0].id, mid(1))] = 'MA1';
+  L[key(orig[0].checkItems[5].id, mid(4))] = 'SO1';
   S.plugin[oid] = { epic: oid, links: L };
   S.plugin.card.epic = oid;   // Teamload data copied from the original
 }"""
@@ -59,6 +61,8 @@ with sync_playwright() as p:
     big = [n for n in N[0] if "Video for big entry" in n]
     check(len(big) == 1 and "@olenashevchenko0711" not in big[0] and "@tarasbondar" in big[0] and "@sofia_melnyk" in big[0],
           f"the copy: someone who finished loses the tag, the others keep it, the item stays ({big})")
+    sp = [n for n in N[0] if "speeches for frontliners" in n]
+    check(len(sp) == 1 and "@sofia_melnyk" in sp[0] and "@v_kim" in sp[0], f"the copy: someone with a card but no @tag (not finished) gets the tag written in ({sp})")
     check(len(N[0]) == 4, f"the copy: 4 of 6 items left in Spring merch ({len(N[0])})")
     check(all(c["id"] != "cl9" for c in S["checklists"]), "the copy: a checklist with only done items goes too")
     check(not any(n.startswith("↪️") for n in sum(N, [])), f"the copy: Next sprint items lose the mark ({N[1]})")

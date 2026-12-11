@@ -209,6 +209,7 @@
   //   done items are not carried over (deleted from the copy; a checklist left with nothing in it goes too);
   //   an item whose people all finished their cards in the original counts as done, even if it wasn't ticked;
   //   an item some of whose people finished: those people's @tags come off, the others stay, the item stays;
+  //   someone who had a card for an item without being @tagged in it (and didn't finish) gets the @tag written in;
   //   items and checklists marked "Next sprint" (↪️ NS) lose the mark: this is that sprint.
   // The original epic is not touched. Requests that fail (someone else tidied it a moment ago) are ignored.
   function stripTags(name, users) {
@@ -270,7 +271,10 @@
             var ki = Core.findKidItem(k.checklists, e.suffix);
             return !!ki && ki.state === 'complete';
           });
-          if (done.length) out[p.copy.id] = { done: done.map(function (a) { return a.username; }), all: done.length === p.people.length };
+          // Someone with a card for the item but no @tag in its text (the tag was erased by hand): the copy has no
+          // card links, so unless they finished, their @tag is written in, or they'd vanish from the item.
+          var add = p.people.filter(function (a) { return a.taken && done.indexOf(a) === -1; }).map(function (a) { return a.username; });
+          if (done.length || add.length) out[p.copy.id] = { done: done.map(function (a) { return a.username; }), add: add, all: done.length === p.people.length };
         });
         return out;
       });
@@ -294,6 +298,7 @@
         keep.forEach(function (it) {
           var name = it.name;
           if (fin[it.id]) name = stripTags(name, fin[it.id].done);
+          if (fin[it.id] && fin[it.id].add.length) name = name.replace(/\s+$/, '') + ' @' + fin[it.id].add.join(' @');
           if (Core.parsePriority(name) === ns) name = Core.stripPriority(name);
           if (name === it.name) return;
           it.name = name;
