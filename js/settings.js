@@ -146,14 +146,15 @@
 
   // "Try new looks": the person's own choice (member / private "tryout"), saved at once. The epics open in
   // other frames of this site hear it on a BroadcastChannel and redraw; others pick it up on their next load.
-  var tryRows = document.getElementById('try-rows'), trySteps = document.getElementById('try-steps');
+  var tryRows = document.getElementById('try-rows'), trySteps = document.getElementById('try-steps'), tryPlace = document.getElementById('try-place');
   function setTry(v) {
     v = v || {};
     if (v.rowMode) tryRows.value = v.rowMode;
     if (v.steps) trySteps.value = v.steps;
+    if (v.barPlace) tryPlace.value = v.barPlace;
   }
   function saveTry() {
-    var v = { rowMode: tryRows.value, steps: trySteps.value }, msg = document.getElementById('try-msg');
+    var v = { rowMode: tryRows.value, steps: trySteps.value, barPlace: tryPlace.value }, msg = document.getElementById('try-msg');
     try { new BroadcastChannel('teamload-try').postMessage(v); } catch (e) {}
     Promise.resolve(t.set('member', 'private', 'tryout', v)).then(function () {
       msg.textContent = '✓ Applied — look at the epic';
@@ -161,6 +162,7 @@
   }
   tryRows.addEventListener('change', saveTry);
   trySteps.addEventListener('change', saveTry);
+  tryPlace.addEventListener('change', saveTry);
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
