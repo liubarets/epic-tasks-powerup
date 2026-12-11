@@ -120,6 +120,26 @@ with sync_playwright() as p:
             check(r.locator(".row-acts .chip.ghost").count() >= 1 and r.locator(".row-acts .row-del").count() == 1, f"[{mode}] ＋ Me / ＋ @ / × float on the row's right")
         check(not errs, f"[{mode}] no JS errors: {errs[:3]}")
         pg.close()
+    # 'float': the icon plate lies over the row but never over its people, at any width; no row moves on hover
+    for w in (473, 380, 765):
+        pg, errs = page(b, {"rowMode": "bar", "barPlace": "float"})
+        pg.set_viewport_size({"width": w, "height": 1600}); pg.wait_for_timeout(400)
+        before = pg.evaluate("[...document.querySelectorAll('section.cl .item')].map(e => Math.round(e.getBoundingClientRect().top))")
+        bad = []
+        n = pg.locator("section.cl .item").count()
+        for i in range(n):
+            r = pg.locator("section.cl .item").nth(i)
+            if r.locator(":scope > .row-acts").count() == 0: continue
+            r.hover(); pg.wait_for_timeout(60)
+            hit = pg.evaluate("""i => { const li = document.querySelectorAll('section.cl .item')[i], a = li.querySelector(':scope > .row-acts').getBoundingClientRect();
+              return [...li.querySelectorAll('.chips > *')].filter(c => { const r = c.getBoundingClientRect();
+                return r.right > a.left + 1 && r.left < a.right - 1 && r.bottom > a.top + 1 && r.top < a.bottom - 1; }).map(c => c.innerText).join(', '); }""", i)
+            if hit: bad.append(f"row {i}: {hit}")
+        after = pg.evaluate("[...document.querySelectorAll('section.cl .item')].map(e => Math.round(e.getBoundingClientRect().top))")
+        check(not bad, f"[float {w}px] the plate covers nobody: {bad[:3]}")
+        check(before == after, f"[float {w}px] hovering rows moves no row")
+        check(not errs, f"[float {w}px] no JS errors: {errs[:3]}")
+        pg.close()
     b.close()
 srv.shutdown()
 print("ALL PASSED" if not fails else "FAILED:\n  " + "\n  ".join(fails))

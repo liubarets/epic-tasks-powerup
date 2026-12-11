@@ -34,6 +34,9 @@
   //   barPlace     — where the 'bar' / 'plus' buttons go, so they don't cover the row's people: 'over' (over the
   //                  row's right end), 'col' (a column of their own on the right, small icons; text wraps before it),
   //                  'more' (one "⋯" where "×" is: Assign to me / Split into steps / Tag people / Delete)
+  //                  'float' (a small icon plate over the row that never covers its people: it sits on the
+  //                  highest line whose right end is free of them — over the text is fine; a row with no such
+  //                  line gets a strip under it for the plate)
   //   steps        — items written "Task: - step" show as one task with its steps under it: 'off', 'tree' (Excel-like
   //                  outline: [−] in the margin, steps indented on a guide line), 'accordion' (the task is one row with
   //                  "1/3 ▸"; steps open under it), 'band' (the task is a small header band, steps numbered under it)
@@ -43,7 +46,7 @@
   document.documentElement.classList.add('rm-' + OPT.rowMode, 'st-' + OPT.steps, 'bp-' + OPT.barPlace);
   // Looks the person is trying out (Settings → "Try new looks"): their own choice, member / private "tryout".
   // The preview and tests set window.__OPT, which wins.
-  var TRY = { rowMode: ['now', 'reserve', 'bar', 'plus'], steps: ['off', 'tree', 'accordion', 'band'], barPlace: ['over', 'col', 'more'] };
+  var TRY = { rowMode: ['now', 'reserve', 'bar', 'plus'], steps: ['off', 'tree', 'accordion', 'band'], barPlace: ['over', 'col', 'more', 'float'] };
   var TRY_BASE = { rowMode: OPT.rowMode, steps: OPT.steps, barPlace: OPT.barPlace };
   function applyTry(v) {
     var changed = false;
@@ -594,7 +597,7 @@
       chips = chipsAll;
     } else if (floatActs && !item.pending) {
       var acts = chips.slice(chipsAll.length);
-      if (OPT.barPlace === 'col') acts = acts.replace('>＋ Me<', ' aria-label="Assign to me">' + ICON_ME + '<').replace('>＋ Step<', ' aria-label="Split into steps">↳<').replace('>＋ @<', ' aria-label="Tag people">@<');
+      if (OPT.barPlace === 'col' || OPT.barPlace === 'float') acts = acts.replace('>＋ Me<', ' aria-label="Assign to me">' + ICON_ME + '<').replace('>＋ Step<', ' aria-label="Split into steps">↳<').replace('>＋ @<', ' aria-label="Tag people">@<');
       delBtn = '<div class="row-acts">' + acts + delBtn + '</div>';
       chips = chipsAll;
     }
@@ -1025,6 +1028,7 @@
     // An open drop-down stays open while its button is still on the page.
     if (window.EpicDropdown && EpicDropdown.isOpen() && !EpicDropdown.anchorAlive()) EpicDropdown.close();
     loneGhosts();
+    placeActs();
     fit();
     // A text box that was just opened (or an item just added) gets the cursor, at the end of its text.
     root.querySelectorAll('textarea.edit-in, textarea.add-in').forEach(function (bx) {
@@ -1079,7 +1083,38 @@
       if (prev && g.getBoundingClientRect().top > prev.getBoundingClientRect().top + 6) g.classList.add('lone');
     });
   }
-  window.addEventListener('resize', function () { if (root.firstChild) loneGhosts(); });
+  // 'float': the icon plate goes on the highest line of the row whose right end has no person under it (the
+  // item's text may be covered, people never: they stay clickable). Measured after every drawing and on resize,
+  // never on hover, so nothing moves when the mouse comes. A row with people up to the right edge on every
+  // line gets a strip of its own under them (class acts-below) and the plate sits there.
+  function placeActs() {
+    if (OPT.barPlace !== 'float' || (OPT.rowMode !== 'bar' && OPT.rowMode !== 'plus')) return;
+    [].slice.call(root.querySelectorAll('.cl ul .item')).forEach(function (li) {
+      var acts = li.querySelector(':scope > .row-acts');
+      li.classList.remove('acts-below');
+      if (!acts) return;
+      var lr = li.getBoundingClientRect(), ar = acts.getBoundingClientRect();
+      var limit = lr.right - (lr.right - ar.right) - ar.width - 6;   // the plate's left edge, with a little air
+      var people = [].slice.call(li.querySelectorAll('.chips > *')).map(function (el) { return el.getBoundingClientRect(); });
+      var title = li.querySelector('.title');
+      var tops = people.map(function (r) { return r.top; });
+      if (title) tops.push(title.getBoundingClientRect().top);
+      tops = tops.map(Math.round).sort(function (a, b) { return a - b; }).filter(function (v, i, a) { return !i || v - a[i - 1] > 4; });
+      var spot = null;
+      for (var i = 0; i < tops.length && spot === null; i++) {
+        var y0 = tops[i] - 2, y1 = y0 + ar.height;
+        var blocked = people.some(function (r) { return r.bottom > y0 + 1 && r.top < y1 - 1 && r.right > limit; });
+        if (!blocked) spot = y0;
+      }
+      if (spot === null) {
+        li.classList.add('acts-below');
+        var bottom = Math.max.apply(null, people.map(function (r) { return r.bottom; }).concat([lr.top]));
+        spot = bottom + 2;
+      }
+      li.style.setProperty('--acts-top', Math.max(2, Math.round(spot - lr.top)) + 'px');
+    });
+  }
+  window.addEventListener('resize', function () { if (root.firstChild) { loneGhosts(); placeActs(); } });
   // The wide window going away (its ×, Esc, a click beside it) closes the epic too. The opener's modal callback does
   // the same; this is the backup for a Trello that doesn't call it (callbacks of modals opened from a card's section).
   if (WIDE) window.addEventListener('pagehide', function () { try { t.hideCard(); } catch (e) { /* not in this Trello */ } });
