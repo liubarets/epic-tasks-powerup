@@ -337,28 +337,115 @@
     return ids;
   }
 
+  // The epic's Teamload data as Trello has it now (REST), not the copy this page got when it opened: in a tab
+  // left open that copy can be hours or days old, and writing it back dropped the links others had saved since
+  // (people's cards then showed as "＋ To do" again and got made twice). Null when it can't be read.
+  function freshShared(t, d) {
+    return api(t, 'GET', '/cards/' + d.card.id + '/pluginData').then(function (rows) {
+      var mine = null;
+      (rows || []).forEach(function (r) {
+        var v;
+        try { v = JSON.parse((r && r.value) || '{}'); } catch (e) { return; }
+        if (v && v.epic === d.card.id) mine = v;
+      });
+      return mine;
+    }, function () { return null; });
+  }
+  function readFresh(t, d, key) {
+    if (d.copied) return Promise.resolve({});
+    return freshShared(t, d).then(function (v) { return v ? (v[key] || {}) : readShared(t, d, key); });
+  }
+  // Writes of "links" and "groups" from this page go one after another: two at once would each start
+  // from the same data and the second would drop what the first added.
+  var writeQ = Promise.resolve();
+  function queued(fn) {
+    var p = writeQ.then(fn, fn);
+    writeQ = p.catch(function () {});
+    return p;
+  }
+
   function saveLinks(t, d, newLinks) {
     if (!Object.keys(newLinks).length) return Promise.resolve();
-    // Re-read right before writing to reduce clobbering when two people click at once.
-    return claim(t, d).then(function () { return readShared(t, d, 'links'); }).then(function (links) {
-      Object.keys(newLinks).forEach(function (k) { links[k] = newLinks[k]; });
-      links = Core.pruneLinks(links, itemIds(d));
-      d.links = links;
-      return setShared(t, 'links', links);
+    return queued(function () {
+      return claim(t, d).then(function () { return readFresh(t, d, 'links'); }).then(function (links) {
+        // Cards made from this page a moment ago, in case Trello's data doesn't have them yet.
+        Object.keys(recentLinks).forEach(function (k) { if (!links[k]) links[k] = recentLinks[k]; });
+        Object.keys(newLinks).forEach(function (k) { links[k] = newLinks[k]; });
+        links = Core.pruneLinks(links, itemIds(d));
+        d.links = links;
+        return setShared(t, 'links', links);
+      });
     });
   }
 
   // Records items added to a person's checklist card: groups[checklist × person] = { s: card, i: { item: suffix } }.
   // A new card for the same checklist × person replaces the old one (that one is done, archived or left).
   function saveGroup(t, d, gk, shortLink, entries) {
-    return claim(t, d).then(function () { return readShared(t, d, 'groups'); }).then(function (groups) {
-      var g = groups[gk];
-      if (!g || g.s !== shortLink) g = { s: shortLink, i: {} };
-      Object.keys(entries || {}).forEach(function (k) { g.i[k] = entries[k]; });
-      groups[gk] = g;
-      groups = Core.pruneGroups(groups, d.checklists.map(function (cl) { return cl.id; }), itemIds(d));
-      d.groups = groups;
-      return setShared(t, 'groups', groups);
+    return queued(function () {
+      return claim(t, d).then(function () { return readFresh(t, d, 'groups'); }).then(function (groups) {
+        var g = groups[gk];
+        if (!g || g.s !== shortLink) g = { s: shortLink, i: {} };
+        Object.keys(entries || {}).forEach(function (k) { g.i[k] = entries[k]; });
+        groups[gk] = g;
+        groups = Core.pruneGroups(groups, d.checklists.map(function (cl) { return cl.id; }), itemIds(d));
+        d.groups = groups;
+        return setShared(t, 'groups', groups);
+      });
+    });
+  }
+
+  // Links lost before the fix above: a person tagged on an item, with no link for it, whose own card is still
+  // there — made from this epic (its description links here), for this checklist, with the item's text in its
+  // name — gets that card back instead of "＋ To do" (and no second card). Found with Trello search, at most
+  // once in 10 minutes per epic and for at most 8 items. Resolves with true when links were restored.
+  var healedAt = {};
+  function descChecklist(desc) {
+    var m = String(desc || '').match(/\)\s*\/\s*([^\n]*)$/m);
+    return m ? m[1].trim() : '';
+  }
+  function healLinks(t, d) {
+    if (d.copied || !d.card.shortLink || !d.board || !d.board.id) return Promise.resolve(false);
+    if (Date.now() - (healedAt[d.card.id] || 0) < 600000) return Promise.resolve(false);
+    healedAt[d.card.id] = Date.now();
+    var want = [];
+    d.checklists.forEach(function (cl) {
+      cl.checkItems.forEach(function (it) {
+        var ms = Core.allAssignees(it, d.board.members, d.alive).filter(function (a) {
+          return !a.unknown && !d.links[Core.linkKey(it.id, a.id)] && !linkInfo(d, it.id, a.id);
+        });
+        if (ms.length && Core.cleanTitle(it.name)) want.push({ item: it, checklist: cl, members: ms.map(function (a) { return a.id; }) });
+      });
+    });
+    want = want.slice(0, 8);
+    if (!want.length) return Promise.resolve(false);
+    var used = {}, nl = {}, tag = '/c/' + d.card.shortLink;
+    Object.keys(d.links).forEach(function (k) { used[d.links[k]] = 1; });
+    var newest = function (a, b) { return a.id < b.id ? 1 : -1; };
+    return Promise.all(want.map(function (w) {
+      var title = Core.cleanTitle(w.item.name);
+      var words = title.replace(/["]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 6).join(' ');
+      return api(t, 'GET', '/search', {
+        query: '"' + words + '"', idBoards: d.board.id, modelTypes: 'cards', partial: 'false', cards_limit: 50,
+        card_fields: 'name,desc,idMembers,idList,closed,shortLink',
+      }).then(function (res) {
+        var cards = ((res && res.cards) || []).filter(function (c) {
+          return String(c.desc || '').indexOf(tag) !== -1 && descChecklist(c.desc) === String(w.checklist.name || '').trim() &&
+            Core.cleanTitle(c.name).indexOf(title) === 0;
+        }).sort(newest);
+        w.members.forEach(function (mid) {
+          var c = cards.filter(function (x) {
+            return !used[x.shortLink] && Core.isLinkAlive(x, mid, d.cfg.doneListIds);
+          })[0];
+          if (!c) return;
+          used[c.shortLink] = 1;
+          nl[Core.linkKey(w.item.id, mid)] = c.shortLink;
+          d.linked = d.linked || {};
+          d.linked[c.shortLink] = c;
+        });
+      }, function () {});
+    })).then(function () {
+      if (!Object.keys(nl).length) return false;
+      return saveLinks(t, d, nl).then(function () { d.alive = aliveLinks(d); return true; });
     });
   }
 
@@ -1056,7 +1143,9 @@
   // priorities and dates into the cards, cards in Done tick their items, ticks both ways, and the points of cards whose items changed.
   function sync(t, d) {
     var ticked = [];
-    return appendNewItems(t, d).then(function () {
+    return healLinks(t, d).catch(function () { return false; }).then(function () {
+      return appendNewItems(t, d);
+    }).then(function () {
       return syncKidItems(t, d);
     }).then(function () {
       return tickDoneKids(t, d);
@@ -1098,6 +1187,7 @@
     addMany: addMany,
     pendingPeople: pendingPeople,
     syncKidItems: syncKidItems,
+    healLinks: healLinks,
     kidCardsOf: kidCardsOf,
     checklistPriorityOps: checklistPriorityOps,
     itemPriorityOps: itemPriorityOps,

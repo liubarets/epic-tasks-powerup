@@ -52,7 +52,7 @@ with sync_playwright() as p:
     check(page.locator(".chip.unknown").count() == 1, "unknown @former_employee shown as non-member chip")
     check(page.locator(".item input[type=checkbox]").count() == 0, "no per-item checkboxes in the section")
     body = page.evaluate("document.body.textContent")   # "＋ To do" shows on a hovered row
-    check("＋ To do" in body and "＋ TODO" not in body, "chip label is '＋ To do'")
+    check(page.locator(".chip.add.plus .tl-t").first.text_content().strip() == "To do" and "＋ TODO" not in body, "a person without a card: the pill turns into '+ To do' under the mouse")
     check(page.locator(".chip.done").first.inner_text().endswith("Done") and "✔" not in body, "done chip says 'Done' after a green dot")
     check(not any(ch in body for ch in "абвгдежзиклмнопрстуфхцчшщьюяіїє"), "UI text is English only")
     check(any(x.endswith("In progress") for x in page.locator(".chip.linked").all_inner_texts()), "linked card status shows its list name")
@@ -100,7 +100,7 @@ with sync_playwright() as p:
 
     # 3) "Assign to me" only adds my @username to the item, no TO DO card
     before = len(S()["cards"])
-    page.locator(".item").nth(1).locator("button.chip.ghost[data-action=assign]").click()
+    page.locator(".item").nth(1).hover(); page.locator(".item").nth(1).locator("button.chip.ghost[data-action=assign]").click()
     page.wait_for_function("window.__state.checklists[0].checkItems[1].name.endsWith(' @oleh_l')")
     page.wait_for_timeout(300)
     st = S()

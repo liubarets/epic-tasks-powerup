@@ -31,13 +31,32 @@
   //   rowMode      — how a row's buttons show on hover, without moving anything: 'reserve' (they keep their place,
   //                  invisible until hover), 'bar' (＋ Me / ＋ @ / × float on the row's right; a click on a person opens
   //                  "Create TO DO card / Remove tag"), 'plus' (a quiet "＋" on a person without a card; the rest floats)
+  //   barPlace     — where the 'bar' / 'plus' buttons go, so they don't cover the row's people: 'over' (over the
+  //                  row's right end), 'col' (a column of their own on the right, small icons; text wraps before it),
+  //                  'more' (one "⋯" where "×" is: Assign to me / Split into steps / Tag people / Delete)
+  //                  'float' (a small icon plate over the row that never covers its people: it sits on the
+  //                  highest line whose right end is free of them — over the text is fine; a row with no such
+  //                  line gets a strip under it for the plate)
+  //   plateStyle   — how the 'float' plate looks: 'outline' (white outlined buttons), 'pill' (one white pill with a
+  //                  shadow), 'ghost' (bare icons on the row's grey), 'dark' (a dark toolbar), 'round' (separate round buttons)
+  //   plusMode     — the 'plus' "＋" on a person without a card: 'quiet' (always there, grey), 'slide' (hidden; slides
+  //                  in over the end of the name when the mouse is on the person — the pill keeps its width), and, all
+  //                  under the mouse and without changing the pill's width: 'at' ("@" turns into "＋"), 'atblue' (the same,
+  //                  and the pill turns blue), 'corner' (a blue "＋" badge on the top-right corner), 'todo' (the pill reads
+  //                  "＋ To do" instead of the name), 'bubble' (a small "＋ To do" bubble above the pill), 'tint' (the pill
+  //                  gets a blue outline and the "＋" fades in at its end); and four Trello-styled takes on 'todo' — the
+  //                  pill turns into a "+ To do" button: 'roll' (the name rolls up, the label rolls in, soft blue),
+  //                  'wipe' (soft blue sweeps in from the left), 'solid' (Trello's blue button), 'subtle' (Trello's grey
+  //                  button). Pills too short for the words show only the "+" (class tl-narrow, set after drawing).
   //   steps        — items written "Task: - step" show as one task with its steps under it: 'off', 'tree' (Excel-like
   //                  outline: [−] in the margin, steps indented on a guide line), 'accordion' (the task is one row with
   //                  "1/3 ▸"; steps open under it), 'band' (the task is a small header band, steps numbered under it)
-  var OPT = { labelsInMenu: true, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: true, tagButton: false, rowMode: 'now', steps: 'off' };   // 1 and 5 chosen on 07.12
+  var OPT = { labelsInMenu: true, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: true, tagButton: false, rowMode: 'plus', steps: 'off', barPlace: 'float', plateStyle: 'pill', plusMode: 'roll' };   // 1 and 5 chosen on 07.12
   Object.keys(window.__OPT || {}).forEach(function (k) { OPT[k] = typeof OPT[k] === 'string' ? String(window.__OPT[k]) : !!window.__OPT[k]; });
   Object.keys(OPT).forEach(function (k) { if (OPT[k] === true) document.documentElement.classList.add('opt-' + k.toLowerCase()); });
-  document.documentElement.classList.add('rm-' + OPT.rowMode, 'st-' + OPT.steps);
+  document.documentElement.classList.add('rm-' + OPT.rowMode, 'st-' + OPT.steps, 'bp-' + OPT.barPlace, 'ps-' + OPT.plateStyle, 'pm-' + OPT.plusMode);
+  var ICON_PLUS = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  var ICON_ME = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.5 13.5c.6-2.4 2.4-3.6 4.5-3.6s3.9 1.2 4.5 3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.5 4.5v5M10 7h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
   var data = null;
 
   // ---- Changes made here, shown at once and kept on screen until Trello has them ----
@@ -427,7 +446,7 @@
     // TO DO card for it (the card would lose its item), nor for a chip that is there only because of a card.
     var tagged = mentionsOf(item.name).indexOf(a.username) !== -1;
     var hasCard = !a.unknown && !!Todo.linkInfo(data, item.id, a.id);
-    if (!tagged || hasCard || item.pending || ui.busy[item.id + ':' + a.id] || OPT.rowMode === 'bar') return chip.replace(/^<(span|button) /, '<$1 data-key="' + key + '" ');
+    if (!tagged || hasCard || item.pending || ui.busy[item.id + ':' + a.id] || (OPT.rowMode === 'bar' && OPT.barPlace !== 'float')) return chip.replace(/^<(span|button) /, '<$1 data-key="' + key + '" ');
     return '<span class="chipw" data-key="' + key + '">' + chip +
       '<button type="button" class="chip-x" data-action="untag" data-item="' + esc(item.id) + '" data-user="' + esc(a.username) + '" aria-label="Remove @' + esc(a.username) + '" title="Remove @' + esc(a.username) + ' from this item">×</button></span>';
   }
@@ -473,8 +492,13 @@
     if (item.state === 'complete') return '<span class="' + cls + '">' + who + '</span>';
     if (OPT.rowMode === 'bar') return '<button class="' + cls + ' add solo" data-action="chipmenu" data-item="' + esc(item.id) + '" data-member="' + esc(a.id) +
       '" data-user="' + esc(a.username) + '" aria-haspopup="menu" title="@' + esc(a.username) + ': create a TO DO card, or remove the tag">' + who + '</button>';
-    if (OPT.rowMode === 'plus') return '<button class="' + cls + ' add plus" data-action="todo" data-item="' + esc(item.id) + '" data-member="' + esc(a.id) +
-      '" title="Create a TO DO card for @' + esc(a.username) + '">' + who + ' <span class="st">＋</span></button>';
+    if (OPT.rowMode === 'plus') {
+      // The "@" in its own span: some plusMode looks put the "＋" in its place.
+      var whoP = OPT.shortNames ? who : '<span class="whop"><span class="at">@</span>' + esc(a.username) + '</span>';
+      return '<button class="' + cls + ' add plus" data-action="todo" data-item="' + esc(item.id) + '" data-member="' + esc(a.id) +
+        '" title="Create a TO DO card for @' + esc(a.username) + '">' + whoP + ' <span class="st">＋</span>' +
+        '<span class="tl" aria-hidden="true">' + ICON_PLUS + '<span class="tl-t">To do</span></span></button>';
+    }
     return '<button class="' + cls + ' add" data-action="todo" data-item="' + esc(item.id) + '" data-member="' + esc(a.id) +
       '" title="Create a TO DO card for @' + esc(a.username) + '">' + who + ' <span class="st">＋ To do</span></button>';
   }
@@ -560,8 +584,19 @@
     if (!item.pending) chips += '<button type="button" class="chip ghost tag" data-action="tagmenu" data-item="' + esc(item.id) + '" aria-haspopup="menu" title="Tag people (or untag)">＋ @</button>';
     var delBtn = item.pending ? '' : '<button type="button" class="row-del" data-action="askdel" data-item="' + esc(item.id) + '" aria-label="Delete item" title="Delete item">×</button>';
     // 'bar' / 'plus': "＋ Me", "＋ @" and "×" float on the row's right (over it, like Trello's own hover buttons)
-    if (floatActs && !item.pending) {
-      delBtn = '<div class="row-acts">' + chips.slice(chipsAll.length) + delBtn + '</div>';
+    if (floatActs && !item.pending && OPT.barPlace === 'more') {
+      delBtn = '<button type="button" class="row-more" data-action="rowmore" data-item="' + esc(item.id) + '"' +
+        (!OPT.tagButton && !mine && !done && data.me ? ' data-me="1"' : '') + (OPT.steps !== 'off' && !step && !done ? ' data-step="1"' : '') +
+        ' aria-haspopup="menu" aria-label="More actions" title="More: assign, tag, delete">⋯</button>';
+      chips = chipsAll;
+    } else if (floatActs && !item.pending) {
+      var acts = chips.slice(chipsAll.length);
+      if (OPT.barPlace === 'col' || OPT.barPlace === 'float') acts = acts.replace('>＋ Me<', ' aria-label="Assign to me">' + ICON_ME + '<').replace('>＋ Step<', ' aria-label="Split into steps">↳<').replace('>＋ @<', ' aria-label="Tag people">@<');
+      // 'float': a "⋯" kept in the plate for rows with too little room for it (placeActs shows only that one then)
+      if (OPT.barPlace === 'float') acts = '<button type="button" class="row-more in-acts" data-action="rowmore" data-item="' + esc(item.id) + '"' +
+        (!OPT.tagButton && !mine && !done && data.me ? ' data-me="1"' : '') + (OPT.steps !== 'off' && !step && !done ? ' data-step="1"' : '') +
+        ' aria-haspopup="menu" aria-label="More actions" title="Assign, tag, delete">⋯</button>' + acts;
+      delBtn = '<div class="row-acts">' + acts + delBtn + '</div>';
       chips = chipsAll;
     }
     var title = ui.edit === item.id
@@ -991,6 +1026,8 @@
     // An open drop-down stays open while its button is still on the page.
     if (window.EpicDropdown && EpicDropdown.isOpen() && !EpicDropdown.anchorAlive()) EpicDropdown.close();
     loneGhosts();
+    placeActs();
+    narrowPills();
     fit();
     // A text box that was just opened (or an item just added) gets the cursor, at the end of its text.
     root.querySelectorAll('textarea.edit-in, textarea.add-in').forEach(function (bx) {
@@ -1045,7 +1082,61 @@
       if (prev && g.getBoundingClientRect().top > prev.getBoundingClientRect().top + 6) g.classList.add('lone');
     });
   }
-  window.addEventListener('resize', function () { if (root.firstChild) loneGhosts(); });
+  // Pills too short for "+ To do" show only the "+" (the Trello-styled plusMode looks).
+  function narrowPills() {
+    if (OPT.rowMode !== 'plus') return;
+    [].slice.call(root.querySelectorAll('.chip.add.plus')).forEach(function (c) {
+      var tl = c.querySelector('.tl-t');
+      c.classList.toggle('tl-narrow', !!tl && c.clientWidth < 74);
+    });
+  }
+  // 'float': the icon plate goes on the highest line of the row whose right end has no person under it (the
+  // item's text may be covered, people never: they stay clickable). Measured after every drawing and on resize,
+  // never on hover, so nothing moves when the mouse comes. A row with people up to the right edge on every
+  // line gets a strip of its own under them (class acts-below) and the plate sits there.
+  function placeActs() {
+    if (OPT.barPlace !== 'float' || (OPT.rowMode !== 'bar' && OPT.rowMode !== 'plus')) return;
+    [].slice.call(root.querySelectorAll('.cl ul .item')).forEach(function (li) {
+      var acts = li.querySelector(':scope > .row-acts');
+      li.classList.remove('acts-below', 'acts-compact');
+      li.style.removeProperty('--acts-right');
+      if (!acts) return;
+      var lr = li.getBoundingClientRect(), ar = acts.getBoundingClientRect();
+      var people = [].slice.call(li.querySelectorAll('.chips > *')).map(function (el) { return el.getBoundingClientRect(); });
+      var title = li.querySelector('.title'), tr = title ? title.getBoundingClientRect() : null;
+      var tops = people.map(function (r) { return r.top; });
+      if (tr) tops.push(tr.top);
+      tops = tops.map(Math.round).sort(function (a, b) { return a - b; }).filter(function (v, i, a) { return !i || v - a[i - 1] > 4; });
+      var free = function (left, right, y0) {   // no person under [left, right] × [y0, y0 + plate height] (3 px of edge may touch)
+        return !people.some(function (r) { return r.bottom > y0 + 3 && r.top < y0 + ar.height - 3 && r.right > left - 6 && r.left < right; });
+      };
+      // 1. The whole plate on the right, on the highest line with no one under it (text may be under it).
+      var right = ar.right, spot = null, i;
+      for (i = 0; i < tops.length && spot === null; i++) if (free(right - ar.width, right, tops[i] - 2)) spot = tops[i] - 2;
+      // 2. Over the end of the item's text (a long text has room; people stay clear).
+      if (spot === null && tr && tr.width >= ar.width && free(tr.right - ar.width, tr.right, tr.top - 2)) {
+        spot = tr.top - 2; li.style.setProperty('--acts-right', Math.round(lr.right - tr.right) + 'px');
+      }
+      // 3. Only "⋯" (its menu has the same actions), wherever 28 px on the right are free.
+      if (spot === null) {
+        for (i = 0; i < tops.length && spot === null; i++) if (free(right - 30, right, tops[i] - 2)) spot = tops[i] - 2;
+        if (spot !== null) li.classList.add('acts-compact');
+      }
+      // 4. Nothing free at all: a strip under the people.
+      if (spot === null) {
+        li.classList.add('acts-below');
+        spot = Math.max.apply(null, people.map(function (r) { return r.bottom; }).concat([lr.top])) + 2;
+      }
+      li.style.setProperty('--acts-top', Math.max(2, Math.round(spot - lr.top)) + 'px');
+    });
+  }
+  window.addEventListener('resize', function () { if (root.firstChild) { loneGhosts(); placeActs(); } });
+  // Widths change after the first drawing too (the font arriving, the frame being sized): place the plates again.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (root.firstChild) placeActs(); });
+  if (window.ResizeObserver) {
+    var lastW = 0;
+    new ResizeObserver(function () { var w = root.clientWidth; if (w !== lastW) { lastW = w; if (root.firstChild) placeActs(); } }).observe(root);
+  }
   // The wide window going away (its ×, Esc, a click beside it) closes the epic too. The opener's modal callback does
   // the same; this is the backup for a Trello that doesn't call it (callbacks of modals opened from a card's section).
   if (WIDE) window.addEventListener('pagehide', function () { try { t.hideCard(); } catch (e) { /* not in this Trello */ } });
@@ -1196,6 +1287,18 @@
     } else if (a === 'untag') {
       var ui1 = el.getAttribute('data-item'), uu = el.getAttribute('data-user');
       untagPerson(ui1, uu);
+    } else if (a === 'rowmore') {
+      var mI = el.getAttribute('data-item'), mEl = el;
+      var mItems = [];
+      if (el.getAttribute('data-me')) mItems.push({ text: 'Assign to me', onPick: function () { background('assign:' + mI, assignToMe(mI)); } });
+      if (el.getAttribute('data-step')) mItems.push({ text: 'Split into steps', onPick: function () {
+        var sf2 = Todo.findItem(data, mI);
+        if (!sf2) return;
+        ui.edit = null; ui.adding = sf2.checklist.id; ui.addParent = Core.cleanTitle(sf2.item.name); ui.stepify = sf2.item.id; ui.addText = ''; ui.focus = 'add'; render();
+      } });
+      mItems.push({ text: 'Tag people…', onPick: function () { setTimeout(function () { tagMenu(root.querySelector('[data-action=rowmore][data-item="' + mI + '"]') || mEl, mI); }, 0); } });
+      mItems.push({ sep: true }, { text: 'Delete…', danger: true, onPick: function () { ui.confirmDel = mI; ui.focus = 'del'; render(); } });
+      EpicDropdown.open(el, { title: 'Item', resize: resize, items: mItems });
     } else if (a === 'tagmenu') {
       tagMenu(el, el.getAttribute('data-item'));
     } else if (a === 'askdel') {

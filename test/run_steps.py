@@ -10,7 +10,8 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = f"http://127.0.0.1:{srv.server_port}"
 ME = """S => { S.me = { id: 'mem' + '1'.padStart(21, '0'), username: 'maria_petrenko', fullName: 'Maria Petrenko' };
   const ci = (n, name, st) => ({ id: 'ci' + String(7000 + n).padStart(22, '0'), name, state: st || 'incomplete', pos: 900000 + n * 1000, due: null, idMember: null });
-  S.checklists[1].checkItems.push(ci(1, 'Create the project: - make the sheet @maria_petrenko', 'complete'), ci(2, '🔴 Create the project: - agree with the team @tarasbondar'), ci(3, 'Create the project: - fill in the data @sofia_melnyk')); }"""
+  S.checklists[1].checkItems.push(ci(1, 'Create the project: - make the sheet @maria_petrenko', 'complete'), ci(2, '🔴 Create the project: - agree with the team @tarasbondar'), ci(3, 'Create the project: - fill in the data @sofia_melnyk'));
+  S.checklists[0].checkItems.push(ci(9, 'ABDP. To define commercial team input and showcase areas / 3 slides total @maria_petrenko @tarasbondar @sofia_melnyk')); }"""
 fails = []
 def check(ok, msg):
     print(("PASS " if ok else "FAIL ") + msg)
@@ -120,6 +121,45 @@ with sync_playwright() as p:
             check(r.locator(".row-acts .chip.ghost").count() >= 1 and r.locator(".row-acts .row-del").count() == 1, f"[{mode}] ＋ Me / ＋ @ / × float on the row's right")
         check(not errs, f"[{mode}] no JS errors: {errs[:3]}")
         pg.close()
+    # 'float': the icon plate lies over the row but never over its people, at any width; no row moves on hover
+    for w in (473, 380, 765):
+        pg, errs = page(b, {"rowMode": "bar", "barPlace": "float"})
+        pg.set_viewport_size({"width": w, "height": 1600}); pg.wait_for_timeout(400)
+        before = pg.evaluate("[...document.querySelectorAll('section.cl .item')].map(e => Math.round(e.getBoundingClientRect().top))")
+        bad = []
+        n = pg.locator("section.cl .item").count()
+        for i in range(n):
+            r = pg.locator("section.cl .item").nth(i)
+            if r.locator(":scope > .row-acts").count() == 0: continue
+            r.hover(); pg.wait_for_timeout(60)
+            hit = pg.evaluate("""i => { const li = document.querySelectorAll('section.cl .item')[i], a = li.querySelector(':scope > .row-acts').getBoundingClientRect();
+              return [...li.querySelectorAll('.chips > *')].filter(c => { const r = c.getBoundingClientRect();
+                return r.right > a.left + 1 && r.left < a.right - 1 && r.bottom > a.top + 3 && r.top < a.bottom - 3; }).map(c => c.innerText).join(', '); }""", i)
+            if hit: bad.append(f"row {i}: {hit}")
+        after = pg.evaluate("[...document.querySelectorAll('section.cl .item')].map(e => Math.round(e.getBoundingClientRect().top))")
+        check(not bad, f"[float {w}px] the plate covers nobody: {bad[:3]}")
+        check(before == after, f"[float {w}px] hovering rows moves no row")
+        below = pg.locator("section.cl .item.acts-below").count()
+        check(below == 0, f"[float {w}px] no row needs an extra line for the plate ({below})")
+        abdp = pg.locator("section.cl .item", has_text="ABDP").first
+        check(abdp.locator(".chip-x").count() >= 1 and abdp.locator(".chip.add").count() >= 1, f"[float {w}px] people keep their × (untag) and their ＋ To do")
+        check(not errs, f"[float {w}px] no JS errors: {errs[:3]}")
+        pg.close()
+    # plusMode 'slide': the "＋" slides in over the name under the mouse (pill width stays); a click → "To do"
+    pg, errs = page(b, {"rowMode": "plus", "barPlace": "float", "plusMode": "slide"})
+    row = pg.locator("section.cl .item", has_text="ABDP").first
+    chip = row.locator(".chip.add.plus").nth(1)
+    w0 = chip.bounding_box()["width"]; op0 = chip.locator(".st").evaluate("e => getComputedStyle(e).opacity")
+    chip.hover(); pg.wait_for_timeout(300)
+    w1 = chip.bounding_box()["width"]; op1 = chip.locator(".st").evaluate("e => getComputedStyle(e).opacity")
+    check(op0 == "0" and op1 == "1", f"[slide] the ＋ is hidden, and shows under the mouse ({op0} → {op1})")
+    check(abs(w0 - w1) < 0.5, f"[slide] the pill keeps its width ({w0} → {w1})")
+    who = chip.inner_text().split()[0]
+    chip.click(); pg.wait_for_timeout(2500)
+    after = pg.locator("section.cl .item", has_text="ABDP").first.inner_text()
+    check("To do" in after or "TO DO" in after, f"[slide] a click makes the card: the person now says To do ({after[-120:]!r})")
+    check(not errs, f"[slide] no JS errors: {errs[:3]}")
+    pg.close()
     b.close()
 srv.shutdown()
 print("ALL PASSED" if not fails else "FAILED:\n  " + "\n  ".join(fails))
