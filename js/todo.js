@@ -159,7 +159,8 @@
         labelsOff: Array.isArray(r[8]) ? r[8] : [], titleEpic: r[9] === true };
       // A copy of another epic: its links and groups belong to the original.
       d.copied = !!d.mark && d.mark !== d.card.id;
-      if (d.copied) { d.links = {}; d.groups = {}; }
+      // The original's Teamload data as it was copied (who had which card): used once to tidy the copy.
+      if (d.copied) { d.copiedFrom = d.mark; d.copiedShared = { links: d.links, groups: d.groups }; d.links = {}; d.groups = {}; }
       else if (!d.mark && (Object.keys(d.links).length || Object.keys(d.groups).length)) claim(t, d).catch(function () {});
       // Cards made from this page a moment ago: Trello's Power-Up data can lag right after a write.
       Object.keys(recentLinks).forEach(function (k) { if (!d.links[k]) d.links[k] = recentLinks[k]; });
@@ -206,32 +207,106 @@
   // A copy of an epic — copied on its own or with the whole sprint column, which is how a new sprint starts —
   // is tidied once, the first time it is opened (then it is claimed, so never again):
   //   done items are not carried over (deleted from the copy; a checklist left with nothing in it goes too);
+  //   an item whose people all finished their cards in the original counts as done, even if it wasn't ticked;
+  //   an item some of whose people finished: those people's @tags come off, the others stay, the item stays;
   //   items and checklists marked "Next sprint" (↪️ NS) lose the mark: this is that sprint.
   // The original epic is not touched. Requests that fail (someone else tidied it a moment ago) are ignored.
-  function cleanCopy(t, d) {
-    var jobs = [], ns = Core.NEXT_SPRINT;
-    d.checklists = d.checklists.filter(function (cl) {
-      var keep = cl.checkItems.filter(function (it) { return it.state !== 'complete'; });
-      if (!keep.length && cl.checkItems.length) {
-        jobs.push(api(t, 'DELETE', '/checklists/' + cl.id).catch(function () {}));
-        return false;
-      }
-      cl.checkItems.forEach(function (it) {
-        if (it.state === 'complete') jobs.push(api(t, 'DELETE', '/cards/' + d.card.id + '/checkItem/' + it.id).catch(function () {}));
-      });
-      cl.checkItems = keep;
-      keep.forEach(function (it) {
-        if (Core.parsePriority(it.name) !== ns) return;
-        it.name = Core.stripPriority(it.name);
-        jobs.push(api(t, 'PUT', '/cards/' + d.card.id + '/checkItem/' + it.id, { name: it.name }).catch(function () {}));
-      });
-      if (Core.parsePriority(cl.name) === ns) {
-        cl.name = Core.stripPriority(cl.name);
-        jobs.push(api(t, 'PUT', '/checklists/' + cl.id, { name: cl.name }).catch(function () {}));
-      }
-      return true;
+  function stripTags(name, users) {
+    users.forEach(function (u) {
+      var re = new RegExp('(^|[\\s(,;])@' + u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9_])', 'g');
+      name = name.replace(re, '$1');
     });
-    return Promise.all(jobs);
+    return name.replace(/\(\s*[,;]?\s*\)/g, '').replace(/\s{2,}/g, ' ').trim();
+  }
+  // Who finished their part of each item of the copy, judged in the original (its cards and people's checklist
+  // cards): { copy item id: { done: [usernames], all: true when everyone on it finished } }.
+  function doneInOriginal(t, d) {
+    var orig = d.copiedFrom, doneLists = d.cfg.doneListIds || [];
+    if (!orig) return Promise.resolve({});
+    return Promise.all([
+      api(t, 'GET', '/cards/' + orig + '/checklists', { checkItems: 'all', checkItem_fields: 'name,state,pos,idMember', fields: 'name,pos' }),
+      api(t, 'GET', '/cards/' + orig + '/pluginData').catch(function () { return null; }),
+    ]).then(function (r) {
+      var ocl = (r[0] || []).slice().sort(Core.byPos), shared = d.copiedShared || { links: {}, groups: {} };
+      ocl.forEach(function (cl) { (cl.checkItems || []).sort(Core.byPos); });
+      (r[1] || []).forEach(function (row) {
+        try { var v = JSON.parse((row && row.value) || '{}'); if (v.epic === orig) shared = { links: v.links || {}, groups: v.groups || {} }; } catch (e) { /* not ours */ }
+      });
+      // Pair the copy's checklists and items with the original's: same place and name (a copy keeps both).
+      var pairs = [], usedCl = {};
+      d.checklists.forEach(function (cl, ci) {
+        var o = ocl[ci] && ocl[ci].name === cl.name && !usedCl[ci] ? ci : -1;
+        if (o === -1) ocl.some(function (x, j) { if (!usedCl[j] && x.name === cl.name) { o = j; return true; } return false; });
+        if (o === -1) return;
+        usedCl[o] = 1;
+        var oItems = ocl[o].checkItems || [], usedIt = {};
+        cl.checkItems.forEach(function (it, ii) {
+          var k = oItems[ii] && oItems[ii].name === it.name && !usedIt[ii] ? ii : -1;
+          if (k === -1) oItems.some(function (x, j) { if (!usedIt[j] && x.name === it.name) { k = j; return true; } return false; });
+          if (k === -1) return;
+          usedIt[k] = 1;
+          pairs.push({ copy: it, orig: oItems[k], origCl: ocl[o] });
+        });
+      });
+      var cardLinks = [], kidLinks = [];
+      pairs.forEach(function (p) {
+        p.people = Core.allAssignees(p.orig, d.board.members, shared.links).filter(function (a) { return !a.unknown; });
+        p.people.forEach(function (a) {
+          var sl = shared.links[Core.linkKey(p.orig.id, a.id)];
+          if (sl) cardLinks.push(sl);
+          var e = Core.kidEntry(shared.groups, p.origCl.id, a.id, p.orig.id);
+          if (e) kidLinks.push(e.shortLink);
+        });
+      });
+      return Promise.all([fetchCards(t, unique(cardLinks)), kidLinks.length ? fetchKids(t, unique(kidLinks)) : {}]).then(function (res) {
+        var out = {};
+        pairs.forEach(function (p) {
+          var done = p.people.filter(function (a) {
+            var c = res[0][shared.links[Core.linkKey(p.orig.id, a.id)]];
+            if (c && Core.isCardDone(c, doneLists) && (c.idMembers || []).indexOf(a.id) !== -1) return true;
+            var e = Core.kidEntry(shared.groups, p.origCl.id, a.id, p.orig.id), k = e && res[1][e.shortLink];
+            if (!k) return false;
+            if (Core.isCardDone(k, doneLists)) return true;
+            var ki = Core.findKidItem(k.checklists, e.suffix);
+            return !!ki && ki.state === 'complete';
+          });
+          if (done.length) out[p.copy.id] = { done: done.map(function (a) { return a.username; }), all: done.length === p.people.length };
+        });
+        return out;
+      });
+    }).catch(function () { return {}; });
+  }
+  function cleanCopy(t, d) {
+    var ns = Core.NEXT_SPRINT;
+    return doneInOriginal(t, d).then(function (fin) {
+      var jobs = [];
+      d.checklists = d.checklists.filter(function (cl) {
+        var gone = function (it) { return it.state === 'complete' || (fin[it.id] && fin[it.id].all); };
+        var keep = cl.checkItems.filter(function (it) { return !gone(it); });
+        if (!keep.length && cl.checkItems.length) {
+          jobs.push(api(t, 'DELETE', '/checklists/' + cl.id).catch(function () {}));
+          return false;
+        }
+        cl.checkItems.forEach(function (it) {
+          if (gone(it)) jobs.push(api(t, 'DELETE', '/cards/' + d.card.id + '/checkItem/' + it.id).catch(function () {}));
+        });
+        cl.checkItems = keep;
+        keep.forEach(function (it) {
+          var name = it.name;
+          if (fin[it.id]) name = stripTags(name, fin[it.id].done);
+          if (Core.parsePriority(name) === ns) name = Core.stripPriority(name);
+          if (name === it.name) return;
+          it.name = name;
+          jobs.push(api(t, 'PUT', '/cards/' + d.card.id + '/checkItem/' + it.id, { name: name }).catch(function () {}));
+        });
+        if (Core.parsePriority(cl.name) === ns) {
+          cl.name = Core.stripPriority(cl.name);
+          jobs.push(api(t, 'PUT', '/checklists/' + cl.id, { name: cl.name }).catch(function () {}));
+        }
+        return true;
+      });
+      return Promise.all(jobs);
+    });
   }
 
   // A link counts only while its card exists, isn't cancelled (archived outside Done) and the
