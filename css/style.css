@@ -785,3 +785,31 @@ html.bp-float .row-acts { top: var(--acts-top, 4px); padding: 2px 2px 2px 14px; 
 html.bp-float .row-acts .chip.ghost { width: 24px; height: 24px; padding: 0; justify-content: center; font-size: 13px; font-weight: 600; border-radius: 6px; }
 html.bp-float .row-acts .chip.ghost svg { display: block; }
 html.bp-float .cl ul .item.acts-below { padding-bottom: 34px; }
+/* plate looks (OPT.plateStyle) */
+html.bp-float .row-acts .row-del { width: 24px; height: 24px; }
+/* pill: one white pill with a soft shadow */
+html.bp-float.ps-pill .row-acts { background: var(--surface, #fff); padding: 2px; gap: 0; border-radius: 8px;
+  box-shadow: 0 1px 2px #091e4226, 0 0 1px #091e424f; }
+html.bp-float.ps-pill .row-acts .chip.ghost { border: 0; background: transparent; }
+html.bp-float.ps-pill .row-acts > * + * { margin-left: 1px; }
+html.bp-float.ps-pill .row-acts .row-del { border-left: 1px solid var(--line); border-radius: 0 6px 6px 0; margin-left: 3px; }
+html.bp-float.ps-pill .row-acts .chip.ghost:hover, html.bp-float.ps-pill .row-acts .row-del:hover { background: #091e420f; }
+html.bp-float.ps-pill .row-acts .row-del:hover { background: var(--danger-soft, #ffeceb); }
+/* ghost: bare icons on the row's grey */
+html.bp-float.ps-ghost .row-acts .chip.ghost { border: 0; background: transparent; color: var(--muted); }
+html.bp-float.ps-ghost .row-acts .chip.ghost:hover { background: #091e421f; color: var(--text); }
+/* dark: a dark toolbar */
+html.bp-float.ps-dark .row-acts { background: #2c333a; padding: 2px; gap: 0; border-radius: 8px; box-shadow: 0 2px 6px #091e4240; }
+html.bp-float.ps-dark .row-acts .chip.ghost, html.bp-float.ps-dark .row-acts .row-del { border: 0; background: transparent; color: #dee4ea; }
+html.bp-float.ps-dark .row-acts .chip.ghost:hover, html.bp-float.ps-dark .row-acts .row-del:hover { background: #ffffff24; color: #fff; }
+html[data-color-mode="dark"].bp-float.ps-dark .row-acts { background: #dee4ea; }
+html[data-color-mode="dark"].bp-float.ps-dark .row-acts .chip.ghost, html[data-color-mode="dark"].bp-float.ps-dark .row-acts .row-del { color: #22272b; }
+html[data-color-mode="dark"].bp-float.ps-dark .row-acts .chip.ghost:hover, html[data-color-mode="dark"].bp-float.ps-dark .row-acts .row-del:hover { background: #091e421f; color: #000; }
+/* round: separate round buttons that float, no plate */
+html.bp-float.ps-round .row-acts { background: none; padding: 2px; gap: 6px; }
+html.bp-float.ps-round .row-acts .chip.ghost, html.bp-float.ps-round .row-acts .row-del { width: 26px; height: 26px; border: 0; border-radius: 50%;
+  background: var(--surface, #fff); color: var(--text); box-shadow: 0 1px 2px #091e4233, 0 0 1px #091e424f; line-height: 24px; }
+html.bp-float.ps-round .row-acts .chip.ghost:hover { color: var(--blue-text); box-shadow: 0 0 0 1px var(--blue), 0 1px 2px #091e4233; }
+html.bp-float.ps-round .row-acts .row-del:hover { color: var(--danger, #c9372c); background: var(--danger-soft, #ffeceb); }
+html[data-color-mode="dark"].bp-float.ps-pill .row-acts, html[data-color-mode="dark"].bp-float.ps-round .row-acts .chip.ghost,
+html[data-color-mode="dark"].bp-float.ps-round .row-acts .row-del { background: #38414a; }
