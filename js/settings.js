@@ -22,7 +22,9 @@
       t.get('board', 'shared', 'cfg', {}),
       t.board('id', 'customFields'),
       t.cards('id', 'name', 'closed'),
+      Promise.resolve(t.get('member', 'private', 'tryout', null)).catch(function () { return null; }),
     ]).then(function (r) {
+      setTry(r[4]);
       // Fields straight from Trello when connected: the in-browser copy may not know a new field yet.
       board = r[2] || {};
       return EpicAuth.isAuthorized(t).then(function (ok) {
@@ -31,7 +33,7 @@
     }).then(function (r) {
       var lists = r[0], cfg = r[1] || {};
       current = cfg;
-      field = P.findField(r[4], cfg, true);
+      field = P.findField(r[5], cfg, true);
       withN = (r[3] || []).filter(function (c) { return !c.closed && P.parse(c.name) != null; });
       var guess = lists.filter(function (l) { return /to\s*-?\s*do/i.test(l.name); })[0];
       var todoId = cfg.todoListId || (guess && guess.id) || '';
@@ -141,6 +143,24 @@
       renderStoryPoints();
     });
   });
+
+  // "Try new looks": the person's own choice (member / private "tryout"), saved at once. The epics open in
+  // other frames of this site hear it on a BroadcastChannel and redraw; others pick it up on their next load.
+  var tryRows = document.getElementById('try-rows'), trySteps = document.getElementById('try-steps');
+  function setTry(v) {
+    v = v || {};
+    if (v.rowMode) tryRows.value = v.rowMode;
+    if (v.steps) trySteps.value = v.steps;
+  }
+  function saveTry() {
+    var v = { rowMode: tryRows.value, steps: trySteps.value }, msg = document.getElementById('try-msg');
+    try { new BroadcastChannel('teamload-try').postMessage(v); } catch (e) {}
+    Promise.resolve(t.set('member', 'private', 'tryout', v)).then(function () {
+      msg.textContent = '✓ Applied — look at the epic';
+    }, function (err) { msg.textContent = 'Could not save: ' + ((err && err.message) || err); });
+  }
+  tryRows.addEventListener('change', saveTry);
+  trySteps.addEventListener('change', saveTry);
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();

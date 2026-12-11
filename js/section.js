@@ -38,6 +38,29 @@
   Object.keys(window.__OPT || {}).forEach(function (k) { OPT[k] = typeof OPT[k] === 'string' ? String(window.__OPT[k]) : !!window.__OPT[k]; });
   Object.keys(OPT).forEach(function (k) { if (OPT[k] === true) document.documentElement.classList.add('opt-' + k.toLowerCase()); });
   document.documentElement.classList.add('rm-' + OPT.rowMode, 'st-' + OPT.steps);
+  // Looks the person is trying out (Settings → "Try new looks"): their own choice, member / private "tryout".
+  // The preview and tests set window.__OPT, which wins.
+  var TRY = { rowMode: ['now', 'reserve', 'bar', 'plus'], steps: ['off', 'tree', 'accordion', 'band'] };
+  var TRY_BASE = { rowMode: OPT.rowMode, steps: OPT.steps };
+  function applyTry(v) {
+    var changed = false;
+    Object.keys(TRY).forEach(function (k) {
+      if (window.__OPT && k in window.__OPT) return;
+      var want = v && TRY[k].indexOf(v[k]) !== -1 ? v[k] : TRY_BASE[k];
+      if (OPT[k] !== want) { OPT[k] = want; changed = true; }
+    });
+    if (!changed) return false;
+    var cl = document.documentElement.classList;
+    Array.prototype.slice.call(cl).forEach(function (c) { if (/^(rm|st)-/.test(c)) cl.remove(c); });
+    cl.add('rm-' + OPT.rowMode, 'st-' + OPT.steps);
+    return true;
+  }
+  function readTry() {
+    return Promise.resolve(t.get('member', 'private', 'tryout', null)).then(applyTry, function () { return false; });
+  }
+  try {
+    new BroadcastChannel('teamload-try').onmessage = function (e) { if (applyTry(e.data) && data) render(); };
+  } catch (e) { /* no BroadcastChannel: the next load picks the choice up */ }
   var data = null;
 
   // ---- Changes made here, shown at once and kept on screen until Trello has them ----
@@ -1150,7 +1173,8 @@
   function doRefresh() {
     return EpicAuth.isAuthorized(t).then(function (ok) {
       if (!ok) { data = null; renderAuth(); return; }
-      return Todo.load(t).then(function (d) {
+      return Promise.all([Todo.load(t), readTry()]).then(function (r) {
+        var d = r[0];
         applyPending(d);
         data = d;
         // Shown at once; then the epic and the cards are kept in step (new items into people's checklist cards,
