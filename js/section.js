@@ -558,7 +558,10 @@
       if (dx.kidItems) what.push(dx.kidItems === 1 ? 'it leaves a checklist card' : 'it leaves ' + dx.kidItems + ' checklist cards');
       var note = what.length ? what.join(', ') + ' too.' : '';
       if (dx.keptDone) note += (note ? ' ' : '') + (dx.keptDone === 1 ? 'A card in Done stays.' : dx.keptDone + ' cards in Done stay.');
-      return '<li class="item confirm-del" data-key="it-' + esc(item.id) + '"><span class="del-t">Delete “' + esc(Core.cleanTitle(item.name)) + '”?' +
+      // The question takes the item's own place and height (measured when "×" was clicked): nothing below moves.
+      var dh = ui.delH && ui.delH.id === item.id ? ui.delH.h : 0;
+      var dStyle = dh ? ' style="height:' + dh + 'px;--del-lines:' + Math.max(1, Math.floor((dh - 12) / 18)) + '"' : '';
+      return '<li class="item confirm-del' + (dh ? ' fixed-h' : '') + '" data-key="it-' + esc(item.id) + '"' + dStyle + '><span class="del-t">Delete “' + esc(Core.cleanTitle(item.name)) + '”?' +
         (note ? ' <span class="del-n">' + esc(note.charAt(0).toUpperCase() + note.slice(1)) + '</span>' : '') + '</span>' +
         '<button type="button" class="del-yes" data-action="confdel" data-item="' + esc(item.id) + '">Delete</button>' +
         '<button type="button" class="link" data-action="canceldel">Cancel</button></li>';
@@ -1084,6 +1087,11 @@
       if (prev && g.getBoundingClientRect().top > prev.getBoundingClientRect().top + 6) g.classList.add('lone');
     });
   }
+  // The height of an item's row, kept for its "Delete …?" question so the list doesn't jump.
+  function measureDel(itemId) {
+    var li = root.querySelector('li.item[data-key="it-' + itemId + '"]');
+    ui.delH = li ? { id: itemId, h: Math.round(li.getBoundingClientRect().height) } : null;
+  }
   // Pills too short for "+ To do" show only the "+" (the Trello-styled plusMode looks).
   function narrowPills() {
     if (OPT.rowMode !== 'plus') return;
@@ -1317,12 +1325,12 @@
         ui.edit = null; ui.adding = sf2.checklist.id; ui.addParent = Core.cleanTitle(sf2.item.name); ui.stepify = sf2.item.id; ui.addText = ''; ui.focus = 'add'; render();
       } });
       mItems.push({ text: 'Tag people…', onPick: function () { setTimeout(function () { tagMenu(root.querySelector('[data-action=rowmore][data-item="' + mI + '"]') || mEl, mI); }, 0); } });
-      mItems.push({ sep: true }, { text: 'Delete…', danger: true, onPick: function () { ui.confirmDel = mI; ui.focus = 'del'; render(); } });
+      mItems.push({ sep: true }, { text: 'Delete…', danger: true, onPick: function () { measureDel(mI); ui.confirmDel = mI; ui.focus = 'del'; render(); } });
       EpicDropdown.open(el, { title: 'Item', resize: resize, items: mItems });
     } else if (a === 'tagmenu') {
       tagMenu(el, el.getAttribute('data-item'));
     } else if (a === 'askdel') {
-      ui.confirmDel = el.getAttribute('data-item'); ui.focus = 'del'; render();
+      measureDel(el.getAttribute('data-item')); ui.confirmDel = el.getAttribute('data-item'); ui.focus = 'del'; render();
     } else if (a === 'confdel') {
       deleteItem(el.getAttribute('data-item'));
     } else if (a === 'canceldel') {
