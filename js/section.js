@@ -31,17 +31,20 @@
   //   rowMode      — how a row's buttons show on hover, without moving anything: 'reserve' (they keep their place,
   //                  invisible until hover), 'bar' (＋ Me / ＋ @ / × float on the row's right; a click on a person opens
   //                  "Create TO DO card / Remove tag"), 'plus' (a quiet "＋" on a person without a card; the rest floats)
+  //   barPlace     — where the 'bar' / 'plus' buttons go, so they don't cover the row's people: 'over' (over the
+  //                  row's right end), 'col' (a column of their own on the right, small icons; text wraps before it),
+  //                  'more' (one "⋯" where "×" is: Assign to me / Split into steps / Tag people / Delete)
   //   steps        — items written "Task: - step" show as one task with its steps under it: 'off', 'tree' (Excel-like
   //                  outline: [−] in the margin, steps indented on a guide line), 'accordion' (the task is one row with
   //                  "1/3 ▸"; steps open under it), 'band' (the task is a small header band, steps numbered under it)
-  var OPT = { labelsInMenu: true, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: true, tagButton: false, rowMode: 'now', steps: 'off' };   // 1 and 5 chosen on 07.12
+  var OPT = { labelsInMenu: true, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: true, tagButton: false, rowMode: 'now', steps: 'off', barPlace: 'over' };   // 1 and 5 chosen on 07.12
   Object.keys(window.__OPT || {}).forEach(function (k) { OPT[k] = typeof OPT[k] === 'string' ? String(window.__OPT[k]) : !!window.__OPT[k]; });
   Object.keys(OPT).forEach(function (k) { if (OPT[k] === true) document.documentElement.classList.add('opt-' + k.toLowerCase()); });
-  document.documentElement.classList.add('rm-' + OPT.rowMode, 'st-' + OPT.steps);
+  document.documentElement.classList.add('rm-' + OPT.rowMode, 'st-' + OPT.steps, 'bp-' + OPT.barPlace);
   // Looks the person is trying out (Settings → "Try new looks"): their own choice, member / private "tryout".
   // The preview and tests set window.__OPT, which wins.
-  var TRY = { rowMode: ['now', 'reserve', 'bar', 'plus'], steps: ['off', 'tree', 'accordion', 'band'] };
-  var TRY_BASE = { rowMode: OPT.rowMode, steps: OPT.steps };
+  var TRY = { rowMode: ['now', 'reserve', 'bar', 'plus'], steps: ['off', 'tree', 'accordion', 'band'], barPlace: ['over', 'col', 'more'] };
+  var TRY_BASE = { rowMode: OPT.rowMode, steps: OPT.steps, barPlace: OPT.barPlace };
   function applyTry(v) {
     var changed = false;
     Object.keys(TRY).forEach(function (k) {
@@ -51,8 +54,8 @@
     });
     if (!changed) return false;
     var cl = document.documentElement.classList;
-    Array.prototype.slice.call(cl).forEach(function (c) { if (/^(rm|st)-/.test(c)) cl.remove(c); });
-    cl.add('rm-' + OPT.rowMode, 'st-' + OPT.steps);
+    Array.prototype.slice.call(cl).forEach(function (c) { if (/^(rm|st|bp)-/.test(c)) cl.remove(c); });
+    cl.add('rm-' + OPT.rowMode, 'st-' + OPT.steps, 'bp-' + OPT.barPlace);
     return true;
   }
   function readTry() {
@@ -61,6 +64,7 @@
   try {
     new BroadcastChannel('teamload-try').onmessage = function (e) { if (applyTry(e.data) && data) render(); };
   } catch (e) { /* no BroadcastChannel: the next load picks the choice up */ }
+  var ICON_ME = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.5 13.5c.6-2.4 2.4-3.6 4.5-3.6s3.9 1.2 4.5 3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.5 4.5v5M10 7h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
   var data = null;
 
   // ---- Changes made here, shown at once and kept on screen until Trello has them ----
@@ -583,8 +587,15 @@
     if (!item.pending) chips += '<button type="button" class="chip ghost tag" data-action="tagmenu" data-item="' + esc(item.id) + '" aria-haspopup="menu" title="Tag people (or untag)">＋ @</button>';
     var delBtn = item.pending ? '' : '<button type="button" class="row-del" data-action="askdel" data-item="' + esc(item.id) + '" aria-label="Delete item" title="Delete item">×</button>';
     // 'bar' / 'plus': "＋ Me", "＋ @" and "×" float on the row's right (over it, like Trello's own hover buttons)
-    if (floatActs && !item.pending) {
-      delBtn = '<div class="row-acts">' + chips.slice(chipsAll.length) + delBtn + '</div>';
+    if (floatActs && !item.pending && OPT.barPlace === 'more') {
+      delBtn = '<button type="button" class="row-more" data-action="rowmore" data-item="' + esc(item.id) + '"' +
+        (!OPT.tagButton && !mine && !done && data.me ? ' data-me="1"' : '') + (OPT.steps !== 'off' && !step && !done ? ' data-step="1"' : '') +
+        ' aria-haspopup="menu" aria-label="More actions" title="More: assign, tag, delete">⋯</button>';
+      chips = chipsAll;
+    } else if (floatActs && !item.pending) {
+      var acts = chips.slice(chipsAll.length);
+      if (OPT.barPlace === 'col') acts = acts.replace('>＋ Me<', ' aria-label="Assign to me">' + ICON_ME + '<').replace('>＋ Step<', ' aria-label="Split into steps">↳<').replace('>＋ @<', ' aria-label="Tag people">@<');
+      delBtn = '<div class="row-acts">' + acts + delBtn + '</div>';
       chips = chipsAll;
     }
     var title = ui.edit === item.id
@@ -1220,6 +1231,18 @@
     } else if (a === 'untag') {
       var ui1 = el.getAttribute('data-item'), uu = el.getAttribute('data-user');
       untagPerson(ui1, uu);
+    } else if (a === 'rowmore') {
+      var mI = el.getAttribute('data-item'), mEl = el;
+      var mItems = [];
+      if (el.getAttribute('data-me')) mItems.push({ text: 'Assign to me', onPick: function () { background('assign:' + mI, assignToMe(mI)); } });
+      if (el.getAttribute('data-step')) mItems.push({ text: 'Split into steps', onPick: function () {
+        var sf2 = Todo.findItem(data, mI);
+        if (!sf2) return;
+        ui.edit = null; ui.adding = sf2.checklist.id; ui.addParent = Core.cleanTitle(sf2.item.name); ui.stepify = sf2.item.id; ui.addText = ''; ui.focus = 'add'; render();
+      } });
+      mItems.push({ text: 'Tag people…', onPick: function () { setTimeout(function () { tagMenu(root.querySelector('[data-action=rowmore][data-item="' + mI + '"]') || mEl, mI); }, 0); } });
+      mItems.push({ sep: true }, { text: 'Delete…', danger: true, onPick: function () { ui.confirmDel = mI; ui.focus = 'del'; render(); } });
+      EpicDropdown.open(el, { title: 'Item', resize: resize, items: mItems });
     } else if (a === 'tagmenu') {
       tagMenu(el, el.getAttribute('data-item'));
     } else if (a === 'askdel') {

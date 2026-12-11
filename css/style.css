@@ -762,3 +762,20 @@ html.dragging, html.dragging * { cursor: grabbing !important; user-select: none;
 .try-note { color: var(--muted); margin: 2px 0 10px; font-size: 12px; }
 .try select { width: 100%; margin: 2px 0 10px; }
 .try-msg { display: block; min-height: 16px; color: #1f845a; font-size: 12px; }
+
+/* ---- Where the floating buttons go (OPT.barPlace), so they don't cover the row's people ---- */
+/* col: a column of their own on the right, small icon buttons; the text and people wrap before it */
+html.bp-col.rm-bar .cl ul .item, html.bp-col.rm-plus .cl ul .item { padding-right: 92px; }
+html.bp-col.rm-bar:not(.st-off) .cl ul .item, html.bp-col.rm-plus:not(.st-off) .cl ul .item { padding-right: 120px; }
+html.bp-col .row-acts { background: none; padding: 2px; gap: 4px; }
+html.bp-col .row-acts .chip.ghost { width: 24px; height: 24px; padding: 0; justify-content: center; font-size: 13px; font-weight: 600; border-radius: 6px; }
+html.bp-col .row-acts .chip.ghost svg { display: block; }
+/* more: one "⋯" where "×" is */
+button.row-more { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 6px;
+  background: transparent; color: var(--muted); font-size: 16px; line-height: 22px; letter-spacing: 1px; cursor: pointer; }
+button.row-more:hover, button.row-more[aria-expanded="true"] { background: var(--btn-hover, #e2e4e9); color: var(--text); }
+html.bp-more.rm-bar .cl ul .item, html.bp-more.rm-plus .cl ul .item { padding-right: 34px; }
+@media (hover: hover) {
+  .item button.row-more { opacity: 0; }
+  .item:hover button.row-more, .item:focus-within button.row-more, button.row-more[aria-expanded="true"] { opacity: 1; }
+}
