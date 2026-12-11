@@ -459,7 +459,7 @@
     // TO DO card for it (the card would lose its item), nor for a chip that is there only because of a card.
     var tagged = mentionsOf(item.name).indexOf(a.username) !== -1;
     var hasCard = !a.unknown && !!Todo.linkInfo(data, item.id, a.id);
-    if (!tagged || hasCard || item.pending || ui.busy[item.id + ':' + a.id] || OPT.rowMode === 'bar') return chip.replace(/^<(span|button) /, '<$1 data-key="' + key + '" ');
+    if (!tagged || hasCard || item.pending || ui.busy[item.id + ':' + a.id] || (OPT.rowMode === 'bar' && OPT.barPlace !== 'float')) return chip.replace(/^<(span|button) /, '<$1 data-key="' + key + '" ');
     return '<span class="chipw" data-key="' + key + '">' + chip +
       '<button type="button" class="chip-x" data-action="untag" data-item="' + esc(item.id) + '" data-user="' + esc(a.username) + '" aria-label="Remove @' + esc(a.username) + '" title="Remove @' + esc(a.username) + ' from this item">×</button></span>';
   }
@@ -600,6 +600,10 @@
     } else if (floatActs && !item.pending) {
       var acts = chips.slice(chipsAll.length);
       if (OPT.barPlace === 'col' || OPT.barPlace === 'float') acts = acts.replace('>＋ Me<', ' aria-label="Assign to me">' + ICON_ME + '<').replace('>＋ Step<', ' aria-label="Split into steps">↳<').replace('>＋ @<', ' aria-label="Tag people">@<');
+      // 'float': a "⋯" kept in the plate for rows with too little room for it (placeActs shows only that one then)
+      if (OPT.barPlace === 'float') acts = '<button type="button" class="row-more in-acts" data-action="rowmore" data-item="' + esc(item.id) + '"' +
+        (!OPT.tagButton && !mine && !done && data.me ? ' data-me="1"' : '') + (OPT.steps !== 'off' && !step && !done ? ' data-step="1"' : '') +
+        ' aria-haspopup="menu" aria-label="More actions" title="Assign, tag, delete">⋯</button>' + acts;
       delBtn = '<div class="row-acts">' + acts + delBtn + '</div>';
       chips = chipsAll;
     }
@@ -1093,25 +1097,34 @@
     if (OPT.barPlace !== 'float' || (OPT.rowMode !== 'bar' && OPT.rowMode !== 'plus')) return;
     [].slice.call(root.querySelectorAll('.cl ul .item')).forEach(function (li) {
       var acts = li.querySelector(':scope > .row-acts');
-      li.classList.remove('acts-below');
+      li.classList.remove('acts-below', 'acts-compact');
+      li.style.removeProperty('--acts-right');
       if (!acts) return;
       var lr = li.getBoundingClientRect(), ar = acts.getBoundingClientRect();
-      var limit = lr.right - (lr.right - ar.right) - ar.width - 6;   // the plate's left edge, with a little air
       var people = [].slice.call(li.querySelectorAll('.chips > *')).map(function (el) { return el.getBoundingClientRect(); });
-      var title = li.querySelector('.title');
+      var title = li.querySelector('.title'), tr = title ? title.getBoundingClientRect() : null;
       var tops = people.map(function (r) { return r.top; });
-      if (title) tops.push(title.getBoundingClientRect().top);
+      if (tr) tops.push(tr.top);
       tops = tops.map(Math.round).sort(function (a, b) { return a - b; }).filter(function (v, i, a) { return !i || v - a[i - 1] > 4; });
-      var spot = null;
-      for (var i = 0; i < tops.length && spot === null; i++) {
-        var y0 = tops[i] - 2, y1 = y0 + ar.height;
-        var blocked = people.some(function (r) { return r.bottom > y0 + 1 && r.top < y1 - 1 && r.right > limit; });
-        if (!blocked) spot = y0;
+      var free = function (left, right, y0) {   // no person under [left, right] × [y0, y0 + plate height]
+        return !people.some(function (r) { return r.bottom > y0 + 1 && r.top < y0 + ar.height - 1 && r.right > left - 6 && r.left < right; });
+      };
+      // 1. The whole plate on the right, on the highest line with no one under it (text may be under it).
+      var right = ar.right, spot = null, i;
+      for (i = 0; i < tops.length && spot === null; i++) if (free(right - ar.width, right, tops[i] - 2)) spot = tops[i] - 2;
+      // 2. Over the end of the item's text (a long text has room; people stay clear).
+      if (spot === null && tr && tr.width >= ar.width && free(tr.right - ar.width, tr.right, tr.top - 2)) {
+        spot = tr.top - 2; li.style.setProperty('--acts-right', Math.round(lr.right - tr.right) + 'px');
       }
+      // 3. Only "⋯" (its menu has the same actions), wherever 28 px on the right are free.
+      if (spot === null) {
+        for (i = 0; i < tops.length && spot === null; i++) if (free(right - 30, right, tops[i] - 2)) spot = tops[i] - 2;
+        if (spot !== null) li.classList.add('acts-compact');
+      }
+      // 4. Nothing free at all: a strip under the people.
       if (spot === null) {
         li.classList.add('acts-below');
-        var bottom = Math.max.apply(null, people.map(function (r) { return r.bottom; }).concat([lr.top]));
-        spot = bottom + 2;
+        spot = Math.max.apply(null, people.map(function (r) { return r.bottom; }).concat([lr.top])) + 2;
       }
       li.style.setProperty('--acts-top', Math.max(2, Math.round(spot - lr.top)) + 'px');
     });

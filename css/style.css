@@ -813,3 +813,9 @@ html.bp-float.ps-round .row-acts .chip.ghost:hover { color: var(--blue-text); bo
 html.bp-float.ps-round .row-acts .row-del:hover { color: var(--danger, #c9372c); background: var(--danger-soft, #ffeceb); }
 html[data-color-mode="dark"].bp-float.ps-pill .row-acts, html[data-color-mode="dark"].bp-float.ps-round .row-acts .chip.ghost,
 html[data-color-mode="dark"].bp-float.ps-round .row-acts .row-del { background: #38414a; }
+/* float: the plate's "⋯" shows only when the row has too little room (acts-compact); placed over the text's end via --acts-right */
+html.bp-float .row-acts { right: var(--acts-right, 4px); }
+html.bp-float .row-acts .row-more.in-acts { display: none; position: static; opacity: 1; }
+html.bp-float .item.acts-compact .row-acts > * { display: none; }
+html.bp-float .item.acts-compact .row-acts > .row-more.in-acts { display: inline-block; }
+html.bp-float .item.acts-compact .row-acts { padding-left: 2px; }
