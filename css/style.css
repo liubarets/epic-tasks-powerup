@@ -819,13 +819,15 @@ html.bp-float .row-acts .row-more.in-acts { display: none; position: static; opa
 html.bp-float .item.acts-compact .row-acts > * { display: none; }
 html.bp-float .item.acts-compact .row-acts > .row-more.in-acts { display: inline-block; }
 html.bp-float .item.acts-compact .row-acts { padding-left: 2px; }
-/* plusMode 'slide': the "＋" of a person without a card slides in over the end of the name under the mouse;
-   the pill keeps its width (nothing moves). A click makes the card, and the pill then says "To do". */
-html.rm-plus.pm-slide .item .chip.add.plus { position: relative; overflow: hidden; }
-html.rm-plus.pm-slide .item .chip.add.plus .st { display: inline-flex !important; position: absolute; top: 0; right: 0; bottom: 0;
-  align-items: center; padding: 0 8px 0 4px; background: inherit; color: var(--blue-text); font-weight: 700; font-size: 14px;
-  opacity: 0; transform: translateX(10px); transition: opacity .12s ease, transform .12s ease; pointer-events: none; }
-html.rm-plus.pm-slide .item .chip.add.plus .st::before { content: ''; position: absolute; top: 0; bottom: 0; left: -12px; width: 12px;
-  background: inherit; -webkit-mask-image: linear-gradient(to right, transparent, #000); mask-image: linear-gradient(to right, transparent, #000); }
+/* plusMode 'slide': the "＋" of a person without a card slides in over the end of the name under the mouse, as a
+   small round button; the pill keeps its width (nothing moves). A click makes the card, and the pill then says "To do".
+   The pill's "×" (untag) moves to its top-left corner, so the two never meet. */
+html.rm-plus.pm-slide .item .chip.add.plus { position: relative; }
+html.rm-plus.pm-slide .item .chip.add.plus .st { display: inline-flex !important; position: absolute; top: 1px; right: 1px; width: 18px; height: 18px;
+  align-items: center; justify-content: center; padding: 0; border-radius: 50%; background: var(--surface); color: var(--blue-text);
+  font-weight: 700; font-size: 13px; line-height: 18px; box-shadow: 0 0 0 1px #091e4224, 0 1px 2px #091e4226;
+  opacity: 0; transform: translateX(8px) scale(.8); transition: opacity .12s ease, transform .12s ease; pointer-events: none; }
 html.rm-plus.pm-slide .item .chip.add.plus:hover .st, html.rm-plus.pm-slide .item .chip.add.plus:focus-visible .st { opacity: 1; transform: none; }
+html.rm-plus.pm-slide .item .chip.add.plus:hover { box-shadow: inset 0 0 0 1px #091e4224; }
+html.rm-plus.pm-slide .item .chipw button.chip-x { right: auto; left: -7px; }
 @media (prefers-reduced-motion: reduce) { html.rm-plus.pm-slide .item .chip.add.plus .st { transition: none; } }
