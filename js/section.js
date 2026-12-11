@@ -39,17 +39,19 @@
   //                  line gets a strip under it for the plate)
   //   plateStyle   — how the 'float' plate looks: 'outline' (white outlined buttons), 'pill' (one white pill with a
   //                  shadow), 'ghost' (bare icons on the row's grey), 'dark' (a dark toolbar), 'round' (separate round buttons)
+  //   plusMode     — the 'plus' "＋" on a person without a card: 'quiet' (always there, grey), 'slide' (hidden; slides
+  //                  in over the end of the name when the mouse is on the person — the pill keeps its width)
   //   steps        — items written "Task: - step" show as one task with its steps under it: 'off', 'tree' (Excel-like
   //                  outline: [−] in the margin, steps indented on a guide line), 'accordion' (the task is one row with
   //                  "1/3 ▸"; steps open under it), 'band' (the task is a small header band, steps numbered under it)
-  var OPT = { labelsInMenu: true, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: true, tagButton: false, rowMode: 'now', steps: 'off', barPlace: 'over', plateStyle: 'outline' };   // 1 and 5 chosen on 07.12
+  var OPT = { labelsInMenu: true, foldDone: false, hoverTools: false, shortNames: false, autoRefresh: true, tagButton: false, rowMode: 'now', steps: 'off', barPlace: 'over', plateStyle: 'outline', plusMode: 'quiet' };   // 1 and 5 chosen on 07.12
   Object.keys(window.__OPT || {}).forEach(function (k) { OPT[k] = typeof OPT[k] === 'string' ? String(window.__OPT[k]) : !!window.__OPT[k]; });
   Object.keys(OPT).forEach(function (k) { if (OPT[k] === true) document.documentElement.classList.add('opt-' + k.toLowerCase()); });
-  document.documentElement.classList.add('rm-' + OPT.rowMode, 'st-' + OPT.steps, 'bp-' + OPT.barPlace, 'ps-' + OPT.plateStyle);
+  document.documentElement.classList.add('rm-' + OPT.rowMode, 'st-' + OPT.steps, 'bp-' + OPT.barPlace, 'ps-' + OPT.plateStyle, 'pm-' + OPT.plusMode);
   // Looks the person is trying out (Settings → "Try new looks"): their own choice, member / private "tryout".
   // The preview and tests set window.__OPT, which wins.
-  var TRY = { rowMode: ['now', 'reserve', 'bar', 'plus'], steps: ['off', 'tree', 'accordion', 'band'], barPlace: ['over', 'col', 'more', 'float'], plateStyle: ['outline', 'pill', 'ghost', 'dark', 'round'] };
-  var TRY_BASE = { rowMode: OPT.rowMode, steps: OPT.steps, barPlace: OPT.barPlace, plateStyle: OPT.plateStyle };
+  var TRY = { rowMode: ['now', 'reserve', 'bar', 'plus'], steps: ['off', 'tree', 'accordion', 'band'], barPlace: ['over', 'col', 'more', 'float'], plateStyle: ['outline', 'pill', 'ghost', 'dark', 'round'], plusMode: ['quiet', 'slide'] };
+  var TRY_BASE = { rowMode: OPT.rowMode, steps: OPT.steps, barPlace: OPT.barPlace, plateStyle: OPT.plateStyle, plusMode: OPT.plusMode };
   function applyTry(v) {
     var changed = false;
     Object.keys(TRY).forEach(function (k) {
@@ -59,8 +61,8 @@
     });
     if (!changed) return false;
     var cl = document.documentElement.classList;
-    Array.prototype.slice.call(cl).forEach(function (c) { if (/^(rm|st|bp|ps)-/.test(c)) cl.remove(c); });
-    cl.add('rm-' + OPT.rowMode, 'st-' + OPT.steps, 'bp-' + OPT.barPlace, 'ps-' + OPT.plateStyle);
+    Array.prototype.slice.call(cl).forEach(function (c) { if (/^(rm|st|bp|ps|pm)-/.test(c)) cl.remove(c); });
+    cl.add('rm-' + OPT.rowMode, 'st-' + OPT.steps, 'bp-' + OPT.barPlace, 'ps-' + OPT.plateStyle, 'pm-' + OPT.plusMode);
     return true;
   }
   function readTry() {

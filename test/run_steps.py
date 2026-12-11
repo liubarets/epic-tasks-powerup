@@ -145,6 +145,21 @@ with sync_playwright() as p:
         check(abdp.locator(".chip-x").count() >= 1 and abdp.locator(".chip.add").count() >= 1, f"[float {w}px] people keep their × (untag) and their ＋ To do")
         check(not errs, f"[float {w}px] no JS errors: {errs[:3]}")
         pg.close()
+    # plusMode 'slide': the "＋" slides in over the name under the mouse (pill width stays); a click → "To do"
+    pg, errs = page(b, {"rowMode": "plus", "barPlace": "float", "plusMode": "slide"})
+    row = pg.locator("section.cl .item", has_text="ABDP").first
+    chip = row.locator(".chip.add.plus").nth(1)
+    w0 = chip.bounding_box()["width"]; op0 = chip.locator(".st").evaluate("e => getComputedStyle(e).opacity")
+    chip.hover(); pg.wait_for_timeout(300)
+    w1 = chip.bounding_box()["width"]; op1 = chip.locator(".st").evaluate("e => getComputedStyle(e).opacity")
+    check(op0 == "0" and op1 == "1", f"[slide] the ＋ is hidden, and shows under the mouse ({op0} → {op1})")
+    check(abs(w0 - w1) < 0.5, f"[slide] the pill keeps its width ({w0} → {w1})")
+    who = chip.inner_text().split()[0]
+    chip.click(); pg.wait_for_timeout(2500)
+    after = pg.locator("section.cl .item", has_text="ABDP").first.inner_text()
+    check("To do" in after or "TO DO" in after, f"[slide] a click makes the card: the person now says To do ({after[-120:]!r})")
+    check(not errs, f"[slide] no JS errors: {errs[:3]}")
+    pg.close()
     b.close()
 srv.shutdown()
 print("ALL PASSED" if not fails else "FAILED:\n  " + "\n  ".join(fails))
