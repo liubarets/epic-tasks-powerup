@@ -831,3 +831,41 @@ html.rm-plus.pm-slide .item .chip.add.plus:hover .st, html.rm-plus.pm-slide .ite
 html.rm-plus.pm-slide .item .chip.add.plus:hover { box-shadow: inset 0 0 0 1px #091e4224; }
 html.rm-plus.pm-slide .item .chipw button.chip-x { right: auto; left: -7px; }
 @media (prefers-reduced-motion: reduce) { html.rm-plus.pm-slide .item .chip.add.plus .st { transition: none; } }
+/* ---- More plusMode looks (all under the mouse, the pill keeps its width) ---- */
+html.rm-plus .chip.add.plus .at { display: inline-block; }
+html[class*="pm-"]:not(.pm-quiet).rm-plus .item .chip.add.plus { position: relative; }
+/* the "＋" span is only for quiet / slide / tint; hide it in the others */
+html.rm-plus.pm-at .item .chip.add.plus .st, html.rm-plus.pm-atblue .item .chip.add.plus .st,
+html.rm-plus.pm-todo .item .chip.add.plus .st, html.rm-plus.pm-bubble .item .chip.add.plus .st { display: none !important; }
+/* at / atblue: "@" turns into a bold "＋" in the same place */
+html.rm-plus.pm-at .chip.add.plus .at, html.rm-plus.pm-atblue .chip.add.plus .at { position: relative; }
+html.rm-plus.pm-at .chip.add.plus .at::after, html.rm-plus.pm-atblue .chip.add.plus .at::after {
+  content: '+'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 17px; color: var(--blue-text); opacity: 0; transform: rotate(-90deg) scale(.6); transition: opacity .12s, transform .15s; }
+html.rm-plus.pm-at .chip.add.plus:hover .at, html.rm-plus.pm-atblue .chip.add.plus:hover .at { color: transparent; }
+html.rm-plus.pm-at .chip.add.plus:hover .at::after, html.rm-plus.pm-atblue .chip.add.plus:hover .at::after { opacity: 1; transform: none; }
+html.rm-plus.pm-atblue .item .chip.add.plus:hover { background: var(--me-bg); color: var(--me-text); box-shadow: inset 0 0 0 1px var(--blue); }
+/* corner: a blue "＋" badge on the top-right corner, like the "×" on the other corner */
+html.rm-plus.pm-corner .item .chip.add.plus .st { display: inline-flex !important; position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; z-index: 2;
+  align-items: center; justify-content: center; padding: 0; border-radius: 50%; background: var(--blue, #0c66e4); color: #fff; font-size: 13px; font-weight: 700;
+  opacity: 0; transform: scale(.6); transition: opacity .12s, transform .12s; pointer-events: none; }
+html.rm-plus.pm-corner .item .chip.add.plus:hover .st { opacity: 1; transform: none; }
+html.rm-plus.pm-corner .item .chipw button.chip-x { right: auto; left: -7px; }
+/* todo: the pill reads "＋ To do" instead of the name, in the same width */
+html.rm-plus.pm-todo .item .chip.add.plus { overflow: hidden; }
+html.rm-plus.pm-todo .item .chip.add.plus::after { content: '+ To do'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  border-radius: inherit; background: var(--surface); box-shadow: inset 0 0 0 1px var(--blue); color: var(--blue-text); font-size: 13px; font-weight: 600;
+  white-space: nowrap; opacity: 0; transition: opacity .12s; }
+html.rm-plus.pm-todo .item .chip.add.plus:hover::after { opacity: 1; }
+/* bubble: a small dark "＋ To do" bubble above the pill (it is part of the pill: a click on it makes the card) */
+html.rm-plus.pm-bubble .item .chip.add.plus::after { content: '+ To do'; position: absolute; left: 50%; bottom: calc(100% + 5px); z-index: 3;
+  padding: 1px 8px; border-radius: 6px; background: #2c333a; color: #fff; font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap;
+  opacity: 0; transform: translate(-50%, 4px); transition: opacity .12s, transform .12s; pointer-events: none; }
+html.rm-plus.pm-bubble .item .chip.add.plus:hover::after { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+html.rm-plus.pm-bubble .item .chip.add.plus:hover { box-shadow: inset 0 0 0 1px var(--blue); color: var(--blue-text); }
+/* tint: blue outline, the name blue, a plain "＋" fades in over the name's end on the pill's own colour */
+html.rm-plus.pm-tint .item .chip.add.plus .st { display: inline-flex !important; position: absolute; top: 0; right: 0; bottom: 0; align-items: center;
+  padding: 0 8px 0 10px; border-radius: 0 11px 11px 0; color: var(--blue-text); font-weight: 700; font-size: 15px;
+  background: linear-gradient(to right, transparent, var(--me-bg) 9px); opacity: 0; transition: opacity .12s; pointer-events: none; }
+html.rm-plus.pm-tint .item .chip.add.plus:hover { background: var(--me-bg); color: var(--me-text); box-shadow: inset 0 0 0 1px var(--blue); }
+html.rm-plus.pm-tint .item .chip.add.plus:hover .st { opacity: 1; }

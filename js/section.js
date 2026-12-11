@@ -40,7 +40,11 @@
   //   plateStyle   — how the 'float' plate looks: 'outline' (white outlined buttons), 'pill' (one white pill with a
   //                  shadow), 'ghost' (bare icons on the row's grey), 'dark' (a dark toolbar), 'round' (separate round buttons)
   //   plusMode     — the 'plus' "＋" on a person without a card: 'quiet' (always there, grey), 'slide' (hidden; slides
-  //                  in over the end of the name when the mouse is on the person — the pill keeps its width)
+  //                  in over the end of the name when the mouse is on the person — the pill keeps its width), and, all
+  //                  under the mouse and without changing the pill's width: 'at' ("@" turns into "＋"), 'atblue' (the same,
+  //                  and the pill turns blue), 'corner' (a blue "＋" badge on the top-right corner), 'todo' (the pill reads
+  //                  "＋ To do" instead of the name), 'bubble' (a small "＋ To do" bubble above the pill), 'tint' (the pill
+  //                  gets a blue outline and the "＋" fades in at its end)
   //   steps        — items written "Task: - step" show as one task with its steps under it: 'off', 'tree' (Excel-like
   //                  outline: [−] in the margin, steps indented on a guide line), 'accordion' (the task is one row with
   //                  "1/3 ▸"; steps open under it), 'band' (the task is a small header band, steps numbered under it)
@@ -50,7 +54,7 @@
   document.documentElement.classList.add('rm-' + OPT.rowMode, 'st-' + OPT.steps, 'bp-' + OPT.barPlace, 'ps-' + OPT.plateStyle, 'pm-' + OPT.plusMode);
   // Looks the person is trying out (Settings → "Try new looks"): their own choice, member / private "tryout".
   // The preview and tests set window.__OPT, which wins.
-  var TRY = { rowMode: ['now', 'reserve', 'bar', 'plus'], steps: ['off', 'tree', 'accordion', 'band'], barPlace: ['over', 'col', 'more', 'float'], plateStyle: ['outline', 'pill', 'ghost', 'dark', 'round'], plusMode: ['quiet', 'slide'] };
+  var TRY = { rowMode: ['now', 'reserve', 'bar', 'plus'], steps: ['off', 'tree', 'accordion', 'band'], barPlace: ['over', 'col', 'more', 'float'], plateStyle: ['outline', 'pill', 'ghost', 'dark', 'round'], plusMode: ['quiet', 'slide', 'at', 'atblue', 'corner', 'todo', 'bubble', 'tint'] };
   var TRY_BASE = { rowMode: OPT.rowMode, steps: OPT.steps, barPlace: OPT.barPlace, plateStyle: OPT.plateStyle, plusMode: OPT.plusMode };
   function applyTry(v) {
     var changed = false;
@@ -507,8 +511,12 @@
     if (item.state === 'complete') return '<span class="' + cls + '">' + who + '</span>';
     if (OPT.rowMode === 'bar') return '<button class="' + cls + ' add solo" data-action="chipmenu" data-item="' + esc(item.id) + '" data-member="' + esc(a.id) +
       '" data-user="' + esc(a.username) + '" aria-haspopup="menu" title="@' + esc(a.username) + ': create a TO DO card, or remove the tag">' + who + '</button>';
-    if (OPT.rowMode === 'plus') return '<button class="' + cls + ' add plus" data-action="todo" data-item="' + esc(item.id) + '" data-member="' + esc(a.id) +
-      '" title="Create a TO DO card for @' + esc(a.username) + '">' + who + ' <span class="st">＋</span></button>';
+    if (OPT.rowMode === 'plus') {
+      // The "@" in its own span: some plusMode looks put the "＋" in its place.
+      var whoP = OPT.shortNames ? who : '<span class="whop"><span class="at">@</span>' + esc(a.username) + '</span>';
+      return '<button class="' + cls + ' add plus" data-action="todo" data-item="' + esc(item.id) + '" data-member="' + esc(a.id) +
+        '" title="Create a TO DO card for @' + esc(a.username) + '">' + whoP + ' <span class="st">＋</span></button>';
+    }
     return '<button class="' + cls + ' add" data-action="todo" data-item="' + esc(item.id) + '" data-member="' + esc(a.id) +
       '" title="Create a TO DO card for @' + esc(a.username) + '">' + who + ' <span class="st">＋ To do</span></button>';
   }
