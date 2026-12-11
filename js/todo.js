@@ -206,7 +206,7 @@
 
   // A copy of an epic — copied on its own or with the whole sprint column, which is how a new sprint starts —
   // is tidied once, the first time it is opened (then it is claimed, so never again):
-  //   done items are not carried over (deleted from the copy; a checklist left with nothing in it goes too);
+  //   done items are not carried over (deleted from the copy; a checklist left with nothing in it stays, empty);
   //   an item whose people all finished their cards in the original counts as done, even if it wasn't ticked;
   //   an item some of whose people finished: those people's @tags come off, the others stay, the item stays;
   //   someone who had a card for an item without being @tagged in it (and didn't finish) gets the @tag written in;
@@ -287,10 +287,6 @@
       d.checklists = d.checklists.filter(function (cl) {
         var gone = function (it) { return it.state === 'complete' || (fin[it.id] && fin[it.id].all); };
         var keep = cl.checkItems.filter(function (it) { return !gone(it); });
-        if (!keep.length && cl.checkItems.length) {
-          jobs.push(api(t, 'DELETE', '/checklists/' + cl.id).catch(function () {}));
-          return false;
-        }
         cl.checkItems.forEach(function (it) {
           if (gone(it)) jobs.push(api(t, 'DELETE', '/cards/' + d.card.id + '/checkItem/' + it.id).catch(function () {}));
         });

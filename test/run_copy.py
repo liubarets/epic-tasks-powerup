@@ -64,7 +64,8 @@ with sync_playwright() as p:
     sp = [n for n in N[0] if "speeches for frontliners" in n]
     check(len(sp) == 1 and "@sofia_melnyk" in sp[0] and "@v_kim" in sp[0], f"the copy: someone with a card but no @tag (not finished) gets the tag written in ({sp})")
     check(len(N[0]) == 4, f"the copy: 4 of 6 items left in Spring merch ({len(N[0])})")
-    check(all(c["id"] != "cl9" for c in S["checklists"]), "the copy: a checklist with only done items goes too")
+    cl9 = [c for c in S["checklists"] if c["id"] == "cl9"]
+    check(len(cl9) == 1 and not cl9[0]["checkItems"], "the copy: a checklist with only done items stays, empty")
     check(not any(n.startswith("↪️") for n in sum(N, [])), f"the copy: Next sprint items lose the mark ({N[1]})")
     check(not S["checklists"][1]["name"].startswith("↪️"), f"the copy: a Next sprint checklist loses the mark ({S['checklists'][1]['name']!r})")
     check(any("Approve with legal" in n for n in N[1]), "the copy: open items stay")
