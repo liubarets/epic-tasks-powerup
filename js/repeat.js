@@ -74,8 +74,27 @@
   function short(n) { return n + 'w'; }
   function newId() { return Math.random().toString(36).slice(2, 8); }
 
+  // The series as this page has them (for badges and display: no request).
   function readRep(t) {
     return Promise.resolve(t.get('board', 'shared', 'rep')).then(function (r) { return r && r.s ? r : { s: {} }; }).catch(function () { return { s: {} }; });
+  }
+  // The series as Trello has them now (REST), not the copy this page got when it opened: read before every write,
+  // or a tab left open could write an old list back over series added or changed since. Falls back to the
+  // page's copy without access.
+  function readRepFresh(t) {
+    var cached = function () { return readRep(t); };
+    return Promise.resolve(t.board('id')).then(function (b) {
+      return api(t, 'GET', '/boards/' + b.id + '/pluginData');
+    }).then(function (rows) {
+      var found = null, ours = false;
+      (rows || []).forEach(function (row) {
+        var v;
+        try { v = JSON.parse((row && row.value) || '{}'); } catch (e) { return; }
+        if (v && (v.rep || v.cfg)) { ours = true; if (v.rep && v.rep.s) found = v.rep; }
+      });
+      if (!ours) return cached();
+      return found || { s: {} };
+    }).catch(cached);
   }
   function writeRep(t, rep) { return Promise.resolve(t.set('board', 'shared', 'rep', rep)); }
 
@@ -127,24 +146,47 @@
     if (n == null || !listId) return Promise.resolve(0);
     var key = n + ':' + listId + ':' + (opts.only || '');
     if (running[key]) return running[key];
-    running[key] = readRep(t).then(function (rep) {
+    var listCards = function () { return api(t, 'GET', '/lists/' + listId + '/cards', { fields: 'id', pluginData: 'true' }); };
+    running[key] = readRepFresh(t).then(function (rep) {
       var due = Object.keys(rep.s).filter(function (sid) { return (!opts.only || sid === opts.only) && isDue(rep.s[sid], n); });
       if (!due.length) return 0;
-      return api(t, 'GET', '/lists/' + listId + '/cards', { fields: 'id', pluginData: 'true' }).then(function (cards) {
+      // Several people's Trello can get here at the same moment (a new sprint column appears for everyone):
+      // a short random wait, the list read again just before each copy, and a clean-up pass after (below).
+      var mine = {};   // series id -> the copy made from this page
+      return new Promise(function (r) { setTimeout(r, opts.now ? 0 : Math.floor(Math.random() * 1500)); }).then(listCards).then(function (cards) {
         var made = 0;
         return due.reduce(function (p, sid) {
           return p.then(function () {
             var sr = rep.s[sid];
             var have = inList(cards, sid);
-            var step = have.length ? Promise.resolve(have[0]) : copyOne(t, sid, sr, listId).then(function (c) { made++; return c; });
+            var step = have.length ? Promise.resolve(have[0]) : listCards().then(function (fresh) {
+              cards = fresh;
+              var again = inList(fresh, sid);
+              if (again.length) return again[0];
+              return copyOne(t, sid, sr, listId).then(function (c) { made++; mine[sid] = c.id; return c; });
+            });
             return step.then(function (card) {
               sr.l = n;
               if (card.id !== sr.c) { sr.h = [sr.c].concat(sr.h || []).filter(Boolean).slice(0, 3); sr.c = card.id; }
             }, function () { /* the card to copy is gone or not reachable: try again next time */ });
           });
         }, Promise.resolve()).then(function () {
+          // Two pages copied the same series at once: the oldest copy stays, a page archives only its own extra one.
+          if (!Object.keys(mine).length) return null;
+          return listCards().then(function (fresh) {
+            return Promise.all(Object.keys(mine).map(function (sid) {
+              var all = inList(fresh, sid).sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+              if (all.length < 2) return null;
+              var keep = all[0];
+              rep.s[sid].c = keep.id;
+              if (keep.id === mine[sid]) return null;
+              made--;
+              return api(t, 'PUT', '/cards/' + mine[sid], { closed: 'true' }).catch(function () {});
+            }));
+          }).catch(function () {});
+        }).then(function () {
           // Read again before writing: someone may have changed other series meanwhile.
-          return readRep(t).then(function (now) {
+          return readRepFresh(t).then(function (now) {
             due.forEach(function (sid) { if (now.s[sid] && rep.s[sid].l === n) { now.s[sid].l = n; now.s[sid].c = rep.s[sid].c; now.s[sid].h = rep.s[sid].h; } });
             return writeRep(t, now);
           }).then(function () { return made; });
@@ -175,6 +217,7 @@
     short: short,
     newId: newId,
     readRep: readRep,
+    readRepFresh: readRepFresh,
     writeRep: writeRep,
     run: run,
     newestTodo: newestTodo,

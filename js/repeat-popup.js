@@ -97,7 +97,7 @@
   function save() {
     busy = true; render();
     var sr = draft();
-    return R.readRep(t).then(function (rep) {
+    return R.readRepFresh(t).then(function (rep) {
       var sid = d.sid;
       if (!sr) {
         if (sid) delete rep.s[sid];
