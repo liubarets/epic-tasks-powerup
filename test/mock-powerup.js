@@ -163,6 +163,11 @@
       (dk && dk.checklists || []).forEach(function (cl) { var n = cl.checkItems.length; cl.checkItems = cl.checkItems.filter(function (x) { return x.id !== m[2]; }); if (cl.checkItems.length !== n) hitK = true; });
       return hitK ? json({}) : json({ message: 'not found' }, 404);
     }
+    if (method === 'DELETE' && (m = path.match(/^\/checklists\/([^/]+)$/))) {
+      var n0 = S.checklists.length;
+      S.checklists = S.checklists.filter(function (c) { return c.id !== m[1]; });
+      return S.checklists.length !== n0 ? json({}) : json({ message: 'not found' }, 404);
+    }
     if (method === 'GET' && (m = path.match(/^\/cards\/([^/]+)\/actions$/))) {
       if (m[1] === S.card.id) {
         S.epicHistoryCalls = (S.epicHistoryCalls || 0) + 1;

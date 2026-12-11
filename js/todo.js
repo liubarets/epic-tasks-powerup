@@ -187,6 +187,10 @@
         checklists.forEach(function (cl) { cl.checkItems.sort(Core.byPos); });
         d.checklists = checklists;
         d.linked = res[1];
+        // A copy of an epic (a new sprint): done items stay behind and "Next sprint" items start without it.
+        if (d.copied) return cleanCopy(t, d).then(function () { return claim(t, d); }).catch(function () {}).then(function () { return res; });
+        return res;
+      }).then(function (res) {
         d.kids = res[2];
         d.alive = aliveLinks(d);
         // Which items of people's checklist cards are IN PROGRESS (Teamload data "st" on each card).
@@ -196,6 +200,38 @@
         })).then(function () { return d; });
       });
     });
+  }
+
+
+  // A copy of an epic — copied on its own or with the whole sprint column, which is how a new sprint starts —
+  // is tidied once, the first time it is opened (then it is claimed, so never again):
+  //   done items are not carried over (deleted from the copy; a checklist left with nothing in it goes too);
+  //   items and checklists marked "Next sprint" (↪️ NS) lose the mark: this is that sprint.
+  // The original epic is not touched. Requests that fail (someone else tidied it a moment ago) are ignored.
+  function cleanCopy(t, d) {
+    var jobs = [], ns = Core.NEXT_SPRINT;
+    d.checklists = d.checklists.filter(function (cl) {
+      var keep = cl.checkItems.filter(function (it) { return it.state !== 'complete'; });
+      if (!keep.length && cl.checkItems.length) {
+        jobs.push(api(t, 'DELETE', '/checklists/' + cl.id).catch(function () {}));
+        return false;
+      }
+      cl.checkItems.forEach(function (it) {
+        if (it.state === 'complete') jobs.push(api(t, 'DELETE', '/cards/' + d.card.id + '/checkItem/' + it.id).catch(function () {}));
+      });
+      cl.checkItems = keep;
+      keep.forEach(function (it) {
+        if (Core.parsePriority(it.name) !== ns) return;
+        it.name = Core.stripPriority(it.name);
+        jobs.push(api(t, 'PUT', '/cards/' + d.card.id + '/checkItem/' + it.id, { name: it.name }).catch(function () {}));
+      });
+      if (Core.parsePriority(cl.name) === ns) {
+        cl.name = Core.stripPriority(cl.name);
+        jobs.push(api(t, 'PUT', '/checklists/' + cl.id, { name: cl.name }).catch(function () {}));
+      }
+      return true;
+    });
+    return Promise.all(jobs);
   }
 
   // A link counts only while its card exists, isn't cancelled (archived outside Done) and the
