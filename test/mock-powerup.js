@@ -55,6 +55,10 @@
     var c = Object.assign({ id: id('card'), shortLink: 'SL' + seq, name: name, idList: idList, idMembers: idMembers, idLabels: [], closed: false, dueComplete: false, pos: (seq + 1) * 65536, badges: { attachments: 0 } }, extra || {});
     S.cards[c.shortLink] = c; return c;
   }
+  function cardStub(idv, name, idList, plugin) {
+    var c = { id: idv, shortLink: 'X' + idv.slice(-6), name: name, idList: idList, idMembers: [], idLabels: [], closed: false, pos: 1, badges: { attachments: 0 } };
+    S.cards[c.shortLink] = c; if (plugin) S.plugin[idv] = plugin; return c;
+  }
   var key = function (i, m) { return String(i).slice(-10) + ':' + String(m).slice(-8); };
   var c1 = addCard('🔴 Video for educational zones in BR - finalization — Spring merch 24.11', 'L_prog', [members[3].id]);
   S.plugin.card.links[key(spring[3].id, members[3].id)] = c1.shortLink;
@@ -199,7 +203,12 @@
         return { 200: full };
       }));
     }
+    // the board's Power-Up data as Trello has it (REST)
+    if (method === 'GET' && (m = path.match(/^\/boards\/([^/]+)\/pluginData$/))) {
+      return json(S.plugin.board ? [{ idPlugin: 'teamload', scope: 'board', access: 'shared', value: JSON.stringify(S.plugin.board) }] : []);
+    }
     if (method === 'GET' && (m = path.match(/^\/lists\/([^/]+)\/cards$/))) {
+      if (window.__onListCards) window.__onListCards(m[1], S, cardStub);
       return json(Object.values(S.cards).filter(function (c) { return c.idList === m[1] && !c.closed; })
         .sort(function (a, b) { return a.pos - b.pos; }).map(function (c) {
           var o = { id: c.id, pos: c.pos };
@@ -349,7 +358,8 @@
     // "card" is the card in context: the epic's data lives under S.plugin.card (as before), any other card's under its id
     // window.__staleShared = { links: … }: t.get answers from that old copy (a tab left open for days).
     get: function (scope, vis, k, def) { scope = scopeOf(scope);
-      var st = window.__staleShared, v = st && scope === 'card' && k in st ? st[k] : (S.plugin[scope] || {})[k];
+      var st = scope === 'board' ? window.__staleBoard : window.__staleShared;
+      var v = st && (scope === 'card' || scope === 'board') && k in st ? st[k] : (S.plugin[scope] || {})[k];
       return Promise.resolve(v === undefined ? def : clone(v)); },
     set: function (scope, vis, k, v) {
       scope = scopeOf(scope);
