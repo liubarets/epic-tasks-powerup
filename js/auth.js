@@ -75,23 +75,40 @@
         headers['Content-Type'] = 'application/json';
         init.body = JSON.stringify(body);
       }
-      return fetch(url.toString(), init).then(function (res) {
-        if (res.status === 401) { forgetToken(); throw AuthError('Access denied (401). Please reconnect.'); }
-        if (!res.ok) {
-          return res.text().then(function (txt) {
-            throw new Error('Trello API ' + res.status + ': ' + (txt || res.statusText));
-          });
-        }
-        return res.status === 204 ? null : res.json();
-      });
+      // Trello allows about 100 requests per 10 s per token: a burst (a copy being cleaned, "＋ All cards") can get
+      // 429 back. That request was not done, so it is sent again after a pause (what Retry-After asks, else 1, 2, 4 s).
+      // A read is also sent again after a network error or a 502/503/504; a write is not (it may have been done).
+      var read = method === 'GET';
+      function attempt(n) {
+        return fetch(url.toString(), init).then(function (res) {
+          if (res.status === 401) { forgetToken(); throw AuthError('Access denied (401). Please reconnect.'); }
+          if ((res.status === 429 || (read && (res.status === 502 || res.status === 503 || res.status === 504))) && n < RETRIES) {
+            var ra = Number(res.headers && res.headers.get && res.headers.get('Retry-After'));
+            return api.sleep(ra > 0 && ra <= 30 ? ra * 1000 : 1000 * Math.pow(2, n)).then(function () { return attempt(n + 1); });
+          }
+          if (!res.ok) {
+            return res.text().then(function (txt) {
+              throw new Error('Trello API ' + res.status + ': ' + (txt || res.statusText));
+            });
+          }
+          return res.status === 204 ? null : res.json();
+        }, function (err) {
+          if (read && n < RETRIES) return api.sleep(1000 * Math.pow(2, n)).then(function () { return attempt(n + 1); });
+          throw err;
+        });
+      }
+      return attempt(0);
     });
   }
+  var RETRIES = 3;
 
-  root.EpicAuth = {
+  var api = root.EpicAuth = {
     useOAuth2: useOAuth2,
     iframeOptions: iframeOptions,
     isAuthorized: isAuthorized,
     authorize: authorize,
     request: request,
+    // The pause between retries (tests make it instant).
+    sleep: function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); },
   };
 })(this);

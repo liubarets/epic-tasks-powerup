@@ -1,6 +1,6 @@
 /* global TrelloPowerUp, EpicAuth, EpicPoints */
 // Story points panel at the bottom of the board (Trello's board bar). One line: the picked person and
-// their points in TO DO. It refreshes by itself: whenever Trello reports a change, and every 10 s as a fallback.
+// their points in TO DO. It refreshes by itself: whenever Trello reports a change, and every 10 s as a fallback (not while the tab is hidden).
 // A click on the person opens Trello's popup with the person list (storypoints.html in "pick" mode);
 // "Unestimated" opens a big window to set points without opening the cards (estimate.html).
 (function () {
@@ -152,5 +152,7 @@
 
   if (channel) channel.onmessage = function (ev) { if ((ev.data || {}).type === 'person') load(); };
   t.render(load);
-  setInterval(load, 10000);
+  // The 10 s fallback skips a hidden tab; the panel catches up as soon as the tab shows again.
+  setInterval(function () { if (document.visibilityState !== 'hidden') load(); }, 10000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState !== 'hidden') load(); });
 })();
