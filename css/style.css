@@ -105,7 +105,6 @@ button { font: inherit; cursor: pointer; }
 
 .toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .toolbar .spacer { flex: 1; }
-.toolbar .lab-cap { flex: 1; min-width: 0; font-size: 12px; color: var(--subtle); }   /* "Labels for new cards:" on the toolbar's line */
 .toolbar > button { flex: none; }
 .toggle { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; margin: 0; font-weight: 400; cursor: pointer; }
 .pill { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--red-soft); color: var(--red); }
@@ -258,19 +257,12 @@ button.pbtn .pcv { font-size: 8px; color: var(--muted); margin-left: 1px; }
 /* Quiet like Trello's own checklist: grey pills, yours in blue; the status small, after a coloured dot */
 .chip .st { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; color: var(--subtle); }
 .chip .st .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
-.chip.add .st { color: var(--subtle); }
-/* "＋ To do" on a person shows on the row under the mouse (or with the keyboard in it); always on touch screens */
-@media (hover: hover) {
-  .item .chip.add .st { display: none; }
-  .item:hover .chip.add .st, .item:focus-within .chip.add .st { display: inline-flex; }
-}
 button.chip:hover { background: var(--hover-strong); border-color: transparent; }
 button.chip:focus { border-color: transparent; }
 button.chip:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .chip.linked { background: var(--chip-bg); border-color: transparent; }
 /* The epic's labels for new cards (above the checklists): on = in the label's colour, off = grey, struck through */
 .lab-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; margin: 0 0 8px; font-size: 12px; color: var(--subtle); }
-.lab-cap { margin-right: 2px; }
 button.lab-chip { height: 24px; min-height: 0; margin: 0; padding: 0 10px; border: 0; border-radius: 4px; font-size: 12px; font-weight: 600; line-height: 24px; }
 button.lab-chip:hover { filter: brightness(.95); }
 button.lab-chip.off, button.lab-chip.off:hover, button.lab-chip.off:focus { background: var(--bg-soft); color: var(--muted); text-decoration: line-through; filter: none; }
@@ -306,8 +298,6 @@ button.chip.add:hover .st { color: var(--text); }
 .item:hover .chip.ghost { opacity: .6; }   /* quiet on the hovered row: full only under the mouse */
 .chip.ghost:focus-visible, button.chip.ghost:hover, button.chip.ghost[aria-expanded="true"] { opacity: 1; }
 /* "＋ Me" alone on a wrapped line would leave an empty line under the item: it takes no room until the row is hovered */
-.chip.ghost.lone { display: none; }
-.item:hover .chip.ghost.lone, .item:focus-within .chip.ghost.lone { display: inline-flex; }
 button.chip.ghost:hover { color: var(--blue-text); border-color: var(--blue); background: transparent; }
 .chip.unknown { color: var(--muted); background: transparent; border: 1px dashed var(--line); }
 .chip.busy { color: var(--muted); }
@@ -597,20 +587,7 @@ html.wide section.cl { overflow: visible; }
 /* NS (next sprint): a quiet grey arrow instead of the blue emoji square */
 button.pbtn .ns { color: var(--muted); font-size: 15px; line-height: 1; }
 
-/* ---- Look options being tried out (see OPT in js/section.js) ---- */
-/* hoverTools: "↕" and an empty priority show on the hovered row / header (always with the keyboard in it, and on touch screens) */
-@media (hover: hover) {
-  html.opt-hovertools .cl-head [data-action="sort"], html.opt-hovertools button.pbtn[data-level="0"] { opacity: 0 !important; }
-  html.opt-hovertools .cl-head:hover [data-action="sort"], html.opt-hovertools .cl-head:focus-within [data-action="sort"],
-  html.opt-hovertools .cl-head:hover button.pbtn[data-level="0"], html.opt-hovertools .cl-head:focus-within button.pbtn[data-level="0"],
-  html.opt-hovertools .item:hover button.pbtn[data-level="0"], html.opt-hovertools .item:focus-within button.pbtn[data-level="0"] { opacity: 1 !important; }
-}
-html.opt-hovertools .cl-head [data-action="sort"] { font-size: 15px; padding: 0 6px; color: var(--subtle); }
 /* foldDone: the "✓ 2 done ▸" line under a checklist's open items */
-.done-row { list-style: none; padding: 2px 8px 4px 52px; }
-.done-row .done-tg { font-size: 12px; color: var(--muted); padding: 2px 0; }
-.done-row .done-tg:hover { color: var(--text); }
-.done-row .dchev { font-size: 9px; margin-left: 2px; }
 /* labelsInMenu: the labels block at the bottom of the "＋ Cards" menu */
 .my-labs { padding: 8px 6px 2px; margin-top: 4px; border-top: 1px solid var(--line); }
 .my-labs-t { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
@@ -686,14 +663,8 @@ button.chip-x { width: 18px; height: 18px; line-height: 18px; top: -7px; right: 
 button.chip-x::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; }
 .cl-head button.my-btn.quiet { color: var(--muted); }
 
-/* ---- Row modes (OPT.rowMode): buttons show on hover without moving anything ---- */
-/* reserve: hidden buttons keep their place */
-@media (hover: hover) {
-  html.rm-reserve .item .chip.add .st { display: inline-flex !important; visibility: hidden; }
-  html.rm-reserve .item:hover .chip.add .st, html.rm-reserve .item:focus-within .chip.add .st { visibility: visible; }
-}
-/* bar / plus: "＋ Me", "＋ @", "×" float on the row's right */
-html.rm-bar .cl ul .item, html.rm-plus .cl ul .item { padding-right: 8px; }
+/* the row's buttons (＋ Me, ＋ @, ×) float on a plate over the row (placeActs in section.js puts it where it covers nobody) */
+html.rm-plus .cl ul .item { padding-right: 8px; }
 .row-acts { position: absolute; top: 4px; right: 4px; display: flex; align-items: center; gap: 4px; padding: 2px 2px 2px 18px;
   border-radius: 10px; background: linear-gradient(to right, transparent, var(--row-hover-solid) 16px); }
 .row-acts .chip.ghost { opacity: 1 !important; border-style: solid; border-color: var(--line); background: var(--surface); }
@@ -704,8 +675,6 @@ html.rm-bar .cl ul .item, html.rm-plus .cl ul .item { padding-right: 8px; }
   .item:hover .row-acts, .item:focus-within .row-acts { opacity: 1; pointer-events: auto; }
 }
 /* bar: a person without a card is a plain pill; a click opens its menu */
-.chip.add.solo { padding-right: 9px; }
-.chip.add.solo:hover { box-shadow: inset 0 0 0 1px var(--blue); }
 /* plus: a quiet "＋" always there; blue under the mouse */
 html.rm-plus .item .chip.add.plus .st { display: inline-flex !important; color: var(--muted); font-weight: 600; padding: 0 2px 0 0; }
 html.rm-plus .chip.add.plus:hover .st { color: var(--blue-text); }
@@ -757,19 +726,11 @@ html.dragging, html.dragging * { cursor: grabbing !important; user-select: none;
 .drop-line { position: absolute; left: 8px; right: 8px; height: 2px; border-radius: 2px; background: var(--blue); z-index: 40; pointer-events: none; display: none; }
 .drop-line::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
 
-
-/* ---- Where the floating buttons go (OPT.barPlace), so they don't cover the row's people ---- */
-/* col: a column of their own on the right, small icon buttons; the text and people wrap before it */
-html.bp-col.rm-bar .cl ul .item, html.bp-col.rm-plus .cl ul .item { padding-right: 92px; }
-html.bp-col.rm-bar:not(.st-off) .cl ul .item, html.bp-col.rm-plus:not(.st-off) .cl ul .item { padding-right: 120px; }
-html.bp-col .row-acts { background: none; padding: 2px; gap: 4px; }
-html.bp-col .row-acts .chip.ghost { width: 24px; height: 24px; padding: 0; justify-content: center; font-size: 13px; font-weight: 600; border-radius: 6px; }
-html.bp-col .row-acts .chip.ghost svg { display: block; }
 /* more: one "⋯" where "×" is */
 button.row-more { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 6px;
   background: transparent; color: var(--muted); font-size: 16px; line-height: 22px; letter-spacing: 1px; cursor: pointer; }
 button.row-more:hover, button.row-more[aria-expanded="true"] { background: var(--btn-hover, #e2e4e9); color: var(--text); }
-html.bp-more.rm-bar .cl ul .item, html.bp-more.rm-plus .cl ul .item { padding-right: 34px; }
+
 @media (hover: hover) {
   .item button.row-more { opacity: 0; }
   .item:hover button.row-more, .item:focus-within button.row-more, button.row-more[aria-expanded="true"] { opacity: 1; }
@@ -780,138 +741,50 @@ html.bp-float .row-acts { top: var(--acts-top, 4px); padding: 2px 2px 2px 14px; 
 html.bp-float .row-acts .chip.ghost { width: 24px; height: 24px; padding: 0; justify-content: center; font-size: 13px; font-weight: 600; border-radius: 6px; }
 html.bp-float .row-acts .chip.ghost svg { display: block; }
 html.bp-float .cl ul .item.acts-below { padding-bottom: 34px; }
-/* plate looks (OPT.plateStyle) */
 html.bp-float .row-acts .row-del { width: 24px; height: 24px; }
-/* pill: one white pill with a soft shadow */
-html.bp-float.ps-pill .row-acts { background: var(--surface, #fff); padding: 2px; gap: 0; border-radius: 8px;
-  box-shadow: 0 1px 2px #091e4226, 0 0 1px #091e424f; }
-html.bp-float.ps-pill .row-acts .chip.ghost { border: 0; background: transparent; }
-html.bp-float.ps-pill .row-acts > * + * { margin-left: 1px; }
-html.bp-float.ps-pill .row-acts .row-del { border-left: 1px solid var(--line); border-radius: 0 6px 6px 0; margin-left: 3px; }
-html.bp-float.ps-pill .row-acts .chip.ghost:hover, html.bp-float.ps-pill .row-acts .row-del:hover { background: #091e420f; }
-html.bp-float.ps-pill .row-acts .row-del:hover { background: var(--danger-soft, #ffeceb); }
-/* ghost: bare icons on the row's grey */
-html.bp-float.ps-ghost .row-acts .chip.ghost { border: 0; background: transparent; color: var(--muted); }
-html.bp-float.ps-ghost .row-acts .chip.ghost:hover { background: #091e421f; color: var(--text); }
-/* dark: a dark toolbar */
-html.bp-float.ps-dark .row-acts { background: #2c333a; padding: 2px; gap: 0; border-radius: 8px; box-shadow: 0 2px 6px #091e4240; }
-html.bp-float.ps-dark .row-acts .chip.ghost, html.bp-float.ps-dark .row-acts .row-del { border: 0; background: transparent; color: #dee4ea; }
-html.bp-float.ps-dark .row-acts .chip.ghost:hover, html.bp-float.ps-dark .row-acts .row-del:hover { background: #ffffff24; color: #fff; }
-html[data-color-mode="dark"].bp-float.ps-dark .row-acts { background: #dee4ea; }
-html[data-color-mode="dark"].bp-float.ps-dark .row-acts .chip.ghost, html[data-color-mode="dark"].bp-float.ps-dark .row-acts .row-del { color: #22272b; }
-html[data-color-mode="dark"].bp-float.ps-dark .row-acts .chip.ghost:hover, html[data-color-mode="dark"].bp-float.ps-dark .row-acts .row-del:hover { background: #091e421f; color: #000; }
-/* round: separate round buttons that float, no plate */
-html.bp-float.ps-round .row-acts { background: none; padding: 2px; gap: 6px; }
-html.bp-float.ps-round .row-acts .chip.ghost, html.bp-float.ps-round .row-acts .row-del { width: 26px; height: 26px; border: 0; border-radius: 50%;
-  background: var(--surface, #fff); color: var(--text); box-shadow: 0 1px 2px #091e4233, 0 0 1px #091e424f; line-height: 24px; }
-html.bp-float.ps-round .row-acts .chip.ghost:hover { color: var(--blue-text); box-shadow: 0 0 0 1px var(--blue), 0 1px 2px #091e4233; }
-html.bp-float.ps-round .row-acts .row-del:hover { color: var(--danger, #c9372c); background: var(--danger-soft, #ffeceb); }
-html[data-color-mode="dark"].bp-float.ps-pill .row-acts, html[data-color-mode="dark"].bp-float.ps-round .row-acts .chip.ghost,
-html[data-color-mode="dark"].bp-float.ps-round .row-acts .row-del { background: #38414a; }
+
 /* float: the plate's "⋯" shows only when the row has too little room (acts-compact); placed over the text's end via --acts-right */
 html.bp-float .row-acts { right: var(--acts-right, 4px); }
 html.bp-float .row-acts .row-more.in-acts { display: none; position: static; opacity: 1; }
 html.bp-float .item.acts-compact .row-acts > * { display: none; }
 html.bp-float .item.acts-compact .row-acts > .row-more.in-acts { display: inline-block; }
 html.bp-float .item.acts-compact .row-acts { padding-left: 2px; }
-/* plusMode 'slide': the "＋" of a person without a card slides in over the end of the name under the mouse, as a
-   small round button; the pill keeps its width (nothing moves). A click makes the card, and the pill then says "To do".
-   The pill's "×" (untag) moves to its top-left corner, so the two never meet. */
-html.rm-plus.pm-slide .item .chip.add.plus { position: relative; }
-html.rm-plus.pm-slide .item .chip.add.plus .st { display: inline-flex !important; position: absolute; top: 1px; right: 1px; width: 18px; height: 18px;
-  align-items: center; justify-content: center; padding: 0; border-radius: 50%; background: var(--surface); color: var(--blue-text);
-  font-weight: 700; font-size: 13px; line-height: 18px; box-shadow: 0 0 0 1px #091e4224, 0 1px 2px #091e4226;
-  opacity: 0; transform: translateX(8px) scale(.8); transition: opacity .12s ease, transform .12s ease; pointer-events: none; }
-html.rm-plus.pm-slide .item .chip.add.plus:hover .st, html.rm-plus.pm-slide .item .chip.add.plus:focus-visible .st { opacity: 1; transform: none; }
-html.rm-plus.pm-slide .item .chip.add.plus:hover { box-shadow: inset 0 0 0 1px #091e4224; }
-html.rm-plus.pm-slide .item .chipw button.chip-x { right: auto; left: -7px; }
-@media (prefers-reduced-motion: reduce) { html.rm-plus.pm-slide .item .chip.add.plus .st { transition: none; } }
-/* ---- More plusMode looks (all under the mouse, the pill keeps its width) ---- */
+
+/* ---- "+ To do" on a person without a card: under the mouse the name rolls up and "+ To do" rolls in (pill width stays) ---- */
 html.rm-plus .chip.add.plus .at { display: inline-block; }
-html[class*="pm-"]:not(.pm-quiet).rm-plus .item .chip.add.plus { position: relative; }
-/* the "＋" span is only for quiet / slide / tint; hide it in the others */
-html.rm-plus.pm-at .item .chip.add.plus .st, html.rm-plus.pm-atblue .item .chip.add.plus .st,
-html.rm-plus.pm-todo .item .chip.add.plus .st, html.rm-plus.pm-bubble .item .chip.add.plus .st { display: none !important; }
-/* at / atblue: "@" turns into a bold "＋" in the same place */
-html.rm-plus.pm-at .chip.add.plus .at, html.rm-plus.pm-atblue .chip.add.plus .at { position: relative; }
-html.rm-plus.pm-at .chip.add.plus .at::after, html.rm-plus.pm-atblue .chip.add.plus .at::after {
-  content: '+'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  font-weight: 700; font-size: 17px; color: var(--blue-text); opacity: 0; transform: rotate(-90deg) scale(.6); transition: opacity .12s, transform .15s; }
-html.rm-plus.pm-at .chip.add.plus:hover .at, html.rm-plus.pm-atblue .chip.add.plus:hover .at { color: transparent; }
-html.rm-plus.pm-at .chip.add.plus:hover .at::after, html.rm-plus.pm-atblue .chip.add.plus:hover .at::after { opacity: 1; transform: none; }
-html.rm-plus.pm-atblue .item .chip.add.plus:hover { background: var(--me-bg); color: var(--me-text); box-shadow: inset 0 0 0 1px var(--blue); }
-/* corner: a blue "＋" badge on the top-right corner, like the "×" on the other corner */
-html.rm-plus.pm-corner .item .chip.add.plus .st { display: inline-flex !important; position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; z-index: 2;
-  align-items: center; justify-content: center; padding: 0; border-radius: 50%; background: var(--blue, #0c66e4); color: #fff; font-size: 13px; font-weight: 700;
-  opacity: 0; transform: scale(.6); transition: opacity .12s, transform .12s; pointer-events: none; }
-html.rm-plus.pm-corner .item .chip.add.plus:hover .st { opacity: 1; transform: none; }
-html.rm-plus.pm-corner .item .chipw button.chip-x { right: auto; left: -7px; }
-/* todo: the pill reads "＋ To do" instead of the name, in the same width */
-html.rm-plus.pm-todo .item .chip.add.plus { overflow: hidden; }
-html.rm-plus.pm-todo .item .chip.add.plus::after { content: '+ To do'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  border-radius: inherit; background: var(--surface); box-shadow: inset 0 0 0 1px var(--blue); color: var(--blue-text); font-size: 13px; font-weight: 600;
-  white-space: nowrap; opacity: 0; transition: opacity .12s; }
-html.rm-plus.pm-todo .item .chip.add.plus:hover::after { opacity: 1; }
-/* bubble: a small dark "＋ To do" bubble above the pill (it is part of the pill: a click on it makes the card) */
-html.rm-plus.pm-bubble .item .chip.add.plus::after { content: '+ To do'; position: absolute; left: 50%; bottom: calc(100% + 5px); z-index: 3;
-  padding: 1px 8px; border-radius: 6px; background: #2c333a; color: #fff; font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap;
-  opacity: 0; transform: translate(-50%, 4px); transition: opacity .12s, transform .12s; pointer-events: none; }
-html.rm-plus.pm-bubble .item .chip.add.plus:hover::after { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-html.rm-plus.pm-bubble .item .chip.add.plus:hover { box-shadow: inset 0 0 0 1px var(--blue); color: var(--blue-text); }
-/* tint: blue outline, the name blue, a plain "＋" fades in over the name's end on the pill's own colour */
-html.rm-plus.pm-tint .item .chip.add.plus .st { display: inline-flex !important; position: absolute; top: 0; right: 0; bottom: 0; align-items: center;
-  padding: 0 8px 0 10px; border-radius: 0 11px 11px 0; color: var(--blue-text); font-weight: 700; font-size: 15px;
-  background: linear-gradient(to right, transparent, var(--me-bg) 9px); opacity: 0; transition: opacity .12s; pointer-events: none; }
-html.rm-plus.pm-tint .item .chip.add.plus:hover { background: var(--me-bg); color: var(--me-text); box-shadow: inset 0 0 0 1px var(--blue); }
-html.rm-plus.pm-tint .item .chip.add.plus:hover .st { opacity: 1; }
-/* ---- Trello-styled "+ To do" on a person without a card (plusMode roll / wipe / solid / subtle) ---- */
+html.pm-roll.rm-plus .item .chip.add.plus { position: relative; }
+
 .chip.add.plus .tl { display: none; }
-html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus { position: relative; overflow: hidden; transition: none; }
+html.rm-plus.pm-roll .item .chip.add.plus { position: relative; overflow: hidden; transition: none; }
 /* the colour comes in smoothly and goes at once: a pill the mouse has left is never caught half-coloured */
-html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus:hover { transition: background-color .16s cubic-bezier(.2,0,0,1), box-shadow .16s; }
-html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus .st { display: none !important; }
-html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus .tl {
+html.rm-plus.pm-roll .item .chip.add.plus:hover { transition: background-color .16s cubic-bezier(.2,0,0,1), box-shadow .16s; }
+html.rm-plus.pm-roll .item .chip.add.plus .st { display: none !important; }
+html.rm-plus.pm-roll .item .chip.add.plus .tl {
   display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; gap: 5px; border-radius: inherit;
   font-size: 13px; font-weight: 500; letter-spacing: .1px; white-space: nowrap; pointer-events: none; }
-html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus .tl svg { flex: none; }
+html.rm-plus.pm-roll .item .chip.add.plus .tl svg { flex: none; }
 html.rm-plus .item .chip.add.plus.tl-narrow .tl-t { display: none; }
-html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus .whop { transition: opacity .16s, transform .16s cubic-bezier(.2,0,0,1); }
-html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
-/* roll: the name rolls up and out, "+ To do" rolls in from below, on Trello's soft selected blue */
+html.rm-plus.pm-roll .item .chip.add.plus .whop { transition: opacity .16s, transform .16s cubic-bezier(.2,0,0,1); }
+html.rm-plus.pm-roll .item .chip.add.plus:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+/* the name rolls up and out, "+ To do" rolls in from below, on Trello's soft selected blue */
 html.rm-plus.pm-roll .item .chip.add.plus .tl { color: var(--blue-text); opacity: 0; transform: translateY(100%);
   transition: opacity .16s, transform .16s cubic-bezier(.2,0,0,1); }
 html.rm-plus.pm-roll .item .chip.add.plus:hover { background: var(--me-bg); }
 html.rm-plus.pm-roll .item .chip.add.plus:hover .whop { opacity: 0; transform: translateY(-100%); }
 html.rm-plus.pm-roll .item .chip.add.plus:hover .tl { opacity: 1; transform: none; }
-/* wipe: soft blue sweeps in from the left and brings the label with it */
-html.rm-plus.pm-wipe .item .chip.add.plus .tl { color: var(--blue-text); background: var(--me-bg); clip-path: inset(0 100% 0 0 round 11px);
-  transition: clip-path .22s cubic-bezier(.2,0,0,1); }
-html.rm-plus.pm-wipe .item .chip.add.plus:hover .tl { clip-path: inset(0 0 0 0 round 11px); }
-/* solid: Trello's primary blue button */
-html.rm-plus.pm-solid .item .chip.add.plus .tl { color: #fff; opacity: 0; transform: scale(.92); transition: opacity .14s, transform .16s cubic-bezier(.2,0,0,1); }
-html.rm-plus.pm-solid .item .chip.add.plus:hover { background: var(--blue, #0c66e4); box-shadow: 0 1px 1px #091e4240; }
-html.rm-plus.pm-solid .item .chip.add.plus:hover .whop { opacity: 0; }
-html.rm-plus.pm-solid .item .chip.add.plus:hover .tl { opacity: 1; transform: none; }
-html.rm-plus.pm-solid .item .chip.add.plus:active { background: #0055cc; }
-/* subtle: Trello's grey "Add a card" button */
-html.rm-plus.pm-subtle .item .chip.add.plus .tl { color: var(--text); opacity: 0; transition: opacity .14s; }
-html.rm-plus.pm-subtle .item .chip.add.plus:hover { background: #091e4224; }
-html.rm-plus.pm-subtle .item .chip.add.plus:hover .whop { opacity: 0; }
-html.rm-plus.pm-subtle .item .chip.add.plus:hover .tl { opacity: 1; }
-html[data-color-mode="dark"].rm-plus.pm-subtle .item .chip.add.plus:hover { background: #a1bdd93d; }
+
 @media (prefers-reduced-motion: reduce) {
-  html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus .tl,
-  html.rm-plus:is(.pm-roll, .pm-wipe, .pm-solid, .pm-subtle) .item .chip.add.plus .whop { transition: none; }
+  html.rm-plus.pm-roll .item .chip.add.plus .tl,
+  html.rm-plus.pm-roll .item .chip.add.plus .whop { transition: none; }
 }
 html.rm-plus .item .chip.add.plus .whop { display: inline-block; }
-html[data-color-mode="dark"].rm-plus.pm-solid .item .chip.add.plus:hover { background: #579dff; }
-html[data-color-mode="dark"].rm-plus.pm-solid .item .chip.add.plus .tl { color: #1d2125; }
-/* roll: the "+ To do" keeps the pill's own colour — grey on someone else's (grey) pill, blue on yours (blue) */
+
+/* the "+ To do" keeps the pill's own colour — grey on someone else's (grey) pill, blue on yours (blue) */
 html.rm-plus.pm-roll .item .chip.add.plus:not(.me):hover { background: #091e4224; }
 html.rm-plus.pm-roll .item .chip.add.plus:not(.me) .tl { color: var(--text); }
 html.rm-plus.pm-roll .item .chip.add.plus.me:hover { background: var(--me-hover); }
 html[data-color-mode="dark"].rm-plus.pm-roll .item .chip.add.plus:not(.me):hover { background: #a1bdd93d; }
-/* native: like Trello's own checklist item — round light-grey buttons with thin icons, no plate */
+/* the plate: like Trello's own checklist item — round light-grey buttons with thin icons, no plate */
 html.bp-float.ps-native .row-acts { background: none; padding: 0; gap: 4px; }
 html.bp-float.ps-native .row-acts .chip.ghost, html.bp-float.ps-native .row-acts .row-del, html.bp-float.ps-native .row-acts .row-more.in-acts {
   width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: #091e420f; color: #44546f;

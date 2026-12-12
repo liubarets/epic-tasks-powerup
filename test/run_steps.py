@@ -1,4 +1,4 @@
-"""Drag an item; tasks with steps ("Task: - step"); row modes that don't move anything on hover."""
+"""Drag an item; tasks with steps ("Task: - step"); the row's buttons and "+ To do" don't move anything on hover."""
 import functools, http.server, pathlib, threading, sys, json
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -99,32 +99,24 @@ with sync_playwright() as p:
         check(not errs, f"[{look}] no JS errors: {errs[:3]}")
         pg.close()
 
-    # row modes: hovering a row moves nothing
-    for mode in ("reserve", "bar", "plus"):
-        pg, errs = page(b, {"rowMode": mode})
-        rows = pg.locator("section.cl").first.locator(".item")
-        before = pg.evaluate("[...document.querySelectorAll('section.cl .item')].map(e => Math.round(e.getBoundingClientRect().top))")
-        r = rows.nth(4); r.hover(); pg.wait_for_timeout(250)
-        after = pg.evaluate("[...document.querySelectorAll('section.cl .item')].map(e => Math.round(e.getBoundingClientRect().top))")
-        check(before == after, f"[{mode}] hovering a row moves no row")
-        chips0 = r.locator(".chip").first.bounding_box()
-        pg.mouse.move(5, 5); pg.wait_for_timeout(150)
-        chips1 = r.locator(".chip").first.bounding_box()
-        check(abs(chips0["width"] - chips1["width"]) < 1, f"[{mode}] and no chip changes its width")
-        if mode == "bar":
-            r.hover(); r.locator(".chip.add.solo").nth(1).click()
-            items = pg.locator(".dd-item").all_inner_texts()
-            check(any("Create TO DO card" in t for t in items) and any("Remove tag" in t for t in items), f"[bar] a click on a person: Create TO DO card / Remove tag: {items}")
-            pg.locator(".dd-item", has_text="Create TO DO card").click(); pg.wait_for_timeout(2000)
-            check(any("Video for big entry screens" in c["name"] for c in pg.evaluate("Object.values(window.__state.cards)")), "[bar] … and Create TO DO card makes the card")
-        if mode != "reserve":
-            r.hover()
-            check(r.locator(".row-acts .chip.ghost").count() >= 1 and r.locator(".row-acts .row-del").count() == 1, f"[{mode}] ＋ Me / ＋ @ / × float on the row's right")
-        check(not errs, f"[{mode}] no JS errors: {errs[:3]}")
-        pg.close()
+    # hovering a row moves nothing; ＋ Me / ＋ @ / × float on the row's right
+    pg, errs = page(b, {})
+    rows = pg.locator("section.cl").first.locator(".item")
+    before = pg.evaluate("[...document.querySelectorAll('section.cl .item')].map(e => Math.round(e.getBoundingClientRect().top))")
+    r = rows.nth(4); r.hover(); pg.wait_for_timeout(250)
+    after = pg.evaluate("[...document.querySelectorAll('section.cl .item')].map(e => Math.round(e.getBoundingClientRect().top))")
+    check(before == after, "hovering a row moves no row")
+    chips0 = r.locator(".chip").first.bounding_box()
+    pg.mouse.move(5, 5); pg.wait_for_timeout(150)
+    chips1 = r.locator(".chip").first.bounding_box()
+    check(abs(chips0["width"] - chips1["width"]) < 1, "and no chip changes its width")
+    r.hover()
+    check(r.locator(".row-acts .chip.ghost").count() >= 1 and r.locator(".row-acts .row-del").count() == 1, "＋ Me / ＋ @ / × float on the row's right")
+    check(not errs, f"[row] no JS errors: {errs[:3]}")
+    pg.close()
     # 'float': the icon plate lies over the row but never over its people, at any width; no row moves on hover
     for w in (473, 380, 765):
-        pg, errs = page(b, {"rowMode": "bar", "barPlace": "float"})
+        pg, errs = page(b, {})
         pg.set_viewport_size({"width": w, "height": 1600}); pg.wait_for_timeout(400)
         before = pg.evaluate("[...document.querySelectorAll('section.cl .item')].map(e => Math.round(e.getBoundingClientRect().top))")
         bad = []
@@ -148,20 +140,19 @@ with sync_playwright() as p:
         check(abdp.locator(".chip-x").count() >= 1 and abdp.locator(".chip.add").count() >= 1, f"[float {w}px] people keep their × (untag) and their ＋ To do")
         check(not errs, f"[float {w}px] no JS errors: {errs[:3]}")
         pg.close()
-    # plusMode 'slide': the "＋" slides in over the name under the mouse (pill width stays); a click → "To do"
-    pg, errs = page(b, {"rowMode": "plus", "barPlace": "float", "plusMode": "slide"})
+    # "+ To do": under the mouse the name rolls up and "+ To do" rolls in (pill width stays); a click → "To do"
+    pg, errs = page(b, {})
     row = pg.locator("section.cl .item", has_text="ABDP").first
     chip = row.locator(".chip.add.plus").nth(1)
-    w0 = chip.bounding_box()["width"]; op0 = chip.locator(".st").evaluate("e => getComputedStyle(e).opacity")
-    chip.hover(); pg.wait_for_timeout(300)
-    w1 = chip.bounding_box()["width"]; op1 = chip.locator(".st").evaluate("e => getComputedStyle(e).opacity")
-    check(op0 == "0" and op1 == "1", f"[slide] the ＋ is hidden, and shows under the mouse ({op0} → {op1})")
-    check(abs(w0 - w1) < 0.5, f"[slide] the pill keeps its width ({w0} → {w1})")
-    who = chip.inner_text().split()[0]
+    w0 = chip.bounding_box()["width"]; op0 = chip.locator(".tl").evaluate("e => getComputedStyle(e).opacity")
+    chip.hover(); pg.wait_for_timeout(400)
+    w1 = chip.bounding_box()["width"]; op1 = chip.locator(".tl").evaluate("e => getComputedStyle(e).opacity")
+    check(op0 == "0" and op1 == "1", f"[roll] '+ To do' is hidden, and shows under the mouse ({op0} → {op1})")
+    check(abs(w0 - w1) < 0.5, f"[roll] the pill keeps its width ({w0} → {w1})")
     chip.click(); pg.wait_for_timeout(2500)
     after = pg.locator("section.cl .item", has_text="ABDP").first.inner_text()
-    check("To do" in after or "TO DO" in after, f"[slide] a click makes the card: the person now says To do ({after[-120:]!r})")
-    check(not errs, f"[slide] no JS errors: {errs[:3]}")
+    check("To do" in after or "TO DO" in after, f"[roll] a click makes the card: the person now says To do ({after[-120:]!r})")
+    check(not errs, f"[roll] no JS errors: {errs[:3]}")
     pg.close()
     b.close()
 srv.shutdown()
