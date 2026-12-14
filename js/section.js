@@ -602,12 +602,12 @@
     return '<div class="my-row' + (extra || '') + '">' + av + '<span class="my-name">' + label + '</span><span class="my-n">' + count + '</span>' +
       b('mykid', '☰ Card w checklist', cl.id === ALL ? 'A card with a checklist of these items for every checklist (added to the card if it exists)'
         : 'One card “Checklist” with a checklist of these items (added to the card if it exists)') +
-      b('mysep', '▤ ' + plural(count, 'item card'), 'A separate TO DO card for every item') + '</div>';
+      b('mysep', '▭ ' + plural(count, 'item card'), 'A separate TO DO card for every item') + '</div>';
   }
 
   // A row of a job: waiting, a progress bar while the cards are made, then "✓ n added".
   function jobRow(j) {
-    var what = j.kind === 'mykid' ? '☰' : '▤';
+    var what = j.kind === 'mykid' ? '☰' : '▭';
     var right;
     if (j.state === 'wait') right = '<span class="my-prog wait"><span></span></span><span class="my-pn">Waiting…</span>';
     else if (j.state === 'run') right = '<span class="my-prog"><span style="width:' + pct(j) + '%"></span></span><span class="my-pn">' + what + ' ' + j.n + ' / ' + j.total + '</span>';
@@ -655,7 +655,7 @@
     var head = cl.id === ALL
       ? 'Open items without a card in this epic · ' + plural(pendingChecklists('*').length, 'checklist')
       : 'Open items without a card in “' + esc(Core.withPriority(cl.name, 0)) + '”';
-    var foot = cl.id === ALL && people.length ? '<div class="my-foot">☰ Card w checklist: a card for every checklist, for each person · ▤ Item cards: a card for every item</div>' : '';
+    var foot = cl.id === ALL && people.length ? '<div class="my-foot">☰ Card w checklist: a card for every checklist, for each person · ▭ Item cards: a card for every item</div>' : '';
     return '<div class="my-menu' + (cl.id === ALL ? ' all-menu' : '') + '" role="menu">' +
       '<div class="my-menu-head">' + head +
       '<button class="my-x" data-action="myclose" aria-label="Close" title="Close">×</button></div>' + rows + titleEpicHtml(cl) + labelsMenuHtml() + foot + '</div>';
@@ -683,7 +683,7 @@
 
   // ---- "＋ All cards": the same menu for the whole epic (every checklist at once) ----
   // ☰ Card w checklist makes a card per checklist for each person (as if "＋ Cards → ☰ Card w checklist" was
-  // pressed on every checklist); ▤ Item cards makes a card per item. Items that already have a card are skipped.
+  // pressed on every checklist); ▭ Item cards makes a card per item. Items that already have a card are skipped.
   var ALL = 'ALL';
   var allCl = { id: ALL, name: '', checkItems: [] };
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
