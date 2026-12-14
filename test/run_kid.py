@@ -106,7 +106,7 @@ with sync_playwright() as p:
 
     # "A card for each item" in Retail
     page.locator(".my-btn").nth(1).click()
-    page.locator(".my-row").first.locator("button", has_text="Each").click()
+    page.locator(".my-row").first.locator("button[data-action=mysep]").click()
     page.wait_for_function("Object.values(window.__state.cards).filter(c => c.name.indexOf('— Retail SDK') !== -1).length === 3")
     page.wait_for_timeout(400)
     st = S()
@@ -344,7 +344,7 @@ with sync_playwright() as p:
     check(mm.locator(".my-menu").count() == 1, "the menu stays open after a click on ☰ Checklist")
     second = mm.locator(".my-menu .my-row:not(.job):not(.all)").first
     who2 = second.locator(".my-name").inner_text()
-    second.locator("button", has_text="Each").click()
+    second.locator("button[data-action=mysep]").click()
     mm.wait_for_function("document.querySelectorAll('.my-menu .my-row.job').length === 2")
     mm.wait_for_selector(".my-menu .my-prog", state="attached")
     mm.screenshot(path=str(OUT / "kid-8b-menu-progress.png"), full_page=True)
@@ -372,7 +372,7 @@ with sync_playwright() as p:
     ev = open_page("section.html", AS_MARIA)
     ev.wait_for_selector(".my-btn")
     ev.locator(".my-btn").first.click()
-    ev.locator(".my-row.all button", has_text="Checklist").click()
+    ev.locator(".my-row.all button[data-action=mykid]").click()
     ev.wait_for_function("Object.values(window.__state.cards).filter(c => c.name === 'Spring merch 24.11').length === 4", timeout=15000)
     ev.wait_for_timeout(500)
     st = ev.evaluate("window.__state")

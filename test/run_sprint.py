@@ -73,7 +73,7 @@ with sync_playwright() as p:
     chip = pg.locator(".chip.kid").first.inner_text()
     check(chip.endswith("To do") and "SP48" not in chip, f"chip says just TO DO for a sprint column: {chip}")
     # a second person, separate cards: same column, no new one
-    pg.locator(".my-menu .my-row:not(.job):not(.all)").first.locator("button", has_text="Each").click()
+    pg.locator(".my-menu .my-row:not(.job):not(.all)").first.locator("button[data-action=mysep]").click()
     pg.wait_for_function("document.querySelectorAll('.my-menu .my-ok').length === 2", timeout=10000)
     st = S()
     sep = [c for c in st["cards"].values() if c["name"].endswith("— Spring merch 24.11") and c["idList"] == col[0]["id"]]

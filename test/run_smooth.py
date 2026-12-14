@@ -98,7 +98,7 @@ with sync_playwright() as p:
     # ---------- a status picked: shown at once (faded), never as '…' ----------
     pg = open_page()
     pg.locator(".my-btn").first.click()
-    pg.locator(".my-row").first.locator("button", has_text="Each").click()
+    pg.locator(".my-row").first.locator("button[data-action=mysep]").click()
     pg.wait_for_selector(".my-menu .my-ok")
     pg.keyboard.press("Escape")
     pg.wait_for_timeout(500)

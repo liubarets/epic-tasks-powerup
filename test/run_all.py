@@ -80,7 +80,7 @@ with sync_playwright() as p:
 
     # Everyone → ▤ Each: a separate card for every item left
     before = {k for k, c in S()["cards"].items() if " — " in c["name"]}
-    page.locator(".all-menu .my-row.all").locator("button", has_text="Each").click()
+    page.locator(".all-menu .my-row.all").locator("button[data-action=mysep]").click()
     page.wait_for_function("document.querySelector('.all-btn') && document.querySelector('.all-btn').disabled", timeout=10000)
     page.wait_for_timeout(500)
     st = S()

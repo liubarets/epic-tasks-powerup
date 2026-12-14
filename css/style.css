@@ -204,6 +204,7 @@ ul.dd-list { list-style: none; margin: 0; padding: 0; }
 .my-n { color: var(--muted); font-size: 12px; min-width: 16px; text-align: right; }
 .my-menu button.my-act { display: inline-block; width: auto; flex: none; padding: 2px 8px; font-size: 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); }
 .my-menu button.my-act:hover { background: var(--blue-soft); border-color: var(--blue); }
+.my-menu button.my-act[data-action=mysep] { min-width: 108px; text-align: center; }   /* "▤ 1 item card" … "▤ 12 item cards": one column */
 /* × in the "＋ Cards" menu, and the progress of cards being created */
 .my-menu-head { position: relative; padding-right: 30px; }
 .my-menu button.my-x { position: absolute; right: 0; top: -4px; width: 24px; height: 24px; padding: 0; text-align: center; color: var(--subtle); font-size: 16px; line-height: 24px; }
